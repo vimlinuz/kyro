@@ -46,8 +46,13 @@ internal fun LauncherSettings(values: Preferences) {
                 context.startActivity(Intent(Settings.ACTION_SETTINGS))
             }
         }) { Text("Choose default launcher") }
-        listOf(twentyFour to "24-hour clock", showAlarm to "Next alarm on widget page", showBattery to "Battery on widget page").forEach {
-            (key, title) ->
+        val options =
+            listOf(
+                twentyFour to "24-hour clock",
+                showAlarm to "Next alarm on widget page",
+                showBattery to "Battery on widget page",
+            )
+        options.forEach { (key, title) ->
             val checked = values[key] ?: true
             Row(
                 Modifier
