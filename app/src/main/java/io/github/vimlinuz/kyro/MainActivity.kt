@@ -11,8 +11,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
@@ -32,10 +37,16 @@ import kotlinx.coroutines.flow.stateIn
 
 class MainActivity : ComponentActivity() {
     private var page by mutableStateOf(Page.Home)
+    private var swipeBack = false
+
+    private fun goHome(swiped: Boolean = false) {
+        swipeBack = swiped
+        page = Page.Home
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        page = Page.Home
+        goHome()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,56 +64,70 @@ class MainActivity : ComponentActivity() {
                         primary = Color(0xFFF2F4F7),
                     ),
             ) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.64f)).safeDrawingPadding()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.64f))
+                        .safeDrawingPadding()
+                        .windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
+                ) {
                     val apps by contents.collectAsStateWithLifecycle()
                     val values by preferences.data.collectAsStateWithLifecycle(emptyPreferences())
-                    BackHandler(page != Page.Home) { page = Page.Home }
-                    val launch: (App) -> Unit = { if (catalog.launch(it)) page = Page.Home }
-                    AnimatedContent(page, Modifier.fillMaxSize(), transitionSpec = { pageTransition() }, label = "Page") { screen ->
-                        when (screen) {
-                            Page.Home -> {
-                                Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .semantics {
-                                            customActions =
-                                                listOf(
-                                                    CustomAccessibilityAction("Open apps") {
-                                                        page = Page.Drawer
-                                                        true
-                                                    },
-                                                    CustomAccessibilityAction("Search apps") {
-                                                        page = Page.Search
-                                                        true
-                                                    },
-                                                    CustomAccessibilityAction("Show widgets") {
-                                                        page = Page.Widgets
-                                                        true
-                                                    },
-                                                    CustomAccessibilityAction("Launcher settings") {
-                                                        page = Page.Settings
-                                                        true
-                                                    },
-                                                )
-                                        }.pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
-                                        .homeSwipe { page = it },
-                                ) { Home(values[twentyFour] ?: true) }
-                            }
+                    BackHandler(page != Page.Home) { goHome() }
+                    val launch: (App) -> Unit = { if (catalog.launch(it)) goHome() }
+                    AnimatedContent(
+                        page,
+                        Modifier.fillMaxSize(),
+                        transitionSpec = { pageTransition(swipeBack) },
+                        label = "Page",
+                    ) { screen ->
+                        val gestures = if (screen == Page.Home) Modifier else Modifier.pageSwipe(false) { goHome(true) }
+                        Box(Modifier.fillMaxSize().then(gestures)) {
+                            when (screen) {
+                                Page.Home -> {
+                                    Box(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .semantics {
+                                                customActions =
+                                                    listOf(
+                                                        CustomAccessibilityAction("Open apps") {
+                                                            page = Page.Drawer
+                                                            true
+                                                        },
+                                                        CustomAccessibilityAction("Search apps") {
+                                                            page = Page.Search
+                                                            true
+                                                        },
+                                                        CustomAccessibilityAction("Show widgets") {
+                                                            page = Page.Widgets
+                                                            true
+                                                        },
+                                                        CustomAccessibilityAction("Launcher settings") {
+                                                            page = Page.Settings
+                                                            true
+                                                        },
+                                                    )
+                                            }.pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
+                                            .pageSwipe(true) { page = it },
+                                    ) { Home(values[twentyFour] ?: true) }
+                                }
 
-                            Page.Settings -> {
-                                LauncherSettings(values)
-                            }
+                                Page.Settings -> {
+                                    LauncherSettings(values)
+                                }
 
-                            Page.Widgets -> {
-                                Widgets(values)
-                            }
+                                Page.Widgets -> {
+                                    Widgets(values)
+                                }
 
-                            Page.Search -> {
-                                Search(apps, catalog, launch)
-                            }
+                                Page.Search -> {
+                                    Search(apps, catalog, launch)
+                                }
 
-                            Page.Drawer -> {
-                                Drawer(apps, catalog, launch)
+                                Page.Drawer -> {
+                                    Drawer(apps, catalog, launch)
+                                }
                             }
                         }
                     }

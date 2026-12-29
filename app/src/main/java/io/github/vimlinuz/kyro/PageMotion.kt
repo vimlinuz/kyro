@@ -11,6 +11,7 @@ import androidx.compose.animation.slideIn
 import androidx.compose.animation.slideOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,14 +32,18 @@ internal enum class Page { Home, Drawer, Search, Widgets, Settings }
 
 private val reveal = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-internal fun AnimatedContentTransitionScope<Page>.pageTransition(): ContentTransform {
+internal fun AnimatedContentTransitionScope<Page>.pageTransition(swipeBack: Boolean): ContentTransform {
     val returning = targetState == Page.Home
     val direction =
-        when (if (returning) initialState else targetState) {
-            Page.Drawer -> IntOffset(0, 1)
-            Page.Search -> IntOffset(1, 0)
-            Page.Widgets -> IntOffset(-1, 0)
-            else -> IntOffset.Zero
+        if (returning && swipeBack) {
+            IntOffset(1, 0)
+        } else {
+            when (if (returning) initialState else targetState) {
+                Page.Drawer -> IntOffset(0, 1)
+                Page.Search -> IntOffset(1, 0)
+                Page.Widgets -> IntOffset(-1, 0)
+                else -> IntOffset.Zero
+            }
         }
     val enter =
         slideIn(tween(220, easing = reveal)) {
@@ -64,9 +69,12 @@ internal fun swipePage(
     }
 
 @Composable
-internal fun Modifier.homeSwipe(open: (Page) -> Unit): Modifier {
+internal fun Modifier.pageSwipe(
+    home: Boolean,
+    open: (Page) -> Unit,
+): Modifier {
     var drag by remember { mutableStateOf(Offset.Zero) }
-    return pointerInput(Unit) {
+    return pointerInput(home) {
         coroutineScope {
             var recovery: Job? = null
 
@@ -77,25 +85,38 @@ internal fun Modifier.homeSwipe(open: (Page) -> Unit): Modifier {
                         animate(1f, 0f, animationSpec = tween(160, easing = reveal)) { fraction, _ -> drag = released * fraction }
                     }
             }
-            detectDragGestures(
-                onDragStart = {
-                    recovery?.cancel()
-                    drag = Offset.Zero
-                },
-                onDragCancel = { settle() },
-                onDragEnd = {
-                    swipePage(drag.x, drag.y, 48.dp.toPx())?.let(open)
-                    settle()
-                },
-            ) { change, amount ->
-                change.consume()
-                drag += amount
+
+            fun start() {
+                recovery?.cancel()
+                drag = Offset.Zero
+            }
+            if (!home) {
+                detectHorizontalDragGestures(
+                    onDragStart = { start() },
+                    onDragCancel = { settle() },
+                    onDragEnd = {
+                        if (drag.x > 48.dp.toPx()) open(Page.Home)
+                        settle()
+                    },
+                ) { _, amount -> drag += Offset(amount, 0f) }
+            } else {
+                detectDragGestures(
+                    onDragStart = { start() },
+                    onDragCancel = { settle() },
+                    onDragEnd = {
+                        swipePage(drag.x, drag.y, 48.dp.toPx())?.let(open)
+                        settle()
+                    },
+                ) { change, amount ->
+                    change.consume()
+                    drag += amount
+                }
             }
         }
     }.graphicsLayer {
         val delta = drag
         val factor = 0.35f / (1f + delta.getDistance() / 120.dp.toPx())
-        translationX = delta.x * factor
+        translationX = (if (home) delta.x else delta.x.coerceAtLeast(0f)) * factor
         translationY = delta.y.coerceAtMost(0f) * factor
     }
 }
