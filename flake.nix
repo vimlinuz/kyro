@@ -49,6 +49,8 @@
             inputsFrom = [ fmt.config.build.devShell ];
             packages = [
               pkgs.skills
+              pkgs.python3
+              pkgs.actionlint
               pkgs.jdk21_headless
               pkgs.gradle
             ]

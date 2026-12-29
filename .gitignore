@@ -10,3 +10,9 @@ local.properties
 .idea/
 .kotlin/
 /stitch_kyro_minimal_android_launcher.zip
+
+# Local Android signing material
+*.jks
+*.keystore
+*.p12
+/secrets/
