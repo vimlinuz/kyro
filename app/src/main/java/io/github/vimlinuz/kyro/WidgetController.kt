@@ -16,6 +16,18 @@ import kotlinx.coroutines.launch
 internal val widgetOrder = stringPreferencesKey("widgets")
 internal const val CONFIGURE_WIDGET = 7403
 
+// Widget providers and the system host can disappear during a lifecycle callback.
+internal inline fun widgetOperation(
+    operation: String,
+    block: () -> Unit,
+) {
+    try {
+        block()
+    } catch (error: RuntimeException) {
+        android.util.Log.w("KyroWidgets", "$operation failed (${error.javaClass.simpleName})")
+    }
+}
+
 internal class WidgetController(
     private val activity: MainActivity,
 ) {
@@ -88,7 +100,7 @@ internal class WidgetController(
     }
 
     private fun release(id: Int) {
-        runCatching { host.deleteAppWidgetId(id) }.getOrNull()
+        widgetOperation("Release") { host.deleteAppWidgetId(id) }
     }
 
     fun remove(id: Int) = change(after = { release(id) }) { list -> list.filterNot { it.id == id } }

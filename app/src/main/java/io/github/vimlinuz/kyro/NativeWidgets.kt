@@ -39,8 +39,8 @@ internal fun NativeWidgets(controller: WidgetController) {
     var edit by remember { mutableStateOf(false) }
     if (list.isNotEmpty()) {
         LifecycleStartEffect(controller) {
-            runCatching { controller.host.startListening() }.getOrNull()
-            onStopOrDispose { runCatching { controller.host.stopListening() }.getOrNull() }
+            widgetOperation("Start listening") { controller.host.startListening() }
+            onStopOrDispose { widgetOperation("Stop listening") { controller.host.stopListening() } }
         }
         list.forEachIndexed { index, slot ->
             key(slot.id) {
@@ -96,7 +96,7 @@ private fun HostedView(
         }, modifier = Modifier.fillMaxWidth().height(height.dp), update = { view ->
             if (view is android.appwidget.AppWidgetHostView && view.tag != (width to height)) {
                 view.tag = width to height
-                runCatching { view.updateAppWidgetSize(Bundle(), width, height, width, height) }.getOrNull()
+                widgetOperation("Resize") { view.updateAppWidgetSize(Bundle(), width, height, width, height) }
             }
         })
     }
