@@ -38,7 +38,7 @@ internal val LocalWallpaperScheme = staticCompositionLocalOf { darkColorScheme()
 internal val status = booleanPreferencesKey("status")
 internal val adaptive = booleanPreferencesKey("adaptive")
 internal val vibrate = booleanPreferencesKey("haptics")
-internal val LocalOptions = staticCompositionLocalOf { emptyPreferences() }
+internal val LocalOptions = androidx.compose.runtime.compositionLocalOf { emptyPreferences() }
 
 internal fun Preferences.choice(
     key: String,

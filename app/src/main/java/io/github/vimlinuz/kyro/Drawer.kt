@@ -1,7 +1,6 @@
 package io.github.vimlinuz.kyro
 
 import android.view.HapticFeedbackConstants
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -31,7 +30,6 @@ import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -42,8 +40,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun Drawer(
@@ -60,22 +58,17 @@ internal fun Drawer(
     val current by remember(offsets) { derivedStateOf { offsets.indexOfLast { it <= state.firstVisibleItemIndex } } }
     val view = LocalView.current
     val feedback = LocalOptions.current[vibrate] != false
-    val shift = remember { Animatable(0f) }
     val inset by animateFloatAsState(if (alphabet.held) 1f else 0f, spring(stiffness = 1100f), label = "Rail clearance")
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
         snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
             if (index == null) return@collectLatest
             if (held && feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            // The rail draws every pointer sample. Skip intermediate lists during fast sweeps.
+            if (held) delay(72)
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
-                val direction = if (target > state.firstVisibleItemIndex) 1f else -1f
-                state.scrollToItem(target)
-                // Limit motion to part of a row even when jumping across the whole alphabet.
-                launch {
-                    shift.snapTo(direction * 14f)
-                    shift.animateTo(0f, spring(dampingRatio = 1f, stiffness = 950f))
-                }
+                state.requestScrollToItem(target)
             }
             if (!held && !alphabet.held) alphabet.fraction = null
         }
@@ -84,7 +77,6 @@ internal fun Drawer(
         if (alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
         LazyColumn(
             Modifier.weight(1f).graphicsLayer {
-                translationY = shift.value.dp.toPx()
                 translationX = (if (alphabet.left) 1f else -1f) * inset * 20.dp.toPx()
             },
             state = state,
@@ -116,7 +108,6 @@ internal fun AppRow(
     query: String = "",
 ) {
     val themed = LocalOptions.current[adaptive] != false
-    val icon = catalog.cachedIcon(app, themed) ?: produceState<ImageBitmap?>(null, app, themed) { value = catalog.icon(app, themed) }.value
     Box(modifier) {
         val actions =
             if (menu == null) {
@@ -129,6 +120,13 @@ internal fun AppRow(
                 )
             }
         ResultRow(if (app.work) "${app.name} · Work" else app.name, query, actions) {
+            val icon =
+                catalog.cachedIcon(app, themed)
+                    ?: androidx.compose.runtime.key(app, themed) {
+                        produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) {
+                            if (value == null) value = catalog.icon(app, themed)
+                        }.value
+                    }
             icon?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = grayscale) }
         }
         if (menu != null && menu.selected == app) AppActions(app, catalog, menu)
