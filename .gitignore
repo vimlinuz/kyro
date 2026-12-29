@@ -18,3 +18,8 @@ local.properties
 *.keystore
 *.p12
 /secrets/
+
+# Local Android performance captures
+*.perfetto-trace
+*.pftrace
+/benchmarks/raw/
