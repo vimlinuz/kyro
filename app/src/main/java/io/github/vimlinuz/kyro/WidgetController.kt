@@ -35,6 +35,12 @@ internal class WidgetController(
     val revision = mutableIntStateOf(0)
     val host: AppWidgetHost by lazy {
         object : AppWidgetHost(activity, WIDGET_HOST_ID) {
+            override fun onCreateView(
+                context: android.content.Context,
+                appWidgetId: Int,
+                appWidget: AppWidgetProviderInfo,
+            ) = WidgetSurface(context)
+
             override fun onProvidersChanged() {
                 revision.intValue++
             }

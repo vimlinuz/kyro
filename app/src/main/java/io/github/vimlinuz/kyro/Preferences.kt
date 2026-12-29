@@ -108,6 +108,12 @@ internal fun LauncherSettings(
                     TextButton(setup) { Text("Setup and permissions") }
                 }
                 if (current == Section.Widgets) {
+                    Choice(values, "widgetRadius", "Corner radius (dp)", "0", listOf("0", "8", "12", "16", "24", "32"))
+                    Choice(values, "widgetOpacity", "Background opacity (%)", "100", listOf("0", "25", "50", "75", "100"))
+                    Text(
+                        "Only widgets with a separate background support opacity. Text and controls stay visible.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Choice(values, "widgetGap", "Widget spacing (dp)", "16", listOf("0", "8", "16", "24", "32"))
                 }
                 if (current == Section.Music) {

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -216,6 +218,16 @@ private fun HostedView(
             900
         }
     val height = slot.height.coerceIn(minimum, maximum)
+    val radius =
+        LocalOptions.current
+            .choice("widgetRadius", "0")
+            .toIntOrNull()
+            ?.coerceIn(0, 32) ?: 0
+    val opacity =
+        LocalOptions.current
+            .choice("widgetOpacity", "100")
+            .toIntOrNull()
+            ?.coerceIn(0, 100) ?: 100
     val spacing = LocalOptions.current.choice("widgetGap", "16").toIntOrNull() ?: 16
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = spacing.dp)) {
         val available = maxWidth.value.toInt().coerceAtLeast(1)
@@ -236,18 +248,32 @@ private fun HostedView(
 
             fun newHeight() = if (vertical) (height + (delta.y / density).roundToInt()).coerceIn(minimum, maximum) else height
             Box(Modifier.width(newWidth().dp).height(newHeight().dp)) {
-                AndroidView<View>(factory = { context ->
-                    try {
-                        controller.host.createView(context, slot.id, info)
-                    } catch (_: RuntimeException) {
-                        TextView(context).apply { setText(R.string.widget_unavailable) }
-                    }
-                }, modifier = Modifier.matchParentSize(), update = { view ->
-                    if (view is android.appwidget.AppWidgetHostView && view.tag != (width to height)) {
-                        view.tag = width to height
-                        widgetOperation("Resize") { view.updateAppWidgetSize(Bundle(), width, height, width, height) }
-                    }
-                })
+                AndroidView<View>(
+                    factory = { context ->
+                        try {
+                            controller.host.createView(context, slot.id, info)
+                        } catch (_: RuntimeException) {
+                            TextView(context).apply { setText(R.string.widget_unavailable) }
+                        }
+                    },
+                    modifier =
+                        Modifier.matchParentSize().then(
+                            if (radius ==
+                                0
+                            ) {
+                                Modifier
+                            } else {
+                                Modifier.clip(RoundedCornerShape(radius.dp))
+                            },
+                        ),
+                    update = { view ->
+                        if (view is WidgetSurface) view.opacity = opacity
+                        if (view is android.appwidget.AppWidgetHostView && view.tag != (width to height)) {
+                            view.tag = width to height
+                            widgetOperation("Resize") { view.updateAppWidgetSize(Bundle(), width, height, width, height) }
+                        }
+                    },
+                )
                 if (edit && (horizontal || vertical)) {
                     Box(
                         Modifier
