@@ -1,24 +1,47 @@
 package io.github.vimlinuz.kyro
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlin.math.abs
 
 class MainActivity : ComponentActivity() {
+    private var page by mutableStateOf(Page.Home)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        page = Page.Home
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
+        val catalog = AppCatalog(applicationContext)
+        val contents = catalog.apps.stateIn(lifecycleScope, SharingStarted.Eagerly, emptyList())
         setContent {
             MaterialTheme(
                 colorScheme =
@@ -29,9 +52,32 @@ class MainActivity : ComponentActivity() {
                     ),
             ) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.64f)).safeDrawingPadding()) {
-                    Home()
+                    val apps by contents.collectAsStateWithLifecycle()
+                    BackHandler(page != Page.Home) { page = Page.Home }
+                    val launch: (App) -> Unit = { if (catalog.launch(it)) page = Page.Home }
+                    when (page) {
+                        Page.Home -> {
+                            Box(
+                                Modifier.fillMaxSize().pointerInput(Unit) {
+                                    var delta = Offset.Zero
+                                    detectDragGestures(onDragStart = { delta = Offset.Zero }, onDragEnd = {
+                                        if (-delta.y > maxOf(48.dp.toPx(), abs(delta.x))) page = Page.Drawer
+                                    }) { change, amount ->
+                                        change.consume()
+                                        delta += amount
+                                    }
+                                },
+                            ) { Home() }
+                        }
+
+                        Page.Drawer -> {
+                            Drawer(apps, catalog, launch)
+                        }
+                    }
                 }
             }
         }
     }
 }
+
+private enum class Page { Home, Drawer }
