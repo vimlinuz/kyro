@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,17 @@ internal val mono = FontFamily(Font(R.font.jetbrains_mono))
 internal fun Home(use24: Boolean) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val scale = (maxHeight.value / 620f / LocalDensity.current.fontScale).coerceIn(0.45f, 1f)
+        if (maxWidth > maxHeight && maxWidth >= 480.dp) {
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Clock(scale, use24) }
+                Music()
+            }
+            return@BoxWithConstraints
+        }
         Column(
             Modifier.padding(top = ((maxHeight - 400.dp * LocalDensity.current.fontScale) * 0.45f).coerceAtLeast(0.dp)),
             horizontalAlignment = Alignment.CenterHorizontally,
