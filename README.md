@@ -15,11 +15,11 @@ your current launcher to try it before choosing it as your default home app.
   other frequent apps launched at least twice. Counts and last launch times
   come from successful Kyro launches and shortcuts. Search highlights matching
   text in visible names, including letters matched in order.
-- Long-press an app in search or the drawer to open Android App info, hide it,
-  or edit comma-separated search aliases. Clear the field to remove aliases.
-  Published shortcuts require Kyro to be the default launcher.
-- Restore hidden apps under **Settings → Hidden apps** by tapping Show beside an app.
-  Hiding only affects Kyro. Android settings and other launchers still list the app.
+- Long-press an app in search or the drawer for a floating menu with Android
+  App info and available app shortcuts. Shortcuts require Kyro to be the default launcher.
+- Under **Settings → Manage apps**, search by name and tap **Hide** or **Show**.
+  Hidden apps appear first here. Hiding only affects Kyro. Tap an app name to
+  edit comma-separated search aliases. Clear the field to remove aliases.
 - Swipe down on home for notifications or double-tap empty space to lock
   (Android 9+). These gestures and Recents offer setup for the optional Kyro gestures
   service in Android Accessibility settings. It requests no screen content or
@@ -39,7 +39,12 @@ Kyro keeps light text. **Home and clock → Immersive home** hides both system
 bars on Home. Swipe from the screen edge to reveal them temporarily.
 **App drawer → Row height → Auto** adapts spacing to the screen and icon size.
 
-Long-press empty space on Home to open settings. **Home and clock** previews
+Long-press empty space on Home to open settings. Search for an option by name,
+then tap the result to open its section. Tap an option to choose a value in a
+bottom sheet. Sliders preview changes as you drag and save on release. Use the
+reset arrow beside a changed preference to restore its default.
+
+**Home and clock** previews
 the clock over the current wallpaper. Choose a vertical position and alignment,
 select a date preset or enter a pattern such as `EEE, MMM d`. Tap the clock
 on Home to open alarms. **App drawer** previews two visible apps. Each screen
