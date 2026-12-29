@@ -12,6 +12,8 @@
     ".agents/skills/no-ai-slop-ui/*"
     ".agents/skills/enhance-prompt/*"
     ".agents/skills/mobile-android-design/*"
+    ".agents/skills/android-profiler/*"
+    ".agents/skills/jetpack-compose-performance/*"
     "vendor/*"
     "build/*"
     "*/build/*"
