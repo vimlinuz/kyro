@@ -7,7 +7,7 @@ HPLio/github/vimlinuz/kyro/SearchIndex;-><init>(Ljava/util/List;Lkotlin/jvm/func
 HPLio/github/vimlinuz/kyro/SearchIndex;-><init>(Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 HPLio/github/vimlinuz/kyro/SearchIndex;->find(Ljava/lang/String;)Ljava/util/List;
 HPLio/github/vimlinuz/kyro/SearchIndexKt;->matchRanges(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
-HPLio/github/vimlinuz/kyro/SearchKt;->Search(ZLjava/util/List;Lio/github/vimlinuz/kyro/AppCatalog;Landroidx/datastore/preferences/core/Preferences;Lkotlin/jvm/functions/Function1;Lio/github/vimlinuz/kyro/AppMenu;Landroidx/compose/runtime/Composer;I)V
+HPLio/github/vimlinuz/kyro/SearchKt;->Search(ZLjava/util/List;Lio/github/vimlinuz/kyro/AppCatalog;Landroidx/datastore/preferences/core/Preferences;Lkotlin/jvm/functions/Function1;Lio/github/vimlinuz/kyro/AppMenu;Lkotlin/Lazy;Lkotlin/Pair;Landroidx/compose/runtime/Composer;I)V
 HPLio/github/vimlinuz/kyro/UsageKt;->frequency(Landroidx/datastore/preferences/core/Preferences;Ljava/lang/String;)J
 HPLio/github/vimlinuz/kyro/UsageKt;->suggestions(Landroidx/datastore/preferences/core/Preferences;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lkotlin/Pair;
 HSPLio/github/vimlinuz/kyro/Alphabet;-><init>()V

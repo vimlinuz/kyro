@@ -5,10 +5,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imeNestedScroll
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -55,19 +57,10 @@ internal fun Search(
     values: Preferences,
     launch: (App) -> Unit,
     menu: AppMenu,
+    index: Lazy<SearchIndex<App>>,
+    suggestions: Pair<List<App>, List<App>>,
 ) {
-    val index =
-        remember(apps, values) {
-            lazy {
-                SearchIndex(
-                    apps,
-                    frequency = { values.frequency(it.key) },
-                    aliases = { values[aliases(it.key)].orEmpty() },
-                    name = App::name,
-                )
-            }
-        }
-    val (recent, frequent) = remember(apps, values) { values.suggestions(apps, App::key) }
+    val (recent, frequent) = suggestions
     var query by remember { mutableStateOf("") }
     val providers = remember(values) { values.providers() }
     val suggest = Provider.Apps in providers && query.isBlank() && recent.isNotEmpty()
@@ -118,7 +111,7 @@ internal fun Search(
     }
     val list = rememberLazyListState()
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.imePadding().padding(top = 12.dp)) {
+    Column(Modifier.padding(top = 12.dp)) {
         TextField(
             query,
             {
@@ -169,12 +162,14 @@ internal fun Search(
                 }
             Text(message, Modifier.padding(24.dp), color = colors.onSurfaceVariant)
         }
-        LazyColumn(Modifier.imeNestedScroll(), state = list) {
+        // Keep the top-anchored rows still while the keyboard slides over them.
+        // Resize the viewport once at the destination, not on every IME frame.
+        LazyColumn(Modifier.windowInsetsPadding(WindowInsets.imeAnimationTarget).imeNestedScroll(), state = list) {
             if (suggest) {
                 listOf("Recent" to recent, "Frequent" to frequent).forEach { (title, entries) ->
                     if (entries.isNotEmpty()) {
-                        item(title) { SearchHeading(title) }
-                        items(entries, key = { it.key }) {
+                        item(title, contentType = "heading") { SearchHeading(title) }
+                        items(entries, key = { it.key }, contentType = { "app" }) {
                             AppRow(it, catalog, launch, menu, Modifier.animateItem(null, resultPlacement, null))
                         }
                     }
@@ -184,15 +179,15 @@ internal fun Search(
             for (provider in providers) {
                 when (provider) {
                     Provider.Apps -> {
-                        items(results, key = { it.key }) { app ->
+                        items(results, key = { it.key }, contentType = { "app" }) { app ->
                             AppRow(app, catalog, launch, menu, Modifier.animateItem(null, resultPlacement, null), query)
                         }
                     }
 
                     Provider.Settings -> {
                         if (settings.isNotEmpty()) {
-                            item("settings") { SearchHeading(provider.label) }
-                            items(settings, key = { it.second }) { (name, action) ->
+                            item("settings", contentType = "heading") { SearchHeading(provider.label) }
+                            items(settings, key = { it.second }, contentType = { "setting" }) { (name, action) ->
                                 ResultRow(
                                     name,
                                     query,
@@ -206,8 +201,8 @@ internal fun Search(
 
                     Provider.Contacts -> {
                         if (contacts.isNotEmpty()) {
-                            item("contacts") { SearchHeading(provider.label) }
-                            items(contacts, key = { it.second.toString() }) { (name, uri) ->
+                            item("contacts", contentType = "heading") { SearchHeading(provider.label) }
+                            items(contacts, key = { it.second.toString() }, contentType = { "contact" }) { (name, uri) ->
                                 ResultRow(
                                     name,
                                     query,

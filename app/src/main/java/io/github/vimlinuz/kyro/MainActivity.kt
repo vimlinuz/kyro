@@ -155,6 +155,18 @@ class MainActivity : ComponentActivity() {
                         remember(installed, hiddenKeys, stored == null) {
                             if (stored == null) emptyList<App>() to emptyList() else installed.partition { it.key in hiddenKeys }
                         }
+                    val index =
+                        remember(apps, values) {
+                            lazy {
+                                SearchIndex(
+                                    apps,
+                                    frequency = { values.frequency(it.key) },
+                                    aliases = { values[aliases(it.key)].orEmpty() },
+                                    name = App::name,
+                                )
+                            }
+                        }
+                    val suggestions = remember(apps, values) { lazy { values.suggestions(apps, App::key) } }
                     val themed = values[adaptive] != false
                     LaunchedEffect(apps, themed) {
                         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
@@ -251,7 +263,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Search -> {
-                                    Search(page == Page.Search, apps, catalog, values, launch, searchMenu)
+                                    Search(page == Page.Search, apps, catalog, values, launch, searchMenu, index, suggestions.value)
                                 }
 
                                 Page.Drawer -> {
