@@ -23,16 +23,18 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 
 @Composable
 internal fun Drawer(
@@ -51,20 +53,21 @@ internal fun Drawer(
     val feedback = LocalOptions.current[vibrate] != false
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
-        snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
-            if (index == null) return@collectLatest
-            if (held) {
-                delay(46)
-                if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            }
+        snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.conflate().collect { (index, held) ->
+            if (index == null) return@collect
+            if (held && feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
                 state.requestScrollToItem(target)
             }
-            if (!held) alphabet.fraction = null
+            if (held) {
+                delay(48)
+            } else if (!alphabet.held) {
+                alphabet.fraction = null
+            }
         }
     }
-    Row {
+    Row(Modifier.preferredFrameRate(if (alphabet.held || state.isScrollInProgress) FrameRateCategory.High else FrameRateCategory.Default)) {
         if (alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
         LazyColumn(Modifier.weight(1f), state = state) {
             groups.forEach { (letter, entries) ->

@@ -65,8 +65,8 @@ internal fun Search(
     val manager = LocalFocusManager.current
     LaunchedEffect(active) {
         if (active) {
-            focus.requestFocus()
-            keyboard?.show()
+            androidx.compose.runtime.withFrameNanos { }
+            if (focus.requestFocus()) keyboard?.show()
         } else {
             manager.clearFocus()
             keyboard?.hide()

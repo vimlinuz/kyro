@@ -2,7 +2,7 @@ package io.github.vimlinuz.kyro
 
 import android.graphics.Paint
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -102,7 +102,11 @@ internal fun AlphabetRail(
     val labels = remember(letters) { letters.map(Char::toString) }
     val foreground = MaterialTheme.colorScheme.primary.toArgb()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
-    val strength by animateFloatAsState(if (alphabet.held) 1f else 0f, tween(100), label = "Alphabet wave")
+    val strength by animateFloatAsState(
+        if (alphabet.held) 1f else 0f,
+        spring(dampingRatio = 0.86f, stiffness = 1200f),
+        label = "Alphabet wave",
+    )
     Canvas(
         Modifier.width(48.dp).fillMaxHeight().semantics {
             val last = letters.lastIndex

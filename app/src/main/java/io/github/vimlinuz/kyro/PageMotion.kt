@@ -1,9 +1,8 @@
 package io.github.vimlinuz.kyro
 
 import android.view.HapticFeedbackConstants
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -16,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -31,8 +32,6 @@ internal enum class Page { Home, Drawer, Search, Widgets, Settings }
 
 internal val Page.homeSwipeDirection: Int
     get() = if (this == Page.Widgets) -1 else 1
-
-private val reveal = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 internal fun swipePage(
     x: Float,
@@ -152,8 +151,14 @@ internal fun Pages(
         }
         val goal = if (page == Page.Home) 0f else 1f
         if (amount != goal) {
-            val duration = (220f - speed / 20f).coerceIn(95f, 220f).toInt()
-            animate(amount, goal, animationSpec = tween(duration, easing = reveal)) { value, _ -> amount = value }
+            animate(
+                amount,
+                goal,
+                initialVelocity = speed,
+                animationSpec = spring(dampingRatio = 1f, stiffness = 740f, visibilityThreshold = 0.001f),
+            ) { value, _ ->
+                amount = value.coerceIn(0f, 1f)
+            }
         }
         settled = goal == 1f
         speed = 0f
@@ -162,64 +167,67 @@ internal fun Pages(
 
     // Child controls get first refusal. Lock the axis once and abandon multi-touch.
     Box(
-        modifier.pointerInput(Unit) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val source = active
-                val returning = source != Page.Home
-                val tracker = VelocityTracker()
-                tracker.addPosition(down.uptimeMillis, down.position)
-                var gesture: Gesture? = null
-                var destination = Action.None
-                var start = amount
-                try {
-                    while (true) {
-                        val change = awaitPointerEvent().changes.singleOrNull() ?: break
-                        if (change.id != down.id || change.isConsumed || active != source) break
-                        val delta = change.position - down.position
-                        if (gesture == null) {
-                            if (!change.pressed) break
-                            if (delta.getDistance() < viewConfiguration.touchSlop) continue
-                            if (abs(abs(delta.x) - abs(delta.y)) < viewConfiguration.touchSlop / 2) continue
-                            gesture = direction(delta, viewConfiguration.touchSlop) ?: continue
-                            if (returning) {
-                                if (gesture.axis.x != source.homeSwipeDirection.toFloat()) break
-                                axis = -gesture.axis
-                                other = source
-                            } else {
-                                destination = mapping(gesture)
-                                if (destination == Action.None) break
-                                if (destination.destination != other) amount = 0f
-                                other = destination.destination
-                                axis = gesture.axis
+        modifier
+            .preferredFrameRate(if (dragging || (other != null && !settled)) FrameRateCategory.High else FrameRateCategory.Default)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val source = active
+                    val returning = source != Page.Home
+                    val tracker = VelocityTracker()
+                    tracker.addPosition(down.uptimeMillis, down.position)
+                    var gesture: Gesture? = null
+                    var destination = Action.None
+                    var start = amount
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.singleOrNull() ?: break
+                            if (change.id != down.id || change.isConsumed || active != source) break
+                            val delta = change.position - down.position
+                            if (gesture == null) {
+                                if (!change.pressed) break
+                                if (delta.getDistance() < viewConfiguration.touchSlop) continue
+                                if (abs(abs(delta.x) - abs(delta.y)) < viewConfiguration.touchSlop / 2) continue
+                                gesture = direction(delta, viewConfiguration.touchSlop) ?: continue
+                                if (returning) {
+                                    if (gesture.axis.x != source.homeSwipeDirection.toFloat()) break
+                                    if (settled) axis = -gesture.axis
+                                    other = source
+                                } else {
+                                    destination = mapping(gesture)
+                                    if (destination == Action.None) break
+                                    if (destination.destination != other) amount = 0f
+                                    other = destination.destination
+                                    axis = gesture.axis
+                                }
+                                speed = 0f
+                                start = amount
+                                dragging = true
                             }
-                            start = amount
-                            dragging = true
-                        }
-                        change.consume()
-                        val distance = delta.project(gesture.axis)
-                        val span = if (axis.x == 0f) size.height else size.width
-                        if (other != null) {
-                            amount = (start + (if (returning) -distance else distance) / span.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        }
-                        if (!change.pressed) {
-                            val velocity = tracker.calculateVelocity()
-                            val release = Offset(velocity.x, velocity.y).project(gesture.axis) / density
-                            speed = abs(release)
-                            if (commits(distance / density, release)) {
-                                if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                if (returning) home() else invokeAction(destination)
+                            change.consume()
+                            val distance = delta.project(gesture.axis)
+                            val span = if (axis.x == 0f) size.height else size.width
+                            if (other != null) {
+                                amount = (start + (if (returning) -distance else distance) / span.coerceAtLeast(1)).coerceIn(0f, 1f)
                             }
-                            break
+                            if (!change.pressed) {
+                                val velocity = tracker.calculateVelocity()
+                                val release = Offset(velocity.x, velocity.y).project(gesture.axis) / density
+                                speed = (release * density / span.coerceAtLeast(1) * (if (returning) -1 else 1)).coerceIn(-6f, 6f)
+                                if (commits(distance / density, release)) {
+                                    if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    if (returning) home() else invokeAction(destination)
+                                }
+                                break
+                            }
+                            tracker.addPosition(change.uptimeMillis, change.position)
                         }
-                        tracker.addPosition(change.uptimeMillis, change.position)
+                    } finally {
+                        if (dragging) releaseId++
+                        dragging = false
                     }
-                } finally {
-                    if (dragging) releaseId++
-                    dragging = false
                 }
-            }
-        },
+            },
     ) {
         for (screen in Page.entries) {
             val isHome = screen == Page.Home
