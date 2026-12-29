@@ -206,7 +206,7 @@ internal fun LauncherSettings(
                 if (current == Section.Drawer) {
                     Choice(values, "rail", "Alphabet edge", "Both", listOf("Both", "Left", "Right", "Off"))
                     Choice(values, "icons", "Icon size (dp)", "32", listOf("24", "32", "40", "48"))
-                    Choice(values, "spacing", "Row height (dp)", "56", listOf("48", "56", "64", "72"))
+                    Choice(values, "spacing", "Row height (dp)", "Auto", listOf("Auto", "48", "56", "64", "72"))
                     Choice(values, "font", "App typeface", "System", fonts("font"))
                     ImportFont("font")
                     Choice(values, "text", "App label size (sp)", "17", listOf("14", "15", "17", "19", "22"))

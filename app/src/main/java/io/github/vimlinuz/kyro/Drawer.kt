@@ -1,6 +1,9 @@
 package io.github.vimlinuz.kyro
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,13 +31,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun Drawer(
@@ -51,30 +56,40 @@ internal fun Drawer(
     val current by remember(offsets) { derivedStateOf { offsets.indexOfLast { it <= state.firstVisibleItemIndex } } }
     val view = LocalView.current
     val feedback = LocalOptions.current[vibrate] != false
+    val shift = remember { Animatable(0f) }
+    val inset by animateFloatAsState(if (alphabet.held) 1f else 0f, spring(stiffness = 1100f), label = "Rail clearance")
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
         snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
             if (index == null) return@collectLatest
-            // The rail draws every pointer sample. Skip intermediate list layouts during a flick.
-            if (held) delay(36)
             if (held && feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
-                state.requestScrollToItem(target)
+                val direction = if (target > state.firstVisibleItemIndex) 1f else -1f
+                state.scrollToItem(target)
+                // Limit motion to part of a row even when jumping across the whole alphabet.
+                launch {
+                    shift.snapTo(direction * 14f)
+                    shift.animateTo(0f, spring(dampingRatio = 1f, stiffness = 950f))
+                }
             }
-            if (!held && !alphabet.held) {
-                alphabet.fraction = null
-            }
+            if (!held && !alphabet.held) alphabet.fraction = null
         }
     }
     Row(Modifier.preferredFrameRate(if (alphabet.held || state.isScrollInProgress) FrameRateCategory.High else FrameRateCategory.Default)) {
         if (alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
-        LazyColumn(Modifier.weight(1f), state = state) {
+        LazyColumn(
+            Modifier.weight(1f).graphicsLayer {
+                translationY = shift.value.dp.toPx()
+                translationX = (if (alphabet.left) 1f else -1f) * inset * 20.dp.toPx()
+            },
+            state = state,
+        ) {
             groups.forEach { (letter, entries) ->
                 item("header-$letter", contentType = "header") {
                     Text(
                         letter.toString(),
-                        Modifier.padding(start = 28.dp, top = 20.dp, bottom = 8.dp),
+                        Modifier.padding(start = 24.dp, top = 18.dp, bottom = 6.dp),
                         fontFamily = mono,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
@@ -96,13 +111,15 @@ internal fun AppRow(
 ) {
     val options = LocalOptions.current
     val iconSize = (options.choice("icons", "32").toIntOrNull() ?: 32).dp
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    val rowHeight = options.choice("spacing", "Auto").toIntOrNull() ?: (screenHeight / 14).coerceIn(48, 64)
     val themed = options[adaptive] != false
     val icon = catalog.cachedIcon(app, themed) ?: produceState<ImageBitmap?>(null, app, themed) { value = catalog.icon(app, themed) }.value
     Row(
         Modifier
             .fillMaxWidth()
             .combinedClickable(onLongClickLabel = "App actions", onLongClick = { manage(app) }, onClick = { launch(app) })
-            .heightIn(min = (options.choice("spacing", "56").toIntOrNull() ?: 56).dp)
+            .heightIn(min = maxOf(rowHeight.dp, iconSize + 12.dp))
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -116,6 +133,8 @@ internal fun AppRow(
             fontSize = (options.choice("text", "17").toIntOrNull() ?: 17).sp,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
 }

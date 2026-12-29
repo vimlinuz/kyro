@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -108,7 +109,7 @@ internal fun AlphabetRail(
         label = "Alphabet wave",
     )
     Canvas(
-        Modifier.width(48.dp).fillMaxHeight().semantics {
+        Modifier.zIndex(1f).width(48.dp).fillMaxHeight().semantics {
             val last = letters.lastIndex
             val index = current().coerceIn(0, last)
             contentDescription = "Jump to letter ${letters[index]}"
@@ -128,17 +129,20 @@ internal fun AlphabetRail(
         val selected = alphabet.index(letters.size) ?: current()
         val direction = if (alphabet.left) 1f else -1f
         val normal = minOf(11.sp.toPx(), step * 0.8f)
-        val magnify = minOf(step * 0.38f, 9.dp.toPx())
-        val reach = 32.dp.toPx()
+        val magnify = minOf(step * 0.52f, 13.dp.toPx())
+        val reach = 40.dp.toPx()
         labels.forEachIndexed { i, label ->
             val t = (1f - abs(i - touch) / 3.8f).coerceAtLeast(0f)
             val wave = t * t * (3f - 2f * t) * strength
             paint.color = if (i == selected) foreground else muted
+            paint.alpha = if (i == selected) 255 else (255 * (1f - strength * 0.48f + wave * 0.32f)).roundToInt().coerceIn(0, 255)
             // Quantize only glyph sizes so a drag can reuse Android's glyph cache.
-            val emphasis = if (i == selected) 1.25f else 1f
+            val emphasis = if (i == selected) 1.3f else 1f
             paint.textSize = (normal * emphasis + magnify * wave).roundToInt().coerceAtLeast(1).toFloat()
             val x = center.x + direction * reach * wave
-            val y = (i + 0.5f + (i - touch) * wave * 0.2f) * step - (paint.ascent() + paint.descent()) / 2
+            val displacement = ((i - touch) * wave * 0.32f) * minOf(step, 40.dp.toPx())
+            val baseline = (i + 0.5f) * step + displacement - (paint.ascent() + paint.descent()) / 2
+            val y = baseline.coerceIn(-paint.ascent(), maxOf(-paint.ascent(), size.height - paint.descent()))
             drawContext.canvas.nativeCanvas.drawText(label, x, y, paint)
         }
     }
