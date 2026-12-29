@@ -13,10 +13,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -41,10 +43,8 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var page by mutableStateOf(Page.Home)
-    private var swipeBack = false
 
-    private fun goHome(swiped: Boolean = false) {
-        swipeBack = swiped
+    private fun goHome() {
         page = Page.Home
     }
 
@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
                     Modifier
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.64f))
-                        .safeDrawingPadding()
+                        .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
                         .windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
                 ) {
                     val installed by contents.collectAsStateWithLifecycle()
@@ -126,13 +126,21 @@ class MainActivity : ComponentActivity() {
                     var setup by remember { mutableStateOf(false) }
                     if (setup) GestureSetup { setup = false }
                     val alphabet = remember { Alphabet() }
+                    val perform: (Action) -> Unit = { action ->
+                        when (action) {
+                            Action.Notifications -> if (!HomeGestures.notifications()) setup = true
+                            Action.Lock -> if (Build.VERSION.SDK_INT >= 28 && !HomeGestures.lock()) setup = true
+                            else -> action.destination?.let { page = it }
+                        }
+                    }
                     Pages(
                         page,
                         Modifier.fillMaxSize().browseEdges(page, alphabet) { page = Page.Drawer },
-                        swipeBack,
+                        { it.default },
+                        perform,
+                        { goHome() },
                     ) { screen ->
-                        val gestures = if (screen == Page.Home) Modifier else Modifier.pageSwipe(screen) { goHome(true) }
-                        Box(Modifier.fillMaxSize().then(gestures)) {
+                        Box(Modifier.fillMaxSize()) {
                             when (screen) {
                                 Page.Home -> {
                                     Box(
@@ -160,13 +168,9 @@ class MainActivity : ComponentActivity() {
                                                     )
                                             }.pointerInput(Unit) {
                                                 detectTapGestures(
-                                                    onLongPress = { page = Page.Settings },
-                                                    onDoubleTap = {
-                                                        if (Build.VERSION.SDK_INT >= 28 && !HomeGestures.lock()) setup = true
-                                                    },
+                                                    onLongPress = { perform(Action.Settings) },
+                                                    onDoubleTap = { perform(Action.Lock) },
                                                 )
-                                            }.pageSwipe(Page.Home, onDown = { if (!HomeGestures.notifications()) setup = true }) {
-                                                page = it
                                             },
                                     ) { Home(values[twentyFour] ?: true, media) }
                                 }
@@ -180,7 +184,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Search -> {
-                                    Search(apps, catalog, values, launch, manage)
+                                    Search(page == Page.Search, apps, catalog, values, launch, manage)
                                 }
 
                                 Page.Drawer -> {

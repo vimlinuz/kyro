@@ -5,6 +5,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageMotionTest {
+    @Test fun acceptsFlicksButRejectsNoiseAndReversals() {
+        assertEquals(true, commits(80f, 0f))
+        assertEquals(true, commits(24f, 900f))
+        assertEquals(false, commits(12f, 1600f))
+        assertEquals(false, commits(90f, -700f))
+        assertEquals(false, commits(24f, 60f))
+    }
+
     @Test
     fun notificationsRequireDominantDownwardDrag() {
         assertEquals(true, isSwipeDown(-60f, 80f, 48f))

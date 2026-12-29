@@ -1,32 +1,30 @@
 package io.github.vimlinuz.kyro
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 internal enum class Page { Home, Drawer, Search, Widgets, Settings }
@@ -48,111 +46,201 @@ internal fun swipePage(
         else -> null
     }
 
-@Composable
-internal fun Modifier.pageSwipe(
-    page: Page,
-    onDown: () -> Unit = {},
-    open: (Page) -> Unit,
-): Modifier {
-    var drag by remember { mutableStateOf(Offset.Zero) }
-    return pointerInput(page) {
-        coroutineScope {
-            var recovery: Job? = null
-
-            fun settle() {
-                if (drag == Offset.Zero) return
-                val released = drag
-                recovery =
-                    launch {
-                        animate(1f, 0f, animationSpec = tween(160, easing = reveal)) { fraction, _ -> drag = released * fraction }
-                    }
-            }
-
-            fun start() {
-                recovery?.cancel()
-                drag = Offset.Zero
-            }
-            if (page != Page.Home) {
-                detectHorizontalDragGestures(
-                    onDragStart = { start() },
-                    onDragCancel = { settle() },
-                    onDragEnd = {
-                        if (drag.x * page.homeSwipeDirection > 48.dp.toPx()) open(Page.Home) else settle()
-                    },
-                ) { _, amount -> drag += Offset(amount, 0f) }
-            } else {
-                detectDragGestures(
-                    onDragStart = { start() },
-                    onDragCancel = { settle() },
-                    onDragEnd = {
-                        val threshold = 48.dp.toPx()
-                        if (isSwipeDown(drag.x, drag.y, threshold)) onDown()
-                        swipePage(drag.x, drag.y, threshold)?.let(open) ?: settle()
-                    },
-                ) { change, amount ->
-                    change.consume()
-                    drag += amount
-                }
-            }
-        }
-    }.graphicsLayer {
-        val delta = drag
-        val factor = 0.35f / (1f + delta.getDistance() / 120.dp.toPx())
-        translationX = if (page == Page.Home || delta.x * page.homeSwipeDirection > 0f) delta.x * factor else 0f
-        translationY = delta.y.coerceAtMost(0f) * factor
-    }
-}
-
 internal fun isSwipeDown(
     x: Float,
     y: Float,
     threshold: Float,
 ) = y > maxOf(threshold, abs(x))
 
-// Animate the layer directly so motion doesn't remeasure the list or blend a full-screen texture.
+internal enum class Action(
+    val destination: Page? = null,
+) {
+    Apps(Page.Drawer),
+    Search(Page.Search),
+    Widgets(Page.Widgets),
+    Settings(Page.Settings),
+    Notifications,
+    Lock,
+    None,
+}
+
+internal enum class Gesture(
+    val default: Action,
+) {
+    Up(Action.Apps),
+    Down(Action.Notifications),
+    Left(Action.Search),
+    Right(Action.Widgets),
+    DoubleTap(Action.Lock),
+    Hold(Action.Settings),
+}
+
+internal fun commits(
+    distance: Float,
+    speed: Float,
+): Boolean = distance >= 16f && speed > -640f && (distance >= 64f || speed >= 640f)
+
+private val Gesture.axis get() =
+    when (this) {
+        Gesture.Left -> Offset(-1f, 0f)
+        Gesture.Right -> Offset(1f, 0f)
+        Gesture.Up -> Offset(0f, -1f)
+        else -> Offset(0f, 1f)
+    }
+
+private fun direction(
+    delta: Offset,
+    slop: Float,
+): Gesture? =
+    when {
+        isSwipeDown(delta.x, delta.y, slop) -> {
+            Gesture.Down
+        }
+
+        else -> {
+            when (swipePage(delta.x, delta.y, slop)) {
+                Page.Drawer -> Gesture.Up
+                Page.Search -> Gesture.Left
+                Page.Widgets -> Gesture.Right
+                else -> null
+            }
+        }
+    }
+
+private fun Offset.project(axis: Offset) = x * axis.x + y * axis.y
+
 @Composable
 internal fun Pages(
     page: Page,
     modifier: Modifier,
-    swipeBack: Boolean,
+    action: (Gesture) -> Action,
+    perform: (Action) -> Unit,
+    home: () -> Unit,
     content: @Composable (Page) -> Unit,
 ) {
-    val pages = updateTransition(page, label = "Page")
-    val returning = page == Page.Home
-    val other = if (returning) pages.currentState else page
-    val direction =
-        if (returning && swipeBack) {
-            IntOffset(other.homeSwipeDirection, 0)
-        } else {
-            when (other) {
-                Page.Drawer -> IntOffset(0, 1)
-                Page.Search -> IntOffset(1, 0)
-                Page.Widgets -> IntOffset(-1, 0)
-                else -> IntOffset.Zero
-            }
-        }
-    Box(modifier) {
-        for (screen in Page.entries) {
-            pages.AnimatedVisibility(
-                visible = { it == screen },
-                enter = EnterTransition.None,
-                exit = ExitTransition.None,
-            ) {
-                val fraction by transition.animateFloat(
-                    transitionSpec = { tween(if (targetState == EnterExitState.Visible) 220 else 160, easing = reveal) },
-                    label = "Visibility",
-                ) { if (it == EnterExitState.Visible) 1f else 0f }
-                Box(
-                    Modifier.graphicsLayer {
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                        alpha = fraction
-                        val distance = (1f - fraction) * size.minDimension / if (screen == Page.Home) -16f else 6f
-                        translationX = direction.x * distance
-                        translationY = direction.y * distance
-                    },
-                ) {
-                    content(screen)
+    val active by rememberUpdatedState(page)
+    val mapping by rememberUpdatedState(action)
+    val invokeAction by rememberUpdatedState(perform)
+    val view = LocalView.current
+    var other by remember { mutableStateOf<Page?>(null) }
+    var axis by remember { mutableStateOf(Offset.Zero) }
+    var amount by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    var speed by remember { mutableFloatStateOf(0f) }
+
+    var releaseId by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(page, dragging, other, releaseId) {
+        settled = false
+        if (dragging) return@LaunchedEffect
+        if (page != Page.Home && page != other) {
+            other = page
+            axis =
+                when (page) {
+                    Page.Drawer -> Gesture.Up.axis
+                    Page.Widgets -> Gesture.Right.axis
+                    else -> Gesture.Left.axis
                 }
+            amount = 0f
+        }
+        val goal = if (page == Page.Home) 0f else 1f
+        if (amount != goal) {
+            val duration = (220f - speed / 20f).coerceIn(95f, 220f).toInt()
+            animate(amount, goal, animationSpec = tween(duration, easing = reveal)) { value, _ -> amount = value }
+        }
+        settled = goal == 1f
+        speed = 0f
+        if (goal == 0f) other = null
+    }
+
+    // Child controls get first refusal. Lock the axis once and abandon multi-touch.
+    Box(
+        modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val source = active
+                val returning = source != Page.Home
+                val tracker = VelocityTracker()
+                tracker.addPosition(down.uptimeMillis, down.position)
+                var gesture: Gesture? = null
+                var destination = Action.None
+                var start = amount
+                try {
+                    while (true) {
+                        val change = awaitPointerEvent().changes.singleOrNull() ?: break
+                        if (change.id != down.id || change.isConsumed || active != source) break
+                        val delta = change.position - down.position
+                        if (gesture == null) {
+                            if (!change.pressed) break
+                            if (delta.getDistance() < viewConfiguration.touchSlop) continue
+                            if (abs(abs(delta.x) - abs(delta.y)) < viewConfiguration.touchSlop / 2) continue
+                            gesture = direction(delta, viewConfiguration.touchSlop) ?: continue
+                            if (returning) {
+                                if (gesture.axis.x != source.homeSwipeDirection.toFloat()) break
+                                axis = -gesture.axis
+                                other = source
+                            } else {
+                                destination = mapping(gesture)
+                                if (destination == Action.None) break
+                                if (destination.destination != other) amount = 0f
+                                other = destination.destination
+                                axis = gesture.axis
+                            }
+                            start = amount
+                            dragging = true
+                        }
+                        change.consume()
+                        val distance = delta.project(gesture.axis)
+                        val span = if (axis.x == 0f) size.height else size.width
+                        if (other !=
+                            null
+                        ) {
+                            amount = (start + (if (returning) -distance else distance) / span.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        }
+                        if (!change.pressed) {
+                            val velocity = tracker.calculateVelocity()
+                            val release = Offset(velocity.x, velocity.y).project(gesture.axis) / density
+                            speed = abs(release)
+                            if (commits(distance / density, release)) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                if (returning) home() else invokeAction(destination)
+                            }
+                            break
+                        }
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                    }
+                } finally {
+                    if (dragging) releaseId++
+                    dragging = false
+                }
+            }
+        },
+    ) {
+        for (screen in Page.entries) {
+            val isHome = screen == Page.Home
+            if (!isHome && screen != other) continue
+            if (isHome && !dragging && page != Page.Home && settled) continue
+            androidx.compose.runtime.key(screen) {
+                val inactive = screen != page
+                val shield =
+                    if (!inactive) {
+                        Modifier
+                    } else {
+                        Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
+                            awaitEachGesture { awaitFirstDown(false, androidx.compose.ui.input.pointer.PointerEventPass.Initial).consume() }
+                        }
+                    }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                            val offset = if (isHome) amount else amount - 1f
+                            alpha = if (isHome) 1f - amount else 1f
+                            translationX = axis.x * offset * size.width
+                            translationY = axis.y * offset * size.height
+                        }.then(shield),
+                ) { content(screen) }
             }
         }
     }
