@@ -53,6 +53,28 @@ class MainActivity : ComponentActivity() {
         goHome()
     }
 
+    private val widgets = WidgetController(this)
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        widgets.save(outState)
+        super.onSaveInstanceState(outState)
+    }
+
+    // AppWidgetHost supplies its own configuration activity request code.
+    @Deprecated("Required by AppWidgetHost")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+    ) {
+        if (requestCode == CONFIGURE_WIDGET) {
+            widgets.finish(resultCode == RESULT_OK)
+        } else {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
     private val catalog by lazy { AppCatalog(applicationContext) }
 
     override fun onTrimMemory(level: Int) {
@@ -62,6 +84,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (widgets.restore(savedInstanceState)) page = Page.Widgets
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         val contents = catalog.apps.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -192,7 +215,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Widgets -> {
-                                    Widgets(values, media)
+                                    Widgets(values, media, widgets)
                                 }
 
                                 Page.Search -> {

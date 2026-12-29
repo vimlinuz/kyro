@@ -1,0 +1,111 @@
+package io.github.vimlinuz.kyro
+
+import android.app.Activity
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
+internal val widgetOrder = stringPreferencesKey("widgets")
+internal const val CONFIGURE_WIDGET = 7403
+
+internal class WidgetController(
+    private val activity: MainActivity,
+) {
+    val host by lazy { AppWidgetHost(activity, 1) }
+    val manager by lazy { AppWidgetManager.getInstance(activity) }
+    private var pending = 0
+    private val bind =
+        activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (it.resultCode == Activity.RESULT_OK) configure() else finish(false)
+        }
+
+    fun restore(state: Bundle?): Boolean {
+        pending = state?.getInt("binding") ?: 0
+        return pending != 0
+    }
+
+    fun save(state: Bundle) {
+        state.putInt("binding", pending)
+    }
+
+    fun add(info: AppWidgetProviderInfo) {
+        if (pending != 0) return
+        try {
+            pending = host.allocateAppWidgetId()
+            if (manager.bindAppWidgetIdIfAllowed(pending, info.profile, info.provider, null)) {
+                configure()
+            } else {
+                bind.launch(
+                    Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pending)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile),
+                )
+            }
+        } catch (_: Exception) {
+            failed()
+        }
+    }
+
+    private fun configure() {
+        if (pending == 0) return
+        try {
+            val info = manager.getAppWidgetInfo(pending) ?: return failed()
+            if (info.configure == null) {
+                finish(true)
+            } else {
+                host.startAppWidgetConfigureActivityForResult(activity, pending, 0, CONFIGURE_WIDGET, null)
+            }
+        } catch (_: Exception) {
+            failed()
+        }
+    }
+
+    private fun failed() {
+        finish(false)
+        Toast.makeText(activity, "Could not add this widget", Toast.LENGTH_SHORT).show()
+    }
+
+    fun finish(success: Boolean) {
+        val id = pending
+        if (id == 0) return
+        pending = 0
+        val info = if (success) runCatching { manager.getAppWidgetInfo(id) }.getOrNull() else null
+        if (info == null) {
+            release(id)
+            return
+        }
+        val height = (info.minHeight / activity.resources.displayMetrics.density).toInt().coerceIn(80, 900)
+        change(onFailure = { release(id) }) { it + Slot(id, height) }
+    }
+
+    private fun release(id: Int) {
+        runCatching { host.deleteAppWidgetId(id) }.getOrNull()
+    }
+
+    fun remove(id: Int) = change(after = { release(id) }) { list -> list.filterNot { it.id == id } }
+
+    fun change(
+        after: () -> Unit = {},
+        onFailure: () -> Unit = {},
+        update: (List<Slot>) -> List<Slot>,
+    ) {
+        activity.lifecycleScope.launch {
+            try {
+                activity.preferences.edit { it[widgetOrder] = update(slots(it[widgetOrder])).encodeSlots() }
+                after()
+            } catch (_: java.io.IOException) {
+                onFailure()
+                Toast.makeText(activity, "Could not save widgets", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}

@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 internal fun Widgets(
     values: Preferences,
     media: Media?,
+    controller: WidgetController,
 ) {
     val use24 = values[twentyFour] ?: true
     val context = LocalContext.current
@@ -83,5 +84,6 @@ internal fun Widgets(
                 )
             }
         }
+        NativeWidgets(controller)
     }
 }
