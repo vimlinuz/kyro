@@ -33,23 +33,18 @@ internal enum class Page { Home, Drawer, Search, Widgets, Settings }
 internal val Page.homeSwipeDirection: Int
     get() = if (this == Page.Widgets) -1 else 1
 
-internal fun swipePage(
+internal fun swipeGesture(
     x: Float,
     y: Float,
     threshold: Float,
-): Page? =
+): Gesture? =
     when {
-        -y > maxOf(threshold, abs(x)) -> Page.Drawer
-        -x > maxOf(threshold, abs(y)) -> Page.Search
-        x > maxOf(threshold, abs(y)) -> Page.Widgets
+        -y > maxOf(threshold, abs(x)) -> Gesture.Up
+        y > maxOf(threshold, abs(x)) -> Gesture.Down
+        -x > maxOf(threshold, abs(y)) -> Gesture.Left
+        x > maxOf(threshold, abs(y)) -> Gesture.Right
         else -> null
     }
-
-internal fun isSwipeDown(
-    x: Float,
-    y: Float,
-    threshold: Float,
-) = y > maxOf(threshold, abs(x))
 
 internal enum class Action(
     val destination: Page? = null,
@@ -67,19 +62,13 @@ internal enum class Action(
 internal enum class Gesture(
     val default: Action,
 ) {
-    Up(Action.Apps),
+    Up(Action.Recents),
     Down(Action.Notifications),
     Left(Action.Search),
     Right(Action.Widgets),
     DoubleTap(Action.Lock),
     Hold(Action.Settings),
 }
-
-internal fun startsQuickRecents(
-    gesture: Gesture,
-    fromCenterDp: Float,
-    fromBottomDp: Float,
-) = gesture == Gesture.Up && abs(fromCenterDp) <= 80f && fromBottomDp in 0f..48f
 
 internal fun opensShadeImmediately(
     gesture: Gesture,
@@ -101,25 +90,6 @@ private val Gesture.axis get() =
         else -> Offset(0f, 1f)
     }
 
-private fun direction(
-    delta: Offset,
-    slop: Float,
-): Gesture? =
-    when {
-        isSwipeDown(delta.x, delta.y, slop) -> {
-            Gesture.Down
-        }
-
-        else -> {
-            when (swipePage(delta.x, delta.y, slop)) {
-                Page.Drawer -> Gesture.Up
-                Page.Search -> Gesture.Left
-                Page.Widgets -> Gesture.Right
-                else -> null
-            }
-        }
-    }
-
 private fun Offset.project(axis: Offset) = x * axis.x + y * axis.y
 
 @Composable
@@ -135,7 +105,6 @@ internal fun Pages(
     val mapping by rememberUpdatedState(action)
     val invokeAction by rememberUpdatedState(perform)
     val view = LocalView.current
-    val recentsEnabled by rememberUpdatedState(LocalOptions.current[quickRecents] != false)
     val feedback by rememberUpdatedState(LocalOptions.current[vibrate] != false)
     var other by remember { mutableStateOf<Page?>(null) }
     var axis by remember { mutableStateOf(Offset.Zero) }
@@ -203,21 +172,13 @@ internal fun Pages(
                                 if (!change.pressed) break
                                 if (delta.getDistance() < viewConfiguration.touchSlop) continue
                                 if (abs(abs(delta.x) - abs(delta.y)) < viewConfiguration.touchSlop / 2) continue
-                                gesture = direction(delta, viewConfiguration.touchSlop) ?: continue
+                                gesture = swipeGesture(delta.x, delta.y, viewConfiguration.touchSlop) ?: continue
                                 if (returning) {
                                     if (gesture.axis.x != source.homeSwipeDirection.toFloat()) break
                                     if (settled) axis = -gesture.axis
                                     other = source
                                 } else {
-                                    // The parent already excludes Android's mandatory navigation insets.
-                                    val fromCenter = (down.position.x - size.width / 2f) / density
-                                    val fromBottom = (size.height - down.position.y) / density
-                                    destination =
-                                        if (recentsEnabled && startsQuickRecents(gesture, fromCenter, fromBottom)) {
-                                            Action.Recents
-                                        } else {
-                                            mapping(gesture)
-                                        }
+                                    destination = mapping(gesture)
                                     if (destination == Action.None) break
                                     if (destination.destination != other) amount = 0f
                                     other = destination.destination
@@ -231,7 +192,7 @@ internal fun Pages(
                             if (opensShadeImmediately(gesture, destination, delta.x / density, delta.y / density) ||
                                 (
                                     destination == Action.Recents && delta.project(gesture.axis) >= 32.dp.toPx() &&
-                                        direction(delta, viewConfiguration.touchSlop) == gesture
+                                        swipeGesture(delta.x, delta.y, viewConfiguration.touchSlop) == gesture
                                 )
                             ) {
                                 invokeAction(destination)

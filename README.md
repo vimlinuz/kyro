@@ -9,7 +9,7 @@ Build a debug APK with `nix develop -c ./gradlew assembleDebug`. With a test
 device connected, run `nix develop -c ./gradlew installDebug`. Open Kyro from
 your current launcher to try it before choosing it as your default home app.
 
-- Swipe up for the app drawer. Drag along the letters to jump between groups.
+- Swipe up on Home for Android Recents. Drag along either side to open the app drawer and jump between letters.
 - Swipe left to search. Press Go to launch the first match.
   With an empty query, Kyro lists up to three recent apps, then up to three
   other frequent apps launched at least twice. Counts and last launch times
@@ -21,7 +21,7 @@ your current launcher to try it before choosing it as your default home app.
 - Restore hidden apps under **Settings → Hidden apps** by tapping Show beside an app.
   Hiding only affects Kyro. Android settings and other launchers still list the app.
 - Swipe down on home for notifications or double-tap empty space to lock
-  (Android 9+). These gestures and quick Recents offer setup for the optional Kyro gestures
+  (Android 9+). These gestures and Recents offer setup for the optional Kyro gestures
   service in Android Accessibility settings. It requests no screen content or
   accessibility events. Disable it there to revoke access.
 - Swipe right to open Widgets. Swipe left from Widgets to return home.
@@ -55,9 +55,7 @@ apps. Search text is never written to disk.
 Open **Setup and permissions** from Kyro settings to revisit first-run setup.
 All access is optional. Change the six home gestures in settings. If you
 reassign long press, a single tap on empty space opens settings. The alphabet
-rail supports either edge, both, or neither. On Home, swipe up just above the center
-of the navigation bar for Recents without holding. Disable this shortcut in
-**Settings → Gestures**. Android still handles swipes starting on the bar itself.
+rail supports either edge, both, or neither. Change **Settings → Gestures → Swipe up** to Apps if you prefer the drawer. Android handles swipes starting on the navigation bar itself.
 
 - Change clock size, typeface and alignment, wallpaper dimming, status bar,
   list size and spacing, and gesture feedback. System colors require Android 12. Android 13 can use themed icon masks. Other icons use grayscale.

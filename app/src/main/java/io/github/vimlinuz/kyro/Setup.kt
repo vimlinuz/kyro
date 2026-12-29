@@ -33,7 +33,7 @@ internal fun Setup(dismiss: () -> Unit) {
     AlertDialog(onDismissRequest = dismiss, title = { Text("Welcome to Kyro") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(
-                "By default, swipe up for apps, left for search and right for widgets. Hold Home to customize. All access below is optional.",
+                "Swipe up for Recents, left for search and right for widgets. Drag along either side for apps. Hold Home to customize. All access below is optional.",
             )
             TextButton({ context.openExternal(Intent(Settings.ACTION_HOME_SETTINGS)) }) { Text("Choose default launcher") }
             Text("Notification access lets Kyro control music. Kyro ignores notification content.")

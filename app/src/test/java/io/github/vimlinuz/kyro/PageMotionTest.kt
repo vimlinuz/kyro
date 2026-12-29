@@ -1,17 +1,19 @@
 package io.github.vimlinuz.kyro
 
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageMotionTest {
     @Test
-    fun quickRecentsOnlyStartsAboveTheCenterOfTheNavigationBar() {
-        assertEquals(true, startsQuickRecents(Gesture.Up, 0f, 1f))
-        assertEquals(true, startsQuickRecents(Gesture.Up, -80f, 48f))
-        assertEquals(false, startsQuickRecents(Gesture.Up, 81f, 12f))
-        assertEquals(false, startsQuickRecents(Gesture.Up, 0f, 49f))
-        assertEquals(false, startsQuickRecents(Gesture.Left, 0f, 20f))
+    fun swipeUpDefaultsToRecentsAndRespectsRemapping() {
+        val up = requireNotNull(swipeGesture(0f, -80f, 48f))
+        assertEquals(Action.Recents, emptyPreferences().action(up))
+        val custom = preferencesOf(stringPreferencesKey("Up") to "Apps")
+        assertEquals(Action.Apps, custom.action(up))
     }
 
     @Test
@@ -32,32 +34,30 @@ class PageMotionTest {
     }
 
     @Test
-    fun notificationsRequireDominantDownwardDrag() {
-        assertEquals(true, isSwipeDown(-60f, 80f, 48f))
-        assertEquals(false, isSwipeDown(80f, 80f, 48f))
-        assertEquals(false, isSwipeDown(0f, 48f, 48f))
-        assertEquals(false, isSwipeDown(0f, -80f, 48f))
+    fun downwardDragMustClearThreshold() {
+        assertEquals(Gesture.Down, swipeGesture(-60f, 80f, 48f))
+        assertNull(swipeGesture(80f, 80f, 48f))
+        assertNull(swipeGesture(0f, 48f, 48f))
     }
 
     @Test
     fun horizontalPagesReturnWithTheOppositeSwipe() {
-        assertEquals(-1, swipePage(80f, 0f, 48f)?.homeSwipeDirection)
-        assertEquals(1, swipePage(-80f, 0f, 48f)?.homeSwipeDirection)
+        assertEquals(-1, swipeGesture(80f, 0f, 48f)?.default?.destination?.homeSwipeDirection)
+        assertEquals(1, swipeGesture(-80f, 0f, 48f)?.default?.destination?.homeSwipeDirection)
         assertEquals(1, Page.Drawer.homeSwipeDirection)
         assertEquals(1, Page.Settings.homeSwipeDirection)
     }
 
     @Test
-    fun dominantAxisChoosesDestination() {
-        assertEquals(Page.Drawer, swipePage(60f, -80f, 48f))
-        assertEquals(Page.Search, swipePage(-80f, -60f, 48f))
-        assertEquals(Page.Widgets, swipePage(80f, 60f, 48f))
+    fun dominantAxisChoosesGesture() {
+        assertEquals(Gesture.Up, swipeGesture(60f, -80f, 48f))
+        assertEquals(Gesture.Left, swipeGesture(-80f, -60f, 48f))
+        assertEquals(Gesture.Right, swipeGesture(80f, 60f, 48f))
     }
 
     @Test
-    fun shortDiagonalAndDownwardDragsStayHome() {
-        assertNull(swipePage(0f, -48f, 48f))
-        assertNull(swipePage(64f, -64f, 48f))
-        assertNull(swipePage(-60f, 80f, 48f))
+    fun shortAndDiagonalDragsStayHome() {
+        assertNull(swipeGesture(0f, -48f, 48f))
+        assertNull(swipeGesture(64f, -64f, 48f))
     }
 }
