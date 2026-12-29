@@ -158,7 +158,10 @@ internal fun LauncherSettings(
                         Switch(checked, onCheckedChange = null)
                     }
                 }
-                val fonts = listOf("System", "Mono", "Serif")
+
+                fun fonts(key: String) =
+                    listOf("System", "Mono", "Serif") +
+                        if (values.choice(key + "Version", "").isNotEmpty()) listOf("Imported") else emptyList()
                 if (current == Section.Home) {
                     Choice(values, "position", "Content position", "Center", listOf("Top", "Upper", "Center", "Lower", "Bottom"))
                     Choice(
@@ -168,8 +171,10 @@ internal fun LauncherSettings(
                         "EEEE · dd MMM",
                         listOf("EEEE · dd MMM", "EEE, MMM d", "dd/MM/yyyy", "yyyy-MM-dd", "MMMM d, yyyy", "EEEE", "Hidden"),
                     )
+                    CustomDate(values)
                     Choice(values, "clockSize", "Clock size (sp)", "80", listOf("56", "68", "80", "96", "112"))
-                    Choice(values, "clockFont", "Clock typeface", "Mono", fonts)
+                    Choice(values, "clockFont", "Clock typeface", "Mono", fonts("clockFont"))
+                    ImportFont("clockFont")
                     Choice(values, "alignment", "Clock alignment", "Center", listOf("Start", "Center", "End"))
                     Choice(values, "dim", "Wallpaper dimming (%)", "64", listOf("0", "25", "50", "64", "75", "90", "100"))
                 }
@@ -177,7 +182,8 @@ internal fun LauncherSettings(
                     Choice(values, "rail", "Alphabet edge", "Both", listOf("Both", "Left", "Right", "Off"))
                     Choice(values, "icons", "Icon size (dp)", "32", listOf("24", "32", "40", "48"))
                     Choice(values, "spacing", "Row height (dp)", "56", listOf("48", "56", "64", "72"))
-                    Choice(values, "font", "App typeface", "System", fonts)
+                    Choice(values, "font", "App typeface", "System", fonts("font"))
+                    ImportFont("font")
                     Choice(values, "text", "App label size (sp)", "17", listOf("14", "15", "17", "19", "22"))
                 }
                 if (current == Section.Gestures) {

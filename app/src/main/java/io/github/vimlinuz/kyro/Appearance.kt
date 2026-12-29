@@ -32,8 +32,10 @@ internal fun Preferences.choice(
 internal fun Preferences.action(gesture: Gesture) =
     Action.entries.firstOrNull { it.name == choice(gesture.name, gesture.default.name) } ?: gesture.default
 
+@Composable
 internal fun Preferences.font(key: String) =
     when (choice(key, if (key == "clockFont") "Mono" else "System")) {
+        "Imported" -> if (key == "clockFont") LocalClockFont.current else LocalAppFont.current
         "Serif" -> FontFamily.Serif
         "Mono" -> mono
         else -> FontFamily.SansSerif
@@ -63,5 +65,9 @@ internal fun MainActivity.Appearance(
                 surfaceVariant = Color(0xFF343940),
             )
         }
-    CompositionLocalProvider(LocalOptions provides values) { MaterialTheme(colorScheme = scheme, content = content) }
+    val clock = importedFont(values, "clockFont")
+    val apps = importedFont(values, "font")
+    CompositionLocalProvider(LocalOptions provides values, LocalClockFont provides clock, LocalAppFont provides apps) {
+        MaterialTheme(colorScheme = scheme, content = content)
+    }
 }
