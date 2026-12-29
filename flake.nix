@@ -60,7 +60,10 @@
               export ANDROID_HOME="${androidHome}"
               export ANDROID_SDK_ROOT="$ANDROID_HOME"
               export PATH="${buildTools}:$ANDROID_HOME/platform-tools:$PATH"
-              export GRADLE_OPTS="''${GRADLE_OPTS:-} -Dorg.gradle.project.android.aapt2FromMavenOverride=${buildTools}/aapt2"
+              # Gradle's AAPT2 needs a compatible dynamic loader on NixOS.
+              if [[ -e /etc/NIXOS && ! -x "''${NIX_LD:-}" ]]; then
+                export GRADLE_OPTS="''${GRADLE_OPTS:-} -Dorg.gradle.project.android.aapt2FromMavenOverride=${buildTools}/aapt2"
+              fi
             '';
           };
           formatter = fmt.config.build.wrapper;
