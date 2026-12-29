@@ -58,7 +58,14 @@ internal fun Search(
 ) {
     val index =
         remember(apps, values) {
-            SearchIndex(apps, frequency = { values.frequency(it.key) }, aliases = { values[aliases(it.key)].orEmpty() }, name = App::name)
+            lazy {
+                SearchIndex(
+                    apps,
+                    frequency = { values.frequency(it.key) },
+                    aliases = { values[aliases(it.key)].orEmpty() },
+                    name = App::name,
+                )
+            }
         }
     val (recent, frequent) = remember(apps, values) { values.suggestions(apps, App::key) }
     var query by remember { mutableStateOf("") }
@@ -71,7 +78,7 @@ internal fun Search(
             } else if (suggest) {
                 recent + frequent
             } else {
-                index.find(query)
+                if (query.isBlank()) apps else index.value.find(query)
             }
         }
     val context = LocalContext.current
@@ -92,12 +99,21 @@ internal fun Search(
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val manager = LocalFocusManager.current
-    LaunchedEffect(active) {
-        if (active) {
-            if (focus.requestFocus()) keyboard?.show()
-        } else {
-            manager.clearFocus()
-            keyboard?.hide()
+    androidx.compose.runtime.DisposableEffect(active) {
+        if (active && focus.requestFocus()) keyboard?.show()
+        onDispose {
+            if (active) {
+                keyboard?.hide()
+                manager.clearFocus()
+            }
+        }
+    }
+    LaunchedEffect(index, active) {
+        if (active && Provider.Apps in providers) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                @Suppress("UNUSED_VARIABLE")
+                val warmed = index.value
+            }
         }
     }
     val list = rememberLazyListState()
