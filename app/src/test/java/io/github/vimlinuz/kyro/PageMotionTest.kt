@@ -8,6 +8,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageMotionTest {
+    @Test fun interruptedSpringKeepsMinimumSlopAndRejectsReverseFlings() {
+        assertEquals(true, commits(24f, 0f, 0.3f))
+        assertEquals(false, commits(12f, 0f, 0.1f))
+        assertEquals(false, commits(24f, -900f, 0.3f))
+    }
+
     @Test
     fun swipeUpDefaultsToRecentsAndRespectsRemapping() {
         val up = requireNotNull(swipeGesture(0f, -80f, 48f))
