@@ -23,6 +23,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -157,16 +160,22 @@ internal fun SettingSlider(
     preview: (Int?) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = LocalLifecycleOwner.current.lifecycleScope
     val key = stringPreferencesKey(setting.key)
     val value = (values[key]?.toIntOrNull() ?: setting.default).coerceIn(setting.range)
     var drag by remember(setting) { mutableStateOf<Int?>(null) }
 
+    val slider = rememberSliderState(value.toFloat(), 0, setting.range.first.toFloat()..setting.range.last.toFloat())
+    // The initial value only seeds the state. Keep fractional motion until the user releases.
+    SideEffect { if (drag == null) slider.value = value.toFloat() }
+
     fun save(number: Int) {
         drag = null
+        slider.value = number.toFloat()
+        preview(number)
         scope.launch {
             context.saveOptions { if (number == setting.default) it.remove(key) else it[key] = number.toString() }
-            preview(null)
+            if (drag == null) preview(null)
         }
     }
     Column(Modifier.padding(top = 4.dp)) {
@@ -176,10 +185,14 @@ internal fun SettingSlider(
             if (value != setting.default) ResetSetting(setting.title) { save(setting.default) } else Spacer(Modifier.width(touchTarget))
         }
         Slider(
-            state = rememberSliderState(value.toFloat(), 0, setting.range.first.toFloat()..setting.range.last.toFloat()),
-            onValueChange = {
-                drag = it.roundToInt()
-                preview(drag)
+            state = slider,
+            onValueChange = { position ->
+                slider.value = position
+                val number = position.roundToInt().coerceIn(setting.range)
+                if (drag != number) {
+                    drag = number
+                    preview(number)
+                }
             },
             onValueChangeFinished = { drag?.let { save(it) } },
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = setting.title },
