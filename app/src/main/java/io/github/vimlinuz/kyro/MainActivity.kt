@@ -90,7 +90,14 @@ class MainActivity : ComponentActivity() {
         if (widgets.restore(savedInstanceState)) page = Page.Widgets
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
-        val contents = catalog.apps.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        val contents =
+            kotlinx.coroutines.flow
+                .flow {
+                    kotlinx.coroutines.suspendCancellableCoroutine<Unit> { resume ->
+                        window.decorView.postOnAnimation { resume.resumeWith(Result.success(Unit)) }
+                    }
+                    emitAll(catalog.apps)
+                }.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         fun launched(app: App) {
             lifecycleScope.launch { saveOptions { it.recordLaunch(app.key, System.currentTimeMillis()) } }
