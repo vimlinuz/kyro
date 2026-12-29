@@ -33,6 +33,7 @@ internal val Context.preferences by preferencesDataStore("kyro")
 internal val twentyFour = booleanPreferencesKey("clock24")
 internal val showAlarm = booleanPreferencesKey("showAlarm")
 internal val showBattery = booleanPreferencesKey("showBattery")
+internal val hideMusic = booleanPreferencesKey("hideIdleMusic")
 internal val hiddenApps = stringSetPreferencesKey("hidden")
 
 @Composable
@@ -54,12 +55,13 @@ internal fun LauncherSettings(
         }) { Text("Choose default launcher") }
         val options =
             listOf(
+                hideMusic to "Hide music without a session",
                 twentyFour to "24-hour clock",
                 showAlarm to "Next alarm on widget page",
                 showBattery to "Battery on widget page",
             )
         options.forEach { (key, title) ->
-            val checked = values[key] ?: true
+            val checked = values[key] ?: (key != hideMusic)
             Row(
                 Modifier
                     .fillMaxWidth()

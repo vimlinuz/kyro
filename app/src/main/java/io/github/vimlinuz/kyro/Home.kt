@@ -38,6 +38,7 @@ internal val mono = FontFamily(Font(R.font.jetbrains_mono))
 internal fun Home(
     use24: Boolean,
     media: Media?,
+    hideIdle: Boolean,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val scale = (maxHeight.value / 620f / LocalDensity.current.fontScale).coerceIn(0.45f, 1f)
@@ -48,7 +49,7 @@ internal fun Home(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Clock(scale, use24) }
-                Music(media)
+                Music(media, hideIdle)
             }
             return@BoxWithConstraints
         }
@@ -57,7 +58,7 @@ internal fun Home(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Clock(scale, use24)
-            Music(media)
+            Music(media, hideIdle)
         }
     }
 }

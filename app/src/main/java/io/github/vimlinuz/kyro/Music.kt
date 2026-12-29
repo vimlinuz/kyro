@@ -5,6 +5,7 @@ import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -43,7 +44,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 
 @Composable
-internal fun Music(media: Media?) {
+internal fun Music(
+    media: Media?,
+    hideIdle: Boolean = false,
+) {
+    if (media == null && hideIdle) return
     Column(Modifier.padding(top = 36.dp).widthIn(max = 280.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         media?.let { NowPlaying(it) } ?: IdleNote()
     }
@@ -91,10 +96,12 @@ private fun NowPlaying(media: Media) {
     val description = media.metadata?.description
     val cover = description?.iconBitmap
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (cover != null) {
-            Image(cover.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-        } else {
-            Icon(painterResource(R.drawable.note), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Crossfade(cover, animationSpec = tween(180), label = "Artwork") { art ->
+            if (art != null) {
+                Image(art.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            } else {
+                Icon(painterResource(R.drawable.note), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         Column {
             Text(

@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
                                                     onDoubleTap = { perform(Action.Lock) },
                                                 )
                                             },
-                                    ) { Home(values[twentyFour] ?: true, media) }
+                                    ) { Home(values[twentyFour] ?: true, media, values[hideMusic] == true) }
                                 }
 
                                 Page.Settings -> {

@@ -67,7 +67,7 @@ internal fun Widgets(
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Clock(0.55f, use24, stacked = false)
-        Music(media)
+        Music(media, values[hideMusic] == true)
         if (values[showAlarm] !=
             false
         ) {
