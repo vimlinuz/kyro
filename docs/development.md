@@ -1,0 +1,117 @@
+# Developing Kyro
+
+With Nix flakes enabled, run `nix develop` to enter the development shell.
+Format the repository with `nix fmt` and verify it with `nix flake check`.
+
+To restore the project-local Codex skills after cloning, run this from the repository root.
+
+```sh
+nix develop -c skills install --frozen-lockfile
+```
+
+## Build and run
+
+Run these commands from the repository root with an authorized ARM64 phone connected for installation.
+
+```sh
+nix develop -c ./gradlew assembleDebug
+nix develop -c ./gradlew installDebug
+```
+
+The debug APK is in `app/build/outputs/apk/debug/`. Release builds use a different signing key.
+
+## Performance checks
+
+See the [benchmark history](../benchmarks/README.md) for device results and recording instructions.
+
+Build the optimized, debug-signed APK with
+`nix develop -c ./gradlew testDebugUnitTest lintDebug assembleBenchmark`.
+The hand-authored baseline and startup profiles live in `app/src/main`.
+Inspect the expanded rules under `app/build/intermediates/r8_art_profile`.
+Kyro requests a high frame rate during page motion and alphabet navigation
+on supported devices and leaves the idle refresh rate to Android.
+
+For a repeatable device check, warm the drawer once, then run
+`nix develop -c adb shell dumpsys gfxinfo io.github.vimlinuz.kyro reset`.
+Repeat the same swipe, alphabet scrub and Back sequence three times.
+Inspect `gfxinfo`, `meminfo` and `batterystats --charged` with the same package
+name. Compare multiple runs with the same screen refresh rate, power mode and
+media state. USB charging limits the usefulness of battery estimates.
+
+## Android tools
+
+The shell includes JDK 21, Gradle for bootstrapping the wrapper, and ktlint for Kotlin
+formatting. Use the project wrapper for builds.
+
+On x86-64 Linux and macOS the flake enables the Android SDK license setting and
+provides platform 37.1, Build Tools 36.0.0, and ADB. On ARM Linux, supply an
+external SDK. The emulator is omitted.
+
+```sh
+nix develop -c ./gradlew testDebugUnitTest lintDebug
+nix develop -c adb devices
+```
+
+## APK releases
+
+GitHub Actions checks pull requests into `main` and pushes to `main`. CI runs
+the version and benchmark tool tests, Android unit tests, debug and release lint, and builds one
+optimized ARM64 APK. It checks the app ID, minimum SDK, ABI and alignment, and rejects debuggable builds or builds requesting internet access. Pushes with unchanged versions publish nothing.
+
+To publish, change `versionName` and increase `versionCode` together in
+`app/build.gradle.kts`, for example `0.1.0-alpha.1` and `2`. Once the change reaches
+`main` and checks pass, a separate job signs the checked build and publishes
+`Kyro-0.1.0-alpha.1-arm64-v8a.apk` and its `.sha256` file under `v0.1.0-alpha.1` on
+[GitHub Releases](https://github.com/vimlinuz/kyro/releases) with installation instructions and generated notes. A suffix such as `-rc.1` marks a prerelease.
+
+The signing job reads four GitHub Actions repository secrets.
+`ANDROID_KEYSTORE_BASE64` holds the Base64-encoded keystore.
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`
+unlock the signing key. Keep an encrypted backup of the original keystore
+and its credentials. The workflow checks the certificate fingerprint before
+publishing. Debug and benchmark builds use a different certificate. Switching
+from those to the first release requires uninstalling the test build, which
+removes local settings.
+
+Run the same checks locally with the Nix shell.
+
+```sh
+nix develop -c actionlint .github/workflows/android.yml
+nix develop -c python3 -B .github/test_version.py
+nix develop -c python3 -B -m unittest discover -s tools
+nix develop -c ./gradlew testDebugUnitTest lintDebug lintRelease assembleRelease
+```
+
+## Phone performance checks
+
+Use one unlocked ARM64 phone with setup complete, right-edge alphabet navigation (or pass `--left`), swipe left for search and swipe right for widgets. Use a test device with the debug signing key. The benchmark sends gestures and types `calc` into Kyro. Keep the phone untouched during the run.
+
+```sh
+nix develop -c ./gradlew assembleBenchmark
+nix develop -c adb install -r app/build/outputs/apk/benchmark/app-arm64-v8a-benchmark.apk
+nix develop -c python3 tools/performance.py --cycles 5
+```
+
+Compare repeated runs on the same device at the same refresh rate. The JSON lines report Android's jank counters and p95 frame time for each round trip plus process PSS and cumulative per-UID battery estimates. Use a long run on wireless ADB, unplugged, for battery comparisons. Missing estimates are null. Charging, rounding and other device activity can mask short-run changes. These samples do not reset system statistics.
+
+The initial Baseline Profile targets compiled Kyro startup, alphabet and search methods. To refresh from ART on a phone supporting `pm dump-profiles --dump-classes-and-methods`, build with `-PcollectProfile` added to the Gradle command, install that unminified benchmark APK, then add `--profile` to the Python command. Review the resulting `app/src/main/baseline-prof.txt` and run `nix develop -c profgen validate app/src/main/baseline-prof.txt`. Rebuild and reinstall the optimized benchmark before measuring. Release builds always use R8.
+
+## Isolate frame costs
+
+With the optimized benchmark APK installed as above, enable the right alphabet rail in Kyro and use a soft keyboard. Run the separate test APK on an unlocked phone. Macrobenchmark restarts Kyro between tests. The test runner and profiling manifest are excluded from release builds.
+
+```sh
+nix develop -c adb install -r -t macrobenchmark/build/outputs/apk/benchmark/macrobenchmark-benchmark.apk
+nix develop -c adb shell am instrument -w -e class io.github.vimlinuz.benchmark.LauncherBenchmark io.github.vimlinuz.benchmark/androidx.test.runner.AndroidJUnitRunner
+```
+
+The suite measures opening search, typing `calc`, dismissing the keyboard and scrubbing an already open drawer. Each test runs five iterations with existing ART compilation. Append `#dismissKeyboard` to the class name to run just that test. Compare CPU frame time and frame overrun at p50 and p95. Positive overrun means a missed deadline. Keep the device, refresh rate, keyboard, launcher preferences and warmup consistent.
+
+Pull an iteration using the path printed by instrumentation and inspect it locally with Perfetto's Trace Processor.
+
+```sh
+nix develop -c adb pull "$TRACE_PATH" /tmp/kyro.perfetto-trace
+trace_processor /tmp/kyro.perfetto-trace -q tools/frame-costs.sql
+```
+
+Check trace import errors first. FrameTimeline tags overlap and may be missing on older Android versions. The GPU completion and HWC release rows show fence waits on devices that expose them. A long wait alone cannot establish GPU saturation. Layout, drawing and waiting times can be nested. Compare the same phase across iterations. Keep traces private because they can contain device and process details.

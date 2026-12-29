@@ -4,7 +4,7 @@
 
 ## Record a run
 
-Follow the [phone setup and installation steps](../README.md#isolate-frame-costs). Use a clean checkout and install its benchmark APK before recording. The revision identifies the code under test. Record the model and OS without a serial number.
+Follow the [phone setup and installation steps](../docs/development.md#isolate-frame-costs). Use a clean checkout and install its benchmark APK before recording. The revision identifies the code under test. Record the model and OS without a serial number.
 
 ```sh
 mkdir -p benchmarks/raw

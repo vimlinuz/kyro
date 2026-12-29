@@ -1,0 +1,68 @@
+# Customize Kyro
+
+Kyro uses the system wallpaper’s primary color and
+wallpaper dimming to choose light or dark text. If Android supplies no color,
+Kyro keeps light text. **Home and clock → Immersive home** hides both system
+bars on Home. Swipe from the screen edge to reveal them temporarily.
+**App drawer → Row height → Auto** adapts spacing to the screen and icon size.
+
+Long-press empty space on Home to open settings. Search for an option by name,
+then tap the result to open its section. Tap an option to choose a value in a
+bottom sheet. Sliders preview changes as you drag and save on release. Use the
+reset arrow beside a changed preference to restore its default.
+
+**Home and clock** previews
+the clock over the current wallpaper. Choose a vertical position and alignment,
+select a date preset or enter a pattern such as `EEE, MMM d`. Tap the clock
+on Home to open alarms. **App drawer** previews two visible apps. Each screen
+can import its own local TTF or OTF file (up to 16 MB). A new import replaces
+that section's previous font.
+
+**Search and history** lets you enable and reorder apps, Android settings and
+contacts. Go opens the first visible result. Queries of four or more characters
+also match a word or alias with one missing, extra, replaced or swapped letter.
+Clear usage history removes Kyro's launch counts and dates, including hidden
+apps. Search text is never written to disk.
+
+Open **Setup and permissions** from Kyro settings to revisit first-run setup.
+All access is optional. Change the six home gestures in settings. If you
+reassign long press, a single tap on empty space opens settings. The alphabet
+rail supports either edge, both, or neither. Change **Settings → Gestures → Swipe up** to Apps if you prefer the drawer. Android handles swipes starting on the navigation bar itself.
+
+- Change clock size, typeface and alignment, wallpaper dimming, status bar,
+  list size and spacing, and gesture feedback. System colors require Android 12. Android 13 can use themed icon masks. Other icons use grayscale.
+- Search includes common Android settings screens after two characters.
+  Enable contact search to include local contact names. Results are never
+  stored. Disable it in setup or revoke Contacts access in Android settings.
+- On the widget page, tap **Edit → Add widget** or use **Settings → Widgets → Add widget**.
+  Search by app or widget name, then tap a preview row. Android may ask for
+  approval or open the app's configuration screen. Kyro reveals the saved widget.
+- In **Edit**, drag a widget's heading to move it. Drag the corner grip to resize
+  along supported axes. Use the three-dot menu for step-by-step sizing, moving,
+  placement of narrow widgets, provider settings, stacking and removal.
+  Tap **Done** or press Back to finish editing.
+  Stack above groups a widget with its neighbor. Use Previous and Next to switch
+  widgets and Unstack to separate the visible one. Settings → Widgets controls
+  spacing, corner radius and opacity for widgets with separate backgrounds.
+  Edit mode shows live dimensions and offers provider settings where supported.
+  Kyro retries missing providers and keeps widget slots when Android restores IDs.
+  You can pause widgets without losing the layout. On Android 11 and
+  newer, Kyro offers to pause widgets after a crash or unresponsive session.
+- Tap the artwork, title or artist to open the music app for the current session.
+  Swipe the artwork left for next or right for previous. Drag the seek bar when
+  supported. With multiple sessions, long-press the track to switch players
+  or return to Automatic. Music settings can tint
+  controls from artwork and hide a paused player after a delay. Both are off
+  by default.
+
+## Manage apps
+
+In **Settings → Manage apps**, tap **Hide** or **Show**. Hidden apps appear first in this section. Hiding an app only affects Kyro. Tap its name to add comma-separated search aliases, or clear the field to remove them. Android app shortcuts require Kyro to be the default launcher.
+
+With an empty query, search shows up to three recent apps and up to three other apps launched at least twice. Successful launches and shortcuts in Kyro count toward these suggestions.
+
+## Backup and restore
+
+Open **Settings → Backup and restore → Save backup** and save the file outside Kyro’s app storage. Keep the file private. It is unencrypted and includes your appearance, gestures, search preferences, hidden apps and aliases.
+
+Choose **Restore from file** and confirm to replace those preferences. A backup excludes widget bindings, permissions, usage history and imported font files. After a fresh install, add widgets, import fonts and grant optional permissions again.
