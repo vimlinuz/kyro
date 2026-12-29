@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -75,9 +76,10 @@ class MainActivity : ComponentActivity() {
                     val values by preferences.data.collectAsStateWithLifecycle(emptyPreferences())
                     BackHandler(page != Page.Home) { goHome() }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) goHome() }
+                    val alphabet = remember { Alphabet() }
                     AnimatedContent(
                         page,
-                        Modifier.fillMaxSize(),
+                        Modifier.fillMaxSize().browseEdges(page, alphabet) { page = Page.Drawer },
                         transitionSpec = { pageTransition(swipeBack) },
                         label = "Page",
                     ) { screen ->
@@ -126,7 +128,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Drawer -> {
-                                    Drawer(apps, catalog, launch)
+                                    Drawer(apps, catalog, alphabet, launch)
                                 }
                             }
                         }
