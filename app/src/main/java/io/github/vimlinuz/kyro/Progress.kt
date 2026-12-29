@@ -22,6 +22,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,12 +72,21 @@ internal fun Progress(
             val pressed by interactions.collectIsPressedAsState()
             val dragged by interactions.collectIsDraggedAsState()
             val radius = animateFloatAsState(if (pressed || dragged) 6f else 3f, kyroSpring(1800f), label = "Seek handle")
+            val slider = rememberSliderState(value = fraction)
+            androidx.compose.runtime.SideEffect { slider.value = scrub ?: fraction }
+            LaunchedEffect(dragged, pressed) {
+                // A cancelled drag has no onValueChangeFinished callback.
+                if (!dragged && !pressed) scrub = null
+            }
             Slider(
-                state = rememberSliderState(value = scrub ?: fraction),
+                state = slider,
                 interactionSource = interactions,
                 thumb = { Box(Modifier.size(8.dp)) },
                 track = { SeekTrack({ scrub ?: (tick.value.toFloat() / duration).coerceIn(0f, 1f) }) { radius.value } },
-                onValueChange = { scrub = it },
+                onValueChange = {
+                    slider.value = it
+                    scrub = it
+                },
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Playback position" },
                 onValueChangeFinished = {
                     scrub?.let { media.controller.transportControls.seekTo((duration.toDouble() * it).toLong().coerceIn(0L, duration)) }
