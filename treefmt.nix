@@ -9,6 +9,8 @@
     ".agents/skills/find-skills/*"
     ".agents/skills/git-commit/*"
     ".agents/skills/no-ai-slop-ui/*"
+    ".agents/skills/enhance-prompt/*"
+    ".agents/skills/mobile-android-design/*"
     "vendor/*"
     "build/*"
     "*/build/*"
