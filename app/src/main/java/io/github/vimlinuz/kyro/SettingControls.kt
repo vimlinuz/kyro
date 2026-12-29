@@ -3,9 +3,11 @@ package io.github.vimlinuz.kyro
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -73,6 +75,8 @@ internal fun SettingToggle(
             ResetSetting(setting.title) {
                 scope.launch { context.saveOptions { it.remove(setting.key) } }
             }
+        } else {
+            Spacer(Modifier.width(48.dp))
         }
     }
 }
@@ -169,7 +173,7 @@ internal fun SettingSlider(
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(setting.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text("$value ${setting.unit}", style = MaterialTheme.typography.labelLarge, fontFamily = mono)
-            if (value != setting.default) ResetSetting(setting.title) { save(setting.default) }
+            if (value != setting.default) ResetSetting(setting.title) { save(setting.default) } else Spacer(Modifier.width(48.dp))
         }
         Slider(
             state = rememberSliderState(value.toFloat(), 0, setting.range.first.toFloat()..setting.range.last.toFloat()),

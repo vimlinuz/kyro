@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -66,7 +66,7 @@ internal fun SettingsDetail(
         state = list,
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
     ) {
-        itemsIndexed(settings, key = { _, setting -> setting.title }) { _, setting ->
+        items(settings, key = { it.title }) { setting ->
             when (setting) {
                 is Pick -> {
                     OptionPicker(setting, values)

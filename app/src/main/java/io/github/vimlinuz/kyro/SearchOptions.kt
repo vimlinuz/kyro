@@ -3,6 +3,7 @@ package io.github.vimlinuz.kyro
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -56,10 +59,28 @@ internal fun SearchOptions(values: Preferences) {
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { enable(Provider.Contacts, it) }
     val order = values.order()
-    Text("Go opens the first result in this order.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Search providers", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        if (order != Provider.entries) {
+            ResetSetting("provider order") {
+                scope.launch { context.saveOptions { it.remove(orderKey) } }
+            }
+        }
+    }
+    Text(
+        "Go opens the first result in this order.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     order.forEachIndexed { index, provider ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(provider.label, Modifier.weight(1f))
+        Row(Modifier.heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(provider.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            val default = provider != Provider.Contacts
+            if ((values[provider.key] ?: default) != default) {
+                ResetSetting(provider.label) {
+                    scope.launch { context.saveOptions { it.remove(provider.key) } }
+                }
+            }
             if (index > 0) {
                 TextButton({
                     val updated = order.toMutableList().apply { add(index - 1, removeAt(index)) }
@@ -72,13 +93,15 @@ internal fun SearchOptions(values: Preferences) {
                 } else {
                     enable(provider, it)
                 }
-            })
+            }, modifier = Modifier.semantics { contentDescription = provider.label })
         }
     }
     var confirm by remember { mutableStateOf(false) }
+    Text("Usage history", Modifier.padding(top = 28.dp), style = MaterialTheme.typography.titleMedium)
     Text(
         "Search text is never saved. Clearing history resets recent and frequent apps and their ranking.",
-        Modifier.padding(top = 32.dp),
+        Modifier.padding(top = 6.dp),
+        style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     TextButton({ confirm = true }) { Text("Clear usage history") }
