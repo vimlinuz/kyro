@@ -6,6 +6,7 @@
 /.agents/skills/android-profiler/
 /.agents/skills/jetpack-compose-performance/
 
+.direnv/
 .gradle/
 build/
 local.properties
