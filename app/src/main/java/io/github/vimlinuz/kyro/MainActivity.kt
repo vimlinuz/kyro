@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -22,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -53,27 +55,35 @@ class MainActivity : ComponentActivity() {
             ) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.64f)).safeDrawingPadding()) {
                     val apps by contents.collectAsStateWithLifecycle()
+                    val values by preferences.data.collectAsStateWithLifecycle(emptyPreferences())
                     BackHandler(page != Page.Home) { page = Page.Home }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) page = Page.Home }
                     when (page) {
                         Page.Home -> {
                             Box(
-                                Modifier.fillMaxSize().pointerInput(Unit) {
-                                    var delta = Offset.Zero
-                                    detectDragGestures(onDragStart = { delta = Offset.Zero }, onDragEnd = {
-                                        if (-delta.y > maxOf(48.dp.toPx(), abs(delta.x))) page = Page.Drawer
-                                        if (-delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Search
-                                        if (delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Widgets
-                                    }) { change, amount ->
-                                        change.consume()
-                                        delta += amount
-                                    }
-                                },
-                            ) { Home() }
+                                Modifier
+                                    .fillMaxSize()
+                                    .pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
+                                    .pointerInput(Unit) {
+                                        var delta = Offset.Zero
+                                        detectDragGestures(onDragStart = { delta = Offset.Zero }, onDragEnd = {
+                                            if (-delta.y > maxOf(48.dp.toPx(), abs(delta.x))) page = Page.Drawer
+                                            if (-delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Search
+                                            if (delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Widgets
+                                        }) { change, amount ->
+                                            change.consume()
+                                            delta += amount
+                                        }
+                                    },
+                            ) { Home(values[twentyFour] ?: true) }
+                        }
+
+                        Page.Settings -> {
+                            LauncherSettings(values)
                         }
 
                         Page.Widgets -> {
-                            Widgets()
+                            Widgets(values)
                         }
 
                         Page.Search -> {
@@ -90,4 +100,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { Home, Drawer, Search, Widgets }
+private enum class Page { Home, Drawer, Search, Widgets, Settings }

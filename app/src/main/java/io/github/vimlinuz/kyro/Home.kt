@@ -34,14 +34,14 @@ import java.time.format.DateTimeFormatter
 internal val mono = FontFamily(Font(R.font.jetbrains_mono))
 
 @Composable
-internal fun Home() {
+internal fun Home(use24: Boolean) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val scale = (maxHeight.value / 620f / LocalDensity.current.fontScale).coerceIn(0.45f, 1f)
         Column(
             Modifier.padding(top = ((maxHeight - 400.dp * LocalDensity.current.fontScale) * 0.45f).coerceAtLeast(0.dp)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Clock(scale)
+            Clock(scale, use24)
             Music()
         }
     }
@@ -50,6 +50,7 @@ internal fun Home() {
 @Composable
 internal fun Clock(
     scale: Float,
+    use24: Boolean,
     stacked: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -74,7 +75,7 @@ internal fun Clock(
         now = LocalDateTime.now()
         onStopOrDispose { context.unregisterReceiver(receiver) }
     }
-    val time = now.format(DateTimeFormatter.ofPattern("HH:mm", locale))
+    val time = now.format(DateTimeFormatter.ofPattern(if (use24) "HH:mm" else "hh:mm", locale))
     Text(
         if (stacked) time.replace(':', '\n') else time,
         Modifier.clearAndSetSemantics { contentDescription = time },

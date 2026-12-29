@@ -24,14 +24,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LifecycleStartEffect
 
 @Composable
-internal fun Widgets() {
+internal fun Widgets(values: Preferences) {
+    val use24 = values[twentyFour] ?: true
     val context = LocalContext.current
     var battery by remember { mutableStateOf<Int?>(null) }
     var alarm by remember { mutableStateOf<String?>(null) }
-    LifecycleStartEffect(context) {
+    LifecycleStartEffect(context, use24) {
         fun refresh() {
             battery =
                 context
@@ -40,7 +42,7 @@ internal fun Widgets() {
                     ?.takeIf { it in 0..100 }
             alarm =
                 context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.let {
-                    DateFormat.format("EEE · HH:mm", it.triggerTime).toString()
+                    DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", it.triggerTime).toString()
                 }
         }
         val receiver =
@@ -61,16 +63,22 @@ internal fun Widgets() {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Clock(0.55f, stacked = false)
+        Clock(0.55f, use24, stacked = false)
         Music()
-        alarm?.let { Text("Next alarm    $it", Modifier.padding(top = 36.dp), color = MaterialTheme.colorScheme.primary) }
-        battery?.let {
-            Text("Battery    $it%", Modifier.padding(top = 36.dp), color = MaterialTheme.colorScheme.primary)
-            LinearProgressIndicator(
-                progress = { it / 100f },
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                trackColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (values[showAlarm] !=
+            false
+        ) {
+            alarm?.let { Text("Next alarm    $it", Modifier.padding(top = 36.dp), color = MaterialTheme.colorScheme.primary) }
+        }
+        if (values[showBattery] != false) {
+            battery?.let {
+                Text("Battery    $it%", Modifier.padding(top = 36.dp), color = MaterialTheme.colorScheme.primary)
+                LinearProgressIndicator(
+                    progress = { it / 100f },
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    trackColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
