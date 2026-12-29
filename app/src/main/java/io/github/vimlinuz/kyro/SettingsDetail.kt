@@ -1,0 +1,141 @@
+package io.github.vimlinuz.kyro
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+
+@Composable
+internal fun SettingsDetail(
+    section: Section,
+    settings: List<Setting>,
+    start: Int,
+    values: Preferences,
+    apps: List<App>,
+    catalog: AppCatalog,
+    widgets: WidgetController,
+) {
+    var draft by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    val dim = LocalDimPreview.current
+    DisposableEffect(Unit) { onDispose { dim.value = null } }
+    val preview =
+        remember(values, draft) {
+            draft?.let { (key, number) -> values.toMutablePreferences().apply { this[stringPreferencesKey(key)] = number.toString() } }
+                ?: values
+        }
+    CompositionLocalProvider(LocalOptions provides preview) {
+        when (section) {
+            Section.Home -> WallpaperContent { HomePreview(preview) }
+            Section.Drawer -> Column { apps.take(2).forEach { AppRow(it, catalog, {}, null) } }
+            Section.Widgets -> WidgetPreview(preview)
+            else -> Unit
+        }
+    }
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
+    LazyColumn(
+        Modifier.fillMaxSize().background(Color.Black),
+        state = list,
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+    ) {
+        itemsIndexed(settings, key = { _, setting -> setting.title }) { _, setting ->
+            when (setting) {
+                is Pick -> {
+                    OptionPicker(setting, values)
+                }
+
+                is Toggle -> {
+                    SettingToggle(setting, values)
+                }
+
+                is Scale -> {
+                    SettingSlider(setting, preview) { number ->
+                        if (number != null || draft?.first == setting.key) {
+                            draft = number?.let { setting.key to it }
+                            dim.value = number?.takeIf { setting.key == "dim" }
+                        }
+                    }
+                }
+
+                is FontImport -> {
+                    ImportFont(setting.key)
+                }
+
+                DateEditor -> {
+                    CustomDate(values)
+                }
+
+                AddWidget -> {
+                    var picker by rememberSaveable { mutableStateOf(false) }
+                    TextButton({ picker = true }, enabled = values[widgetsPaused] != true) { Text("Add widget") }
+                    if (picker) WidgetPicker(widgets) { picker = false }
+                }
+            }
+        }
+        val note =
+            when (section) {
+                Section.Music -> "Tap to open the player. Swipe artwork to skip. Long-press to switch players."
+                Section.Gestures -> "If you change long press, tap an empty spot on Home for settings."
+                Section.Widgets -> "Opacity requires a separate widget background."
+                else -> null
+            }
+        if (note != null) {
+            item {
+                Text(
+                    note,
+                    Modifier.padding(vertical = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetPreview(values: Preferences) {
+    val radius = (values.choice("widgetRadius", "0").toIntOrNull() ?: 0).dp
+    val alpha = (values.choice("widgetOpacity", "100").toIntOrNull() ?: 100).coerceIn(0, 100) / 100f
+    val gap = (values.choice("widgetGap", "16").toIntOrNull() ?: 16).dp
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        listOf(R.drawable.settings_music, R.drawable.settings_widgets).forEach { icon ->
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(72.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha), RoundedCornerShape(radius)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(icon), null)
+            }
+        }
+    }
+}

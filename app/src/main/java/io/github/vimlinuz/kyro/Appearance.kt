@@ -10,6 +10,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -24,6 +26,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 
 internal val accent = booleanPreferencesKey("accent")
 internal val immersive = booleanPreferencesKey("immersive")
+internal val LocalDimPreview = staticCompositionLocalOf<MutableState<Int?>> { error("Missing wallpaper preview") }
 internal val LocalWallpaperScheme = staticCompositionLocalOf { darkColorScheme() }
 internal val status = booleanPreferencesKey("status")
 internal val adaptive = booleanPreferencesKey("adaptive")
@@ -56,7 +59,8 @@ internal fun MainActivity.Appearance(
     val visible = values[status] != false
     val fullscreen = home && values[immersive] == true
     val background = wallpaperColor()
-    val dim = (values.choice("dim", "64").toIntOrNull() ?: 64).coerceIn(0, 100) / 100f
+    val dimPreview = remember { mutableStateOf<Int?>(null) }
+    val dim = (dimPreview.value ?: values.choice("dim", "64").toIntOrNull() ?: 64).coerceIn(0, 100) / 100f
     val dark = background != null && darkInk(background, dim)
     LaunchedEffect(visible, fullscreen, dark) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
@@ -99,7 +103,11 @@ internal fun MainActivity.Appearance(
     val apps = importedFont(values, "font")
     CompositionLocalProvider(LocalOptions provides values, LocalClockFont provides clock, LocalAppFont provides apps) {
         MaterialTheme(colorScheme = scheme) {
-            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, LocalWallpaperScheme provides wallpaperScheme) {
+            CompositionLocalProvider(
+                LocalContentColor provides scheme.onBackground,
+                LocalWallpaperScheme provides wallpaperScheme,
+                LocalDimPreview provides dimPreview,
+            ) {
                 content(dim)
             }
         }

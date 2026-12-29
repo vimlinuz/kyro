@@ -1,0 +1,148 @@
+package io.github.vimlinuz.kyro
+
+import androidx.datastore.preferences.core.Preferences
+
+internal enum class Section(
+    val title: String,
+    val group: String,
+    val icon: Int,
+    val keywords: String = "",
+) {
+    Home("Home and clock", "Appearance", R.drawable.settings_home),
+    Drawer("App drawer", "Appearance", R.drawable.settings_grid),
+    Gestures("Gestures", "Interaction", R.drawable.settings_gestures),
+    Search(
+        "Search and history",
+        "Interaction",
+        R.drawable.settings_search,
+        "contacts providers order system settings clear usage history recent frequent apps",
+    ),
+    Music("Music", "Components", R.drawable.settings_music),
+    Widgets("Widgets", "Components", R.drawable.settings_widgets),
+    Manage("Manage apps", "General", R.drawable.settings_apps, "hide hidden show restore search aliases"),
+    Setup("Setup and permissions", "General", R.drawable.settings_access, "default launcher notification access accessibility permissions"),
+}
+
+internal sealed class Setting(
+    val title: String,
+    val terms: String = "",
+)
+
+internal class Toggle(
+    val key: Preferences.Key<Boolean>,
+    title: String,
+    val default: Boolean = true,
+) : Setting(title)
+
+internal class Pick(
+    val key: String,
+    title: String,
+    val default: String,
+    val options: List<String>,
+    terms: String = "",
+) : Setting(title, terms)
+
+internal class Scale(
+    val key: String,
+    title: String,
+    val default: Int,
+    val range: IntRange,
+    val unit: String,
+) : Setting(title)
+
+internal object AddWidget : Setting("Add widget")
+
+internal object DateEditor : Setting("Custom date format")
+
+internal class FontImport(
+    val key: String,
+) : Setting("Import font", "typeface ttf otf")
+
+internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
+    val fonts = listOf("System", "Mono", "Serif")
+    val actions = Action.entries.filter { it != Action.Lock || sdk >= 28 }.map { it.name }
+    return mapOf(
+        Section.Home to
+            buildList {
+                add(Scale("clockSize", "Clock size", 80, 56..112, "sp"))
+                add(Pick("clockFont", "Clock typeface", "Mono", fonts, "font"))
+                add(FontImport("clockFont"))
+                add(Toggle(twentyFour, "24-hour clock"))
+                add(
+                    Pick(
+                        "date",
+                        "Date format",
+                        "EEEE · dd MMM",
+                        listOf("EEEE · dd MMM", "EEE, MMM d", "dd/MM/yyyy", "yyyy-MM-dd", "MMMM d, yyyy", "EEEE", "Hidden"),
+                    ),
+                )
+                add(DateEditor)
+                add(Pick("position", "Content position", "Center", listOf("Top", "Upper", "Center", "Lower", "Bottom")))
+                add(Pick("alignment", "Clock alignment", "Center", listOf("Start", "Center", "End")))
+                add(Scale("dim", "Wallpaper dimming", 64, 0..100, "%"))
+                add(Toggle(status, "Show status bar"))
+                add(Toggle(immersive, "Immersive home", false))
+                if (sdk >= 31) add(Toggle(accent, "System accent color", false))
+            },
+        Section.Drawer to
+            buildList {
+                add(Scale("icons", "Icon size", 32, 24..48, "dp"))
+                add(Scale("text", "App label size", 17, 14..22, "sp"))
+                add(Pick("spacing", "Row height", "Auto", listOf("Auto", "48", "56", "64", "72"), "spacing"))
+                add(Pick("rail", "Alphabet edge", "Both", listOf("Both", "Left", "Right", "Off"), "rail"))
+                add(Pick("font", "App typeface", "System", fonts, "font"))
+                add(FontImport("font"))
+                if (sdk >= 33) add(Toggle(adaptive, "Use themed icon masks"))
+            },
+        Section.Gestures to
+            buildList {
+                Gesture.entries.forEach { gesture ->
+                    val title =
+                        when (gesture) {
+                            Gesture.Hold -> "Long press"
+                            Gesture.DoubleTap -> "Double tap"
+                            else -> "Swipe " + gesture.name.lowercase()
+                        }
+                    add(Pick(gesture.name, title, gesture.default.name, actions, gesture.default.name))
+                }
+                add(Toggle(vibrate, "Gesture feedback"))
+            },
+        Section.Music to
+            listOf(
+                Toggle(hideMusic, "Hide music without a session", false),
+                Pick("pauseTimeout", "Hide after pause", "Never", listOf("Never", "1", "5", "15", "30", "60"), "timeout"),
+                Toggle(artworkColor, "Use artwork colors", false),
+            ),
+        Section.Widgets to
+            listOf(
+                AddWidget,
+                Scale("widgetRadius", "Corner radius", 0, 0..32, "dp"),
+                Scale("widgetOpacity", "Background opacity", 100, 0..100, "%"),
+                Scale("widgetGap", "Widget spacing", 16, 0..32, "dp"),
+                Toggle(widgetsPaused, "Pause Android widgets", false),
+                Toggle(showAlarm, "Next alarm"),
+            ),
+    )
+}
+
+internal data class SettingsResult(
+    val section: Section,
+    val index: Int = -1,
+)
+
+internal fun Map<Section, List<Setting>>.findSettings(query: String): List<SettingsResult> {
+    val words = query.lowercase().split(' ').filter(String::isNotBlank)
+    return buildList {
+        for (section in Section.entries) {
+            val heading = (section.title + " " + section.keywords).lowercase()
+            if (words.all { it in heading }) {
+                add(SettingsResult(section))
+            } else {
+                this@findSettings[section].orEmpty().forEachIndexed { index, setting ->
+                    val text = "$heading ${setting.title} ${setting.terms}".lowercase()
+                    if (words.all { it in text }) add(SettingsResult(section, index))
+                }
+            }
+        }
+    }
+}

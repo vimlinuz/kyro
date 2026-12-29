@@ -1,0 +1,184 @@
+package io.github.vimlinuz.kyro
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+@Composable
+internal fun ResetSetting(
+    title: String,
+    reset: () -> Unit,
+) {
+    IconButton(reset) {
+        Icon(painterResource(R.drawable.settings_reset), "Reset $title", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun SettingToggle(
+    setting: Toggle,
+    values: Preferences,
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val checked = values[setting.key] ?: setting.default
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).heightIn(min = 56.dp).toggleable(checked, role = Role.Switch) { enabled ->
+                scope.launch { context.saveOptions { it[setting.key] = enabled } }
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(setting.title, Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
+            Switch(checked, onCheckedChange = null)
+        }
+        if (checked != setting.default) {
+            ResetSetting(setting.title) {
+                scope.launch { context.saveOptions { it.remove(setting.key) } }
+            }
+        }
+    }
+}
+
+private fun Pick.display(value: String) =
+    when {
+        key == "pauseTimeout" && value != "Never" -> "$value min"
+        key == "spacing" && value != "Auto" -> "$value dp"
+        else -> value
+    }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun OptionPicker(
+    setting: Pick,
+    values: Preferences,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var open by rememberSaveable { mutableStateOf(false) }
+    val current = values.choice(setting.key, setting.default)
+    val key = stringPreferencesKey(setting.key)
+
+    fun select(value: String) {
+        open = false
+        scope.launch { context.saveOptions { if (value == setting.default) it.remove(key) else it[key] = value } }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clickable { open = true }
+                .heightIn(min = 64.dp)
+                .padding(vertical = 10.dp),
+        ) {
+            Text(setting.title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                setting.display(current),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (current != setting.default) ResetSetting(setting.title) { select(setting.default) }
+    }
+    if (open) {
+        val imported = values.choice(setting.key + "Version", "").isNotEmpty()
+        val options = if (imported) setting.options + "Imported" else setting.options
+        ModalBottomSheet(
+            onDismissRequest = { open = false },
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+                Text(setting.title, Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.titleLarge)
+                options.forEach { value ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(current == value, role = Role.RadioButton, onClick = { select(value) })
+                            .heightIn(min = 54.dp)
+                            .padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(setting.display(value), Modifier.weight(1f))
+                        RadioButton(selected = current == value, onClick = null)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SettingSlider(
+    setting: Scale,
+    values: Preferences,
+    preview: (Int?) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val key = stringPreferencesKey(setting.key)
+    val value = (values[key]?.toIntOrNull() ?: setting.default).coerceIn(setting.range)
+    var drag by remember(setting) { mutableStateOf<Int?>(null) }
+
+    fun save(number: Int) {
+        drag = null
+        scope.launch {
+            context.saveOptions { if (number == setting.default) it.remove(key) else it[key] = number.toString() }
+            preview(null)
+        }
+    }
+    Column(Modifier.padding(top = 4.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(setting.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text("$value ${setting.unit}", style = MaterialTheme.typography.labelLarge, fontFamily = mono)
+            if (value != setting.default) ResetSetting(setting.title) { save(setting.default) }
+        }
+        Slider(
+            state = rememberSliderState(value.toFloat(), 0, setting.range.first.toFloat()..setting.range.last.toFloat()),
+            onValueChange = {
+                drag = it.roundToInt()
+                preview(drag)
+            },
+            onValueChangeFinished = { drag?.let { save(it) } },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = setting.title },
+        )
+    }
+}
