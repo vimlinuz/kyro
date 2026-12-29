@@ -67,8 +67,12 @@ of the navigation bar for Recents without holding. Disable this shortcut in
   spacing and can pause widgets without losing the layout. On Android 11 and
   newer, Kyro offers to pause widgets after a crash or unresponsive session.
 - Tap the music cover to open the player or swipe it left for next and right
-  for previous. Drag the seek bar when supported. With multiple sessions, tap
-  the title to select one or return to Automatic. Music settings can tint
+  for previous. Drag the seek bar when supported. Tap the title or arrow to expand.
+  Switch players in the expanded view. Volume, shuffle and repeat depend on the
+  session. Output opens Android’s switcher on Android 14+ where available,
+  with Quick Settings (gesture service) and Bluetooth as fallback options.
+  Import a UTF-8 timed LRC file (up to 256 KB) per song to follow playback.
+  Files stay in Kyro’s private storage until removed or app data is cleared. Music settings can tint
   controls from artwork and hide a paused player after a delay. Both are off
   by default.
 

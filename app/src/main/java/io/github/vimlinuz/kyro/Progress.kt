@@ -49,22 +49,8 @@ internal fun Progress(
     val duration = media.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: return
     val state = media.playback
     if (duration <= 0 || state.position < 0) return
-    val ticks =
-        remember(state, duration, active) {
-            flow {
-                val moving = media.playing && state.lastPositionUpdateTime > 0
-                do {
-                    val elapsed = if (moving) SystemClock.elapsedRealtime() - state.lastPositionUpdateTime else 0L
-                    val position = (state.position + (elapsed * state.playbackSpeed).toLong()).coerceIn(0L, duration)
-                    emit(position)
-                    if (!active || !moving || position == duration) break
-                    delay((duration / 2400L).coerceIn(40L, 250L))
-                } while (true)
-            }
-        }
-    val tick = ticks.collectAsStateWithLifecycle(state.position)
+    val tick = playbackTime(media, active, duration)
     val position by remember(tick) { derivedStateOf { tick.value / 1000 * 1000 } }
-    val foreground = MaterialTheme.colorScheme.primary
     val fraction = (position.toFloat() / duration).coerceIn(0f, 1f)
     Box(Modifier.width(240.dp).padding(top = 4.dp)) {
         var scrub by remember(media.controller, media.metadata, duration) { mutableStateOf<Float?>(null) }
@@ -121,4 +107,27 @@ private fun Timestamp(milliseconds: Long) {
         fontFamily = mono,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+@Composable
+internal fun playbackTime(
+    media: Media,
+    active: Boolean,
+    duration: Long,
+): androidx.compose.runtime.State<Long> {
+    val state = media.playback
+    val ticks =
+        remember(state, duration, active) {
+            flow {
+                val moving = media.playing && state.lastPositionUpdateTime > 0
+                do {
+                    val elapsed = if (moving) SystemClock.elapsedRealtime() - state.lastPositionUpdateTime else 0L
+                    val position = (state.position + (elapsed * state.playbackSpeed).toLong()).coerceIn(0L, duration)
+                    emit(position)
+                    if (!active || !moving || position == duration) break
+                    delay(if (duration == Long.MAX_VALUE) 80L else (duration / 2400L).coerceIn(40L, 250L))
+                } while (true)
+            }
+        }
+    return ticks.collectAsStateWithLifecycle(state.position)
 }

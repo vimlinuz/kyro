@@ -193,6 +193,7 @@ private fun NowPlaying(
                 Progress(media, true)
                 PlaybackButtons(media)
                 SessionControls(media)
+                Lyrics(media)
                 if (players.sessions.size > 1) TextButton({ switching = true }) { Text("Switch player") }
                 TextButton({ expanded = false }) { Text("Collapse") }
             }
