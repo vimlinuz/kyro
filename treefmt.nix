@@ -1,6 +1,7 @@
 {
   projectRootFile = "flake.nix";
   programs.nixfmt.enable = true;
+  programs.ktlint.enable = true;
   programs.prettier.enable = true;
   settings.global.excludes = [
     "flake.lock"
