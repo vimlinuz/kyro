@@ -64,6 +64,7 @@ internal fun LauncherSettings(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text("Kyro", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
         TextButton(setup) { Text("Setup and permissions") }
+        SearchOptions(values)
         val options =
             listOf(
                 widgetsPaused to "Pause Android widgets",

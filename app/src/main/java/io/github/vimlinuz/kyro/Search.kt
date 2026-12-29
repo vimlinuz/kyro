@@ -54,12 +54,33 @@ internal fun Search(
         }
     val (recent, frequent) = remember(apps, values) { values.suggestions(apps, App::key) }
     var query by remember { mutableStateOf("") }
-    val suggest = query.isBlank() && recent.isNotEmpty()
-    val results = remember(index, query) { if (suggest) recent + frequent else index.find(query) }
+    val providers = values.providers()
+    val suggest = Provider.Apps in providers && query.isBlank() && recent.isNotEmpty()
+    val results =
+        remember(index, query, providers) {
+            if (Provider.Apps !in providers) {
+                emptyList()
+            } else if (suggest) {
+                recent + frequent
+            } else {
+                index.find(query)
+            }
+        }
     val context = LocalContext.current
-    val settings = remember(query) { if (query.trim().length >= 2) destinations.find(query).take(4) else emptyList() }
+    val settings =
+        remember(query, providers) {
+            if (Provider.Settings in providers && query.trim().length >= 2) destinations.find(query).take(4) else emptyList()
+        }
     val allowed = canReadContacts()
-    val contacts = contactMatches(active && values[searchContacts] == true && allowed, query)
+    val contacts = contactMatches(active && Provider.Contacts in providers && allowed, query)
+    val first =
+        providers.firstOrNull {
+            when (it) {
+                Provider.Apps -> results.isNotEmpty()
+                Provider.Settings -> settings.isNotEmpty()
+                Provider.Contacts -> contacts.isNotEmpty()
+            }
+        }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val manager = LocalFocusManager.current
@@ -95,8 +116,12 @@ internal fun Search(
             keyboardActions =
                 KeyboardActions(
                     onGo = {
-                        results.firstOrNull()?.let(launch) ?: settings.firstOrNull()?.let { context.openExternal(Intent(it.second)) }
-                            ?: contacts.firstOrNull()?.let { context.openExternal(Intent(Intent.ACTION_VIEW, it.second)) }
+                        when (first) {
+                            Provider.Apps -> launch(results.first())
+                            Provider.Settings -> context.openExternal(Intent(settings.first().second))
+                            Provider.Contacts -> context.openExternal(Intent(Intent.ACTION_VIEW, contacts.first().second))
+                            null -> Unit
+                        }
                     },
                 ),
         )
@@ -111,30 +136,52 @@ internal fun Search(
                 }
                 return@LazyColumn
             }
-            items(results, key = { it.key }) { app ->
-                val tint = if (results.first() == app) Color.White.copy(alpha = 0.06f) else Color.Transparent
-                Column(Modifier.background(tint, RoundedCornerShape(14.dp))) {
-                    AppRow(app, catalog, launch, manage)
-                }
-            }
-            if (settings.isNotEmpty()) {
-                item { Text("System settings", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(settings) { (name, action) ->
-                    Text(
-                        name,
-                        Modifier.fillMaxWidth().clickable { context.openExternal(Intent(action)) }.padding(16.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            if (contacts.isNotEmpty()) {
-                item { Text("Contacts", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(contacts) { (name, uri) ->
-                    Text(
-                        name,
-                        Modifier.fillMaxWidth().clickable { context.openExternal(Intent(Intent.ACTION_VIEW, uri)) }.padding(16.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+            for (provider in providers) {
+                when (provider) {
+                    Provider.Apps -> {
+                        items(results, key = { it.key }) { app ->
+                            val tint =
+                                if (first == provider &&
+                                    results.first() == app
+                                ) {
+                                    Color.White.copy(alpha = 0.06f)
+                                } else {
+                                    Color.Transparent
+                                }
+                            Column(Modifier.background(tint, RoundedCornerShape(14.dp))) {
+                                AppRow(app, catalog, launch, manage)
+                            }
+                        }
+                    }
+
+                    Provider.Settings -> {
+                        if (settings.isNotEmpty()) {
+                            item { Text("System settings", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            items(settings) { (name, action) ->
+                                Text(
+                                    name,
+                                    Modifier.fillMaxWidth().clickable { context.openExternal(Intent(action)) }.padding(16.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+
+                    Provider.Contacts -> {
+                        if (contacts.isNotEmpty()) {
+                            item { Text("Contacts", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            items(contacts) { (name, uri) ->
+                                Text(
+                                    name,
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { context.openExternal(Intent(Intent.ACTION_VIEW, uri)) }
+                                        .padding(16.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
