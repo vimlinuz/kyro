@@ -42,6 +42,7 @@ internal fun Home() {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Clock(scale)
+            Music()
         }
     }
 }
