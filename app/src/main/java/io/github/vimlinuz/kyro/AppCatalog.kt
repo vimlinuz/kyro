@@ -35,6 +35,7 @@ internal class AppCatalog(
 ) {
     private val launcher = requireNotNull(context.getSystemService(LauncherApps::class.java))
     private val icons = LruCache<App, ImageBitmap>(80)
+    private val iconLoader = Dispatchers.IO.limitedParallelism(2)
 
     val apps =
         callbackFlow {
@@ -89,13 +90,17 @@ internal class AppCatalog(
                     .sortedWith(compareBy(collator) { it.name })
             }.flowOn(Dispatchers.IO)
 
+    fun cachedIcon(app: App): ImageBitmap? = icons.get(app)
+
     suspend fun icon(app: App): ImageBitmap? =
-        icons.get(app) ?: withContext(Dispatchers.IO) {
+        cachedIcon(app) ?: withContext(iconLoader) {
+            cachedIcon(app)?.let { return@withContext it }
             val size = (32 * context.resources.displayMetrics.density).toInt()
             runCatching {
                 app.info
                     .getBadgedIcon(0)
                     .toBitmap(size, size)
+                    .also { it.prepareToDraw() }
                     .asImageBitmap()
                     .also { icons.put(app, it) }
             }.getOrNull()

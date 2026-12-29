@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
                         .windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
                 ) {
                     val apps by contents.collectAsStateWithLifecycle()
+                    LaunchedEffect(apps) { apps.take(14).forEach { catalog.icon(it) } }
                     val values by preferences.data.collectAsStateWithLifecycle(emptyPreferences())
                     val media by remember { applicationContext.mediaSessions() }.collectAsStateWithLifecycle(null)
                     BackHandler(page != Page.Home) { goHome() }

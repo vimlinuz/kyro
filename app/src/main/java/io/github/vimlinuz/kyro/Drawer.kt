@@ -79,7 +79,7 @@ internal fun AppRow(
     catalog: AppCatalog,
     launch: (App) -> Unit,
 ) {
-    val icon by produceState<ImageBitmap?>(null, app) { value = catalog.icon(app) }
+    val icon = catalog.cachedIcon(app) ?: produceState<ImageBitmap?>(null, app) { value = catalog.icon(app) }.value
     Row(
         Modifier
             .fillMaxWidth()
