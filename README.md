@@ -128,3 +128,34 @@ external SDK. The emulator is omitted.
 nix develop -c ./gradlew testDebugUnitTest lintDebug
 nix develop -c adb devices
 ```
+
+## APK releases
+
+GitHub Actions checks pull requests into `main` and pushes to `main`. CI runs
+the version tests, Android unit tests, debug and release lint, and builds one
+optimized ARM64 APK. The initial switch from `0.1` to `0.1.0` keeps version
+code 1 and publishes nothing.
+
+To publish, change `versionName` and increase `versionCode` together in
+`app/build.gradle.kts`, for example `0.1.1` and `2`. Once the change reaches
+`main` and checks pass, a separate job signs the checked build and publishes
+`Kyro-0.1.1-arm64-v8a.apk` and its `.sha256` file under `v0.1.1` on
+[GitHub Releases](https://github.com/vimlinuz/kyro/releases) with generated
+notes. A suffix such as `-rc.1` marks a prerelease.
+
+The signing job reads four GitHub Actions repository secrets.
+`ANDROID_KEYSTORE_BASE64` holds the Base64-encoded keystore.
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`
+unlock the signing key. Keep an encrypted backup of the original keystore
+and its credentials. The workflow checks the certificate fingerprint before
+publishing. Debug and benchmark builds use a different certificate. Switching
+from those to the first release requires uninstalling the test build, which
+removes local settings.
+
+Run the same checks locally with the Nix shell.
+
+```sh
+nix develop -c actionlint .github/workflows/android.yml
+nix develop -c python3 -B .github/test_version.py
+nix develop -c ./gradlew testDebugUnitTest lintDebug lintRelease assembleRelease
+```
