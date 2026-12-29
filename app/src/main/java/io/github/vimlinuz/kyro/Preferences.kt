@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,7 +76,7 @@ internal fun LauncherSettings(
 ) {
     val index = remember { settingsIndex(Build.VERSION.SDK_INT) }
     var section by rememberSaveable { mutableStateOf<Section?>(null) }
-    var start by rememberSaveable { mutableStateOf(0) }
+    var start by rememberSaveable { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
     val focus = LocalFocusManager.current
