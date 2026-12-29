@@ -48,13 +48,14 @@ internal fun Drawer(
     val state = rememberLazyListState()
     val current by remember(offsets) { derivedStateOf { offsets.indexOfLast { it <= state.firstVisibleItemIndex } } }
     val view = LocalView.current
-    LaunchedEffect(offsets, alphabet) {
+    val feedback = LocalOptions.current[vibrate] != false
+    LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
         snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
             if (index == null) return@collectLatest
             if (held) {
                 withFrameNanos { }
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             }
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
@@ -64,7 +65,7 @@ internal fun Drawer(
         }
     }
     Row {
-        if (alphabet.left && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
+        if (alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
         LazyColumn(Modifier.weight(1f), state = state) {
             groups.forEach { (letter, entries) ->
                 item("header-$letter", contentType = "header") {
@@ -79,7 +80,7 @@ internal fun Drawer(
                 items(entries, key = { it.key }) { AppRow(it, catalog, launch, manage) }
             }
         }
-        if (!alphabet.left && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
+        if (!alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
     }
 }
 
@@ -90,20 +91,29 @@ internal fun AppRow(
     launch: (App) -> Unit,
     manage: (App) -> Unit,
 ) {
-    val icon = catalog.cachedIcon(app) ?: produceState<ImageBitmap?>(null, app) { value = catalog.icon(app) }.value
+    val options = LocalOptions.current
+    val iconSize = (options.choice("icons", "32").toIntOrNull() ?: 32).dp
+    val themed = options[adaptive] != false
+    val icon = catalog.cachedIcon(app, themed) ?: produceState<ImageBitmap?>(null, app, themed) { value = catalog.icon(app, themed) }.value
     Row(
         Modifier
             .fillMaxWidth()
             .combinedClickable(onLongClickLabel = "App actions", onLongClick = { manage(app) }, onClick = { launch(app) })
-            .heightIn(min = 56.dp)
+            .heightIn(min = (options.choice("spacing", "56").toIntOrNull() ?: 56).dp)
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(32.dp)) {
+        Box(Modifier.size(iconSize)) {
             icon?.let { Image(it, null, colorFilter = grayscale) }
         }
-        Text(app.name, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+        Text(
+            if (app.work) "${app.name} · Work" else app.name,
+            fontFamily = options.font("font"),
+            fontSize = (options.choice("text", "17").toIntOrNull() ?: 17).sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

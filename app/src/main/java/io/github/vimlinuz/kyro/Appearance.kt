@@ -1,0 +1,60 @@
+package io.github.vimlinuz.kyro
+
+import android.os.Build
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+
+internal val accent = booleanPreferencesKey("accent")
+internal val status = booleanPreferencesKey("status")
+internal val adaptive = booleanPreferencesKey("adaptive")
+internal val vibrate = booleanPreferencesKey("haptics")
+internal val LocalOptions = staticCompositionLocalOf { emptyPreferences() }
+
+internal fun Preferences.choice(
+    key: String,
+    fallback: String,
+) = this[stringPreferencesKey(key)] ?: fallback
+
+internal fun Preferences.action(gesture: Gesture) =
+    Action.entries.firstOrNull { it.name == choice(gesture.name, gesture.default.name) } ?: gesture.default
+
+internal fun Preferences.font(key: String) =
+    when (choice(key, if (key == "clockFont") "Mono" else "System")) {
+        "Serif" -> FontFamily.Serif
+        "Mono" -> mono
+        else -> FontFamily.SansSerif
+    }
+
+@Composable
+internal fun MainActivity.Appearance(
+    values: Preferences,
+    content: @Composable () -> Unit,
+) {
+    val visible = values[status] != false
+    LaunchedEffect(visible) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        if (visible) bars.show(WindowInsetsCompat.Type.statusBars()) else bars.hide(WindowInsetsCompat.Type.statusBars())
+    }
+    val dynamic = values[accent] == true && Build.VERSION.SDK_INT >= 31
+    val scheme =
+        remember(dynamic) {
+            val white = Color(0xFFF2F4F7)
+            val primary = if (dynamic && Build.VERSION.SDK_INT >= 31) dynamicDarkColorScheme(this).primary else white
+            darkColorScheme(onBackground = white, onSurfaceVariant = Color(0xFFA7AEB7), primary = primary, onPrimary = Color.Black)
+        }
+    CompositionLocalProvider(LocalOptions provides values) { MaterialTheme(colorScheme = scheme, content = content) }
+}

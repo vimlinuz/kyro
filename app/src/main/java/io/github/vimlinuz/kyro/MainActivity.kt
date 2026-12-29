@@ -53,12 +53,18 @@ class MainActivity : ComponentActivity() {
         goHome()
     }
 
+    private val catalog by lazy { AppCatalog(applicationContext) }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) catalog.trim()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
-        val catalog = AppCatalog(applicationContext)
-        val contents = catalog.apps.stateIn(lifecycleScope, SharingStarted.Eagerly, emptyList())
+        val contents = catalog.apps.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         fun launched(app: App) {
             lifecycleScope.launch { preferences.edit { it.recordLaunch(app.key, System.currentTimeMillis()) } }
@@ -77,30 +83,27 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            MaterialTheme(
-                colorScheme =
-                    darkColorScheme(
-                        onBackground = Color(0xFFF2F4F7),
-                        onSurfaceVariant = Color(0xFF9198A1),
-                        primary = Color(0xFFF2F4F7),
-                    ),
-            ) {
+            val stored by preferences.data.collectAsStateWithLifecycle(null)
+            val values = stored ?: emptyPreferences()
+            Appearance(values) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.64f))
+                        .background(Color.Black.copy(alpha = (values.choice("dim", "64").toIntOrNull() ?: 64).coerceIn(0, 100) / 100f))
                         .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
                         .windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
                 ) {
                     val installed by contents.collectAsStateWithLifecycle()
-                    val stored by preferences.data.collectAsStateWithLifecycle(null)
-                    val values = stored ?: emptyPreferences()
                     val hiddenKeys = values[hiddenApps].orEmpty()
                     val (hidden, apps) =
                         remember(installed, hiddenKeys, stored == null) {
                             if (stored == null) emptyList<App>() to emptyList() else installed.partition { it.key in hiddenKeys }
                         }
-                    LaunchedEffect(apps) { apps.take(14).forEach { catalog.icon(it) } }
+                    val themed = values[adaptive] != false
+                    LaunchedEffect(apps, themed) {
+                        androidx.compose.runtime.withFrameNanos {}
+                        apps.take(12).forEach { catalog.icon(it, themed) }
+                    }
                     val media by remember { applicationContext.mediaSessions() }.collectAsStateWithLifecycle(null)
                     var selected by remember(page) { mutableStateOf<App?>(null) }
                     val manage: (App) -> Unit = { selected = it }
@@ -125,7 +128,8 @@ class MainActivity : ComponentActivity() {
                     val launch: (App) -> Unit = { if (catalog.launch(it)) launched(it) }
                     var setup by remember { mutableStateOf(false) }
                     if (setup) GestureSetup { setup = false }
-                    val alphabet = remember { Alphabet() }
+                    val side = values.choice("rail", "Both")
+                    val alphabet = remember(side) { Alphabet(side) }
                     val perform: (Action) -> Unit = { action ->
                         when (action) {
                             Action.Notifications -> if (!HomeGestures.notifications()) setup = true
@@ -136,7 +140,7 @@ class MainActivity : ComponentActivity() {
                     Pages(
                         page,
                         Modifier.fillMaxSize().browseEdges(page, alphabet) { page = Page.Drawer },
-                        { it.default },
+                        values::action,
                         perform,
                         { goHome() },
                     ) { screen ->
@@ -166,10 +170,11 @@ class MainActivity : ComponentActivity() {
                                                             true
                                                         },
                                                     )
-                                            }.pointerInput(Unit) {
+                                            }.pointerInput(values) {
                                                 detectTapGestures(
-                                                    onLongPress = { perform(Action.Settings) },
-                                                    onDoubleTap = { perform(Action.Lock) },
+                                                    onTap = { if (values.action(Gesture.Hold) != Action.Settings) page = Page.Settings },
+                                                    onLongPress = { perform(values.action(Gesture.Hold)) },
+                                                    onDoubleTap = { perform(values.action(Gesture.DoubleTap)) },
                                                 )
                                             },
                                     ) { Home(values[twentyFour] ?: true, media, values[hideMusic] == true) }

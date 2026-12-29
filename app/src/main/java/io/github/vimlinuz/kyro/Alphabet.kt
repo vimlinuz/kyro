@@ -30,8 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 
-internal class Alphabet {
-    var left by mutableStateOf(false)
+internal class Alphabet(
+    val side: String = "Both",
+) {
+    var left by mutableStateOf(side == "Left")
     var held by mutableStateOf(false)
     var last = 0f
     var fraction by mutableStateOf<Float?>(null)
@@ -54,6 +56,7 @@ internal fun Modifier.browseEdges(
             if (!home && screen != Page.Drawer) return@awaitEachGesture
             val left = down.position.x < 48.dp.toPx()
             if (!left && down.position.x < size.width - 48.dp.toPx()) return@awaitEachGesture
+            if (alphabet.side == "Off" || (alphabet.side == "Left" && !left) || (alphabet.side == "Right" && left)) return@awaitEachGesture
             val onRail = !home && left == alphabet.left
             if (onRail) down.consume()
             try {

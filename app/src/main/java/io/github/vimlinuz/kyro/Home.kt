@@ -41,7 +41,16 @@ internal fun Home(
     hideIdle: Boolean,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val scale = (maxHeight.value / 620f / LocalDensity.current.fontScale).coerceIn(0.45f, 1f)
+        val prefs = LocalOptions.current
+        val alignment =
+            when (prefs.choice("alignment", "Center")) {
+                "Start" -> Alignment.Start;
+                "End" -> Alignment.End;
+                else -> Alignment.CenterHorizontally
+            }
+        val scale =
+            (maxHeight.value / 620f / LocalDensity.current.fontScale)
+                .coerceIn(0.45f, (prefs.choice("clockSize", "80").toIntOrNull() ?: 80).coerceIn(56, 112) / 80f)
         if (maxWidth > maxHeight && maxWidth >= 480.dp) {
             Row(
                 Modifier.fillMaxSize(),
@@ -54,8 +63,11 @@ internal fun Home(
             return@BoxWithConstraints
         }
         Column(
-            Modifier.padding(top = ((maxHeight - 400.dp * LocalDensity.current.fontScale) * 0.45f).coerceAtLeast(0.dp)),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 28.dp)
+                .padding(top = ((maxHeight - (280 + 160 * scale).dp * LocalDensity.current.fontScale) * 0.45f).coerceAtLeast(0.dp)),
+            horizontalAlignment = alignment,
         ) {
             Clock(scale, use24)
             Music(media, hideIdle)
@@ -95,7 +107,7 @@ internal fun Clock(
     Text(
         if (stacked) time.replace(':', '\n') else time,
         Modifier.clearAndSetSemantics { contentDescription = time },
-        fontFamily = mono,
+        fontFamily = LocalOptions.current.font("clockFont"),
         fontSize = (80 * scale).sp,
         lineHeight = (82 * scale).sp,
         letterSpacing = (-1.5).sp,

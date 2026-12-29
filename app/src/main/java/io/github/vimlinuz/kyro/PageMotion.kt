@@ -122,6 +122,7 @@ internal fun Pages(
     val mapping by rememberUpdatedState(action)
     val invokeAction by rememberUpdatedState(perform)
     val view = LocalView.current
+    val feedback by rememberUpdatedState(LocalOptions.current[vibrate] != false)
     var other by remember { mutableStateOf<Page?>(null) }
     var axis by remember { mutableStateOf(Offset.Zero) }
     var amount by remember { mutableFloatStateOf(0f) }
@@ -202,7 +203,7 @@ internal fun Pages(
                             val release = Offset(velocity.x, velocity.y).project(gesture.axis) / density
                             speed = abs(release)
                             if (commits(distance / density, release)) {
-                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                 if (returning) home() else invokeAction(destination)
                             }
                             break
