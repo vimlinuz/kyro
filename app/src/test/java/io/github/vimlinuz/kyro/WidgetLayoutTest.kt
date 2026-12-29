@@ -9,7 +9,13 @@ class WidgetLayoutTest {
         val layout = listOf(Slot(1, 100, 80, placement = Placement.End), Slot(2, 140))
         val restored = slots(layout.encodeSlots()).moveGroup(1, 1).restoreIds(intArrayOf(1), intArrayOf(3))
         assertEquals(layout.first().copy(id = 3), restored.last())
-        assertEquals(Placement.Start, slots("2:100:90:0,3:100:90:0:unknown").last().placement)
+    }
+
+    @Test
+    fun centerLegacyWidgetsAndPreserveExplicitPlacement() {
+        val layout = slots("2:100:90:0,3:100:90:0:unknown,4:100:90:0:Start")
+        assertEquals(listOf(Placement.Center, Placement.Center, Placement.Start), layout.map { it.placement })
+        assertEquals(layout, slots(layout.encodeSlots()))
     }
 
     @Test

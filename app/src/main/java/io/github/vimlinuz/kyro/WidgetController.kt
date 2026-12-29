@@ -122,7 +122,7 @@ internal class WidgetController(
         val height = (info.minHeight / density).toInt().coerceIn(80, 900)
         val fixed = info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL == 0
         val width = if (fixed && info.minWidth > 0) (info.minWidth / density).toInt().coerceAtLeast(48) else 0
-        change(after = { added.intValue = id }, onFailure = { release(id) }) { it + Slot(id, height, width, placement = Placement.Center) }
+        change(after = { added.intValue = id }, onFailure = { release(id) }) { it + Slot(id, height, width) }
     }
 
     private fun release(id: Int) {

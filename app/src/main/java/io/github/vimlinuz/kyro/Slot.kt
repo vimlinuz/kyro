@@ -9,7 +9,7 @@ internal data class Slot(
     val height: Int,
     val width: Int = 0,
     val stack: Int = 0,
-    val placement: Placement = Placement.Start,
+    val placement: Placement = Placement.Center,
 )
 
 internal fun slots(raw: String?): List<Slot> =
@@ -22,7 +22,7 @@ internal fun slots(raw: String?): List<Slot> =
             val parts = it.split(':')
             val width = parts.getOrNull(2)?.toIntOrNull() ?: 0
             val stack = parts.getOrNull(3)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-            val placement = Placement.entries.firstOrNull { p -> p.name == parts.getOrNull(4) } ?: Placement.Start
+            val placement = Placement.entries.firstOrNull { p -> p.name == parts.getOrNull(4) } ?: Placement.Center
             Slot(id, height.coerceIn(48, 900), width.coerceAtLeast(0), stack, placement)
         }.distinctBy { it.id }
 
