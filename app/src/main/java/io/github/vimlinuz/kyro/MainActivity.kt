@@ -168,11 +168,18 @@ class MainActivity : ComponentActivity() {
                         }
                     val suggestions = remember(apps, values) { lazy { values.suggestions(apps, App::key) } }
                     val themed = values[adaptive] != false
-                    LaunchedEffect(apps, themed) {
+                    LaunchedEffect(apps, themed, suggestions) {
                         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
                             // Prime a single viewport after the first home frame.
                             androidx.compose.runtime.withFrameNanos {}
                             for (app in apps.take(12)) catalog.icon(app, themed)
+                            // Warm at most six other icons before the first search swipe.
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                if (Provider.Apps in values.providers()) {
+                                    val (recent, frequent) = suggestions.value
+                                    for (app in recent + frequent) catalog.icon(app, themed)
+                                }
+                            }
                         }
                     }
                     val sessions =
