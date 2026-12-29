@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -114,8 +115,9 @@ internal fun AlphabetRail(
         spring(dampingRatio = 0.86f, stiffness = 1200f),
         label = "Alphabet wave",
     )
+    // Isolate moving glyphs from the app list. Leave clipping off for the wave.
     Canvas(
-        Modifier.zIndex(1f).width(48.dp).fillMaxHeight().semantics {
+        Modifier.zIndex(1f).width(48.dp).fillMaxHeight().graphicsLayer {}.semantics {
             val last = letters.lastIndex
             val index = current().coerceIn(0, last)
             contentDescription = "Jump to letter ${letters[index]}"

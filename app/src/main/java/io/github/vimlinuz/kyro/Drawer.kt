@@ -61,10 +61,16 @@ internal fun Drawer(
     val inset by animateFloatAsState(if (alphabet.held) 1f else 0f, spring(stiffness = 1100f), label = "Rail clearance")
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
-        snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
+        var lastTick: Int? = null
+        // A slow swipe may spend more than 72 ms inside one letter. Debounce
+        // movement within it too, but send at most one tick per letter change.
+        snapshotFlow { alphabet.fraction to alphabet.held }.collectLatest { (_, held) ->
+            val index = alphabet.index(offsets.size)
+            if (held && feedback && index != null && index != lastTick) {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            }
+            lastTick = index.takeIf { held }
             if (index == null) return@collectLatest
-            if (held && feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            // The rail draws every pointer sample. Skip intermediate lists during fast sweeps.
             if (held) delay(72)
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
@@ -91,7 +97,7 @@ internal fun Drawer(
                         fontSize = 12.sp,
                     )
                 }
-                items(entries, key = { it.key }) { AppRow(it, catalog, launch, menu) }
+                items(entries, key = { it.key }, contentType = { "app" }) { AppRow(it, catalog, launch, menu) }
             }
         }
         if (!alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
