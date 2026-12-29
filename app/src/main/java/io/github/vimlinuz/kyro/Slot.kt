@@ -1,10 +1,15 @@
 package io.github.vimlinuz.kyro
 
+import kotlin.math.roundToInt
+
+internal enum class Placement { Start, Center, End }
+
 internal data class Slot(
     val id: Int,
     val height: Int,
     val width: Int = 0,
     val stack: Int = 0,
+    val placement: Placement = Placement.Start,
 )
 
 internal fun slots(raw: String?): List<Slot> =
@@ -17,10 +22,11 @@ internal fun slots(raw: String?): List<Slot> =
             val parts = it.split(':')
             val width = parts.getOrNull(2)?.toIntOrNull() ?: 0
             val stack = parts.getOrNull(3)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-            Slot(id, height.coerceIn(48, 900), width.coerceAtLeast(0), stack)
+            val placement = Placement.entries.firstOrNull { p -> p.name == parts.getOrNull(4) } ?: Placement.Start
+            Slot(id, height.coerceIn(48, 900), width.coerceAtLeast(0), stack, placement)
         }.distinctBy { it.id }
 
-internal fun List<Slot>.encodeSlots() = joinToString(",") { "${it.id}:${it.height}:${it.width}:${it.stack}" }
+internal fun List<Slot>.encodeSlots() = joinToString(",") { "${it.id}:${it.height}:${it.width}:${it.stack}:${it.placement}" }
 
 internal fun List<Slot>.move(
     id: Int,
@@ -107,3 +113,19 @@ internal fun dropOffset(
         target < start -> -(target until start).sumOf { heights[it] }.toFloat()
         else -> 0f
     }
+
+internal fun resizeWidth(
+    width: Int,
+    drag: Float,
+    placement: Placement,
+    rtl: Boolean,
+    bounds: IntRange,
+): Int {
+    val scale =
+        when (placement) {
+            Placement.Start -> 1
+            Placement.Center -> 2
+            Placement.End -> -1
+        }
+    return (width + (drag * scale * (if (rtl) -1 else 1)).roundToInt()).coerceIn(bounds)
+}

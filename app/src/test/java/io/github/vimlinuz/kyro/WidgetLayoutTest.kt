@@ -4,6 +4,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WidgetLayoutTest {
+    @Test
+    fun placementSurvivesReorderAndRestore() {
+        val layout = listOf(Slot(1, 100, 80, placement = Placement.End), Slot(2, 140))
+        val restored = slots(layout.encodeSlots()).moveGroup(1, 1).restoreIds(intArrayOf(1), intArrayOf(3))
+        assertEquals(layout.first().copy(id = 3), restored.last())
+        assertEquals(Placement.Start, slots("2:100:90:0,3:100:90:0:unknown").last().placement)
+    }
+
+    @Test
+    fun resizeTracksTheMovingEdgeAndClampsToProviderLimits() {
+        val limits = 48..180
+        assertEquals(120, resizeWidth(100, 20f, Placement.Start, false, limits))
+        assertEquals(80, resizeWidth(100, 20f, Placement.End, false, limits))
+        assertEquals(120, resizeWidth(100, 20f, Placement.End, true, limits))
+        assertEquals(140, resizeWidth(100, 20f, Placement.Center, false, limits))
+        assertEquals(180, resizeWidth(100, 100f, Placement.Center, false, limits))
+        assertEquals(48, resizeWidth(100, -100f, Placement.Start, false, limits))
+    }
+
     @Test fun restorePreservesStacksSizeAndUnrelatedWidgets() {
         val layout = listOf(Slot(1, 160, 100, 1), Slot(2, 240, 0, 1), Slot(3, 96))
         assertEquals(listOf(Slot(7, 160, 100, 7), Slot(8, 240, 0, 7), Slot(3, 96)), layout.restoreIds(intArrayOf(1, 2), intArrayOf(7, 8)))
