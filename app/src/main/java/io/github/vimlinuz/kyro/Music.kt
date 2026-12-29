@@ -5,7 +5,11 @@ import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -137,7 +142,18 @@ private fun Transport(
     actions: Long,
     click: () -> Unit,
 ) {
-    IconButton(click, enabled = media.playback.actions and actions != 0L) {
-        Icon(painterResource(icon), label)
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val pressure by animateFloatAsState(if (pressed) 1f else 0f, tween(100), label = "Transport press")
+    IconButton(click, enabled = media.playback.actions and actions != 0L, interactionSource = interactions) {
+        Icon(
+            painterResource(icon),
+            label,
+            Modifier.graphicsLayer {
+                scaleX = 1f - 0.12f * pressure
+                scaleY = scaleX
+                alpha = 1f - 0.25f * pressure
+            },
+        )
     }
 }
