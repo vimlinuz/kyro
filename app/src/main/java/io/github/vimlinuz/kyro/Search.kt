@@ -1,7 +1,6 @@
 package io.github.vimlinuz.kyro
 
 import android.content.Intent
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,10 +28,13 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -43,10 +45,18 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
+
+private data class Matches(
+    val query: String,
+    val apps: List<App>,
+    val settings: List<Pair<String, String>>,
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -61,24 +71,53 @@ internal fun Search(
     suggestions: Pair<List<App>, List<App>>,
 ) {
     val (recent, frequent) = suggestions
-    var query by remember { mutableStateOf("") }
+    val input = remember { mutableStateOf("") }
     val providers = remember(values) { values.providers() }
-    val suggest = Provider.Apps in providers && query.isBlank() && recent.isNotEmpty()
-    val results =
-        remember(index, query, providers) {
-            if (Provider.Apps !in providers) {
-                emptyList()
-            } else if (suggest) {
-                recent + frequent
-            } else {
-                if (query.isBlank()) apps else index.value.find(query)
+    val showApps = Provider.Apps in providers
+    val initial =
+        remember(index, providers, suggestions) {
+            Matches(
+                "",
+                if (!showApps) {
+                    emptyList()
+                } else if (recent.isEmpty()) {
+                    apps
+                } else {
+                    recent + frequent
+                },
+                emptyList(),
+            )
+        }
+    var matches by remember(initial, index, providers) { mutableStateOf(initial) }
+    val list = rememberLazyListState()
+    LaunchedEffect(index, providers, initial) {
+        snapshotFlow { input.value }.collectLatest { term ->
+            val next =
+                if (term.isBlank()) {
+                    initial.copy(query = term)
+                } else {
+                    withContext(Dispatchers.Default) {
+                        Matches(
+                            term,
+                            if (showApps) index.value.find(term) else emptyList(),
+                            if (Provider.Settings in providers && term.trim().length >= 2) destinations.find(term).take(4) else emptyList(),
+                        )
+                    }
+                }
+            // Publish at most one ranked snapshot per display frame during bursts.
+            if (term.isNotBlank()) withFrameNanos {}
+            if (input.value == term) {
+                // A stable item key can otherwise anchor the old first app below a new top match.
+                if (list.canScrollBackward || list.isScrollInProgress || matches.apps.firstOrNull() != next.apps.firstOrNull()) {
+                    list.requestScrollToItem(0)
+                }
+                matches = next
             }
         }
+    }
+    val (query, results, settings) = matches
+    val suggest = showApps && query.isBlank() && recent.isNotEmpty()
     val context = LocalContext.current
-    val settings =
-        remember(query, providers) {
-            if (Provider.Settings in providers && query.trim().length >= 2) destinations.find(query).take(4) else emptyList()
-        }
     val allowed = canReadContacts()
     val contacts = contactMatches(active && Provider.Contacts in providers && allowed, query)
     val first =
@@ -90,69 +129,44 @@ internal fun Search(
             }
         }
     val focus = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
     val manager = LocalFocusManager.current
     androidx.compose.runtime.DisposableEffect(active) {
-        if (active && focus.requestFocus()) keyboard?.show()
+        if (active) focus.requestFocus()
         onDispose {
-            if (active) {
-                keyboard?.hide()
-                manager.clearFocus()
-            }
+            if (active) manager.clearFocus()
         }
     }
-    LaunchedEffect(index, active) {
-        if (active && Provider.Apps in providers) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    LaunchedEffect(index, active, showApps) {
+        if (active && showApps) {
+            withContext(Dispatchers.Default) {
                 @Suppress("UNUSED_VARIABLE")
                 val warmed = index.value
             }
         }
     }
-    val list = rememberLazyListState()
+    var submitted by remember { mutableStateOf<String?>(null) }
+    // Go can arrive before ranking finishes. Only launch from the submitted query.
+    LaunchedEffect(submitted, matches, active) {
+        val term = submitted ?: return@LaunchedEffect
+        if (!active || input.value != term) {
+            submitted = null
+            return@LaunchedEffect
+        }
+        if (term != query) return@LaunchedEffect
+        submitted = null
+        when (first) {
+            Provider.Apps -> launch(results.first())
+            Provider.Settings -> context.openExternal(Intent(settings.first().second))
+            Provider.Contacts -> context.openExternal(Intent(Intent.ACTION_VIEW, contacts.first().second))
+            null -> Unit
+        }
+    }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(top = 12.dp)) {
-        TextField(
-            query,
-            {
-                query = it
-                list.requestScrollToItem(0)
-            },
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onBackground),
-            colors =
-                TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-            placeholder = { Text("Search", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant) },
-            leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton({
-                        query = ""
-                        list.requestScrollToItem(0)
-                        focus.requestFocus()
-                        keyboard?.show()
-                    }) { Icon(Icons.Outlined.Close, "Clear search") }
-                }
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions =
-                KeyboardActions(
-                    onGo = {
-                        when (first) {
-                            Provider.Apps -> launch(results.first())
-                            Provider.Settings -> context.openExternal(Intent(settings.first().second))
-                            Provider.Contacts -> context.openExternal(Intent(Intent.ACTION_VIEW, contacts.first().second))
-                            null -> Unit
-                        }
-                    },
-                ),
-        )
+        SearchField(input, focus, {
+            submitted = null
+            input.value = it
+        }, { submitted = input.value })
         if (first == null) {
             val message =
                 when {
@@ -170,7 +184,7 @@ internal fun Search(
                     if (entries.isNotEmpty()) {
                         item(title, contentType = "heading") { SearchHeading(title) }
                         items(entries, key = { it.key }, contentType = { "app" }) {
-                            AppRow(it, catalog, launch, menu, Modifier.animateItem(null, resultPlacement, null))
+                            AppRow(it, catalog, launch, menu)
                         }
                     }
                 }
@@ -180,7 +194,7 @@ internal fun Search(
                 when (provider) {
                     Provider.Apps -> {
                         items(results, key = { it.key }, contentType = { "app" }) { app ->
-                            AppRow(app, catalog, launch, menu, Modifier.animateItem(null, resultPlacement, null), query)
+                            AppRow(app, catalog, launch, menu, query = query)
                         }
                     }
 
@@ -191,7 +205,7 @@ internal fun Search(
                                 ResultRow(
                                     name,
                                     query,
-                                    Modifier.animateItem(null, resultPlacement, null).clickable { context.openExternal(Intent(action)) },
+                                    Modifier.clickable { context.openExternal(Intent(action)) },
                                 ) {
                                     Icon(Icons.Outlined.Settings, null, tint = colors.onSurfaceVariant)
                                 }
@@ -206,7 +220,7 @@ internal fun Search(
                                 ResultRow(
                                     name,
                                     query,
-                                    Modifier.animateItem(null, resultPlacement, null).clickable {
+                                    Modifier.clickable {
                                         context.openExternal(Intent(Intent.ACTION_VIEW, uri))
                                     },
                                 ) {
@@ -221,8 +235,6 @@ internal fun Search(
     }
 }
 
-private val resultPlacement = spring<IntOffset>(dampingRatio = 1f, stiffness = 850f)
-
 @Composable
 private fun SearchHeading(title: String) {
     Text(
@@ -231,5 +243,44 @@ private fun SearchHeading(title: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 13.sp,
         fontFamily = mono,
+    )
+}
+
+@Composable
+private fun SearchField(
+    input: State<String>,
+    focus: FocusRequester,
+    onChange: (String) -> Unit,
+    onGo: () -> Unit,
+) {
+    val query = input.value
+    val keyboard = LocalSoftwareKeyboardController.current
+    val colors = MaterialTheme.colorScheme
+    TextField(
+        query,
+        onChange,
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
+        singleLine = true,
+        textStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onBackground),
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+        placeholder = { Text("Search", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton({
+                    onChange("")
+                    focus.requestFocus()
+                    keyboard?.show()
+                }) { Icon(Icons.Outlined.Close, "Clear search") }
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { onGo() }),
     )
 }
