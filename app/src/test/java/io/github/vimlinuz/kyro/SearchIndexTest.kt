@@ -12,6 +12,15 @@ class SearchIndexTest {
         assertEquals(listOf("Player"), index.find("SONGS"))
     }
 
+    @Test
+    fun toleratesOneEditButPreservesExactMatches() {
+        val apps = SearchIndex(listOf("Spotify", "Spotfiy", "My Notes")) { it }
+        assertEquals(listOf("Spotfiy", "Spotify"), apps.find("spotfiy"))
+        for (term in listOf("spotfy", "spottify", "spotidy")) assertEquals("Spotify", apps.find(term).first())
+        assertEquals(listOf("My Notes"), apps.find("noets"))
+        assertEquals(emptyList<String>(), apps.find("notsz"))
+    }
+
     private val names = listOf("AFire", "Docs", "Folio", "Fi", "Files", "Firefox", "Google Fit")
     private val index = SearchIndex(names) { it }
 

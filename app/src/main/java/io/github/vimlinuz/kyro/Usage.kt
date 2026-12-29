@@ -32,3 +32,10 @@ internal fun <T> Preferences.suggestions(
             .take(3)
     return recent to frequent
 }
+
+internal fun MutablePreferences.clearUsage() {
+    asMap()
+        .keys
+        .filter { it.name.startsWith("launches:") || it.name.startsWith("latest:") }
+        .forEach { remove(longPreferencesKey(it.name)) }
+}

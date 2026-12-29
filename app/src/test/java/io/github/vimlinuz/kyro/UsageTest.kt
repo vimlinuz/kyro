@@ -6,6 +6,15 @@ import org.junit.Test
 
 class UsageTest {
     @Test
+    fun clearHistoryPreservesPreferences() {
+        val values = mutablePreferencesOf()
+        values[hiddenApps] = setOf("A")
+        values.recordLaunch("A", 42)
+        values.clearUsage()
+        assertEquals(setOf(hiddenApps), values.asMap().keys)
+    }
+
+    @Test
     fun suggestionsExcludeHiddenAppsAndAvoidDuplicates() {
         val values = mutablePreferencesOf()
         val apps = listOf("A", "B", "C", "D", "E", "F")

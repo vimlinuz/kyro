@@ -11,9 +11,15 @@ internal class SearchIndex<T>(
         val label: String,
         val names: List<String>,
         val count: Long,
+        val words: List<String>,
     )
 
-    private val names = entries.map { Entry(it, name(it).lowercase(), aliases(it).map(String::lowercase), frequency(it)) }
+    private val names =
+        entries.map {
+            val label = name(it).lowercase()
+            val names = aliases(it).map(String::lowercase)
+            Entry(it, label, names, frequency(it), label.split(' ', '-', '.') + names)
+        }
 
     fun find(input: String): List<T> {
         val query = input.trim().lowercase()
@@ -29,6 +35,7 @@ internal class SearchIndex<T>(
                         entry.names.any { it.startsWith(query) } -> 3
                         query in label -> 4
                         query.length > 1 && label.containsInOrder(query) -> 5
+                        query.length >= 4 && entry.words.any { it.oneEditFrom(query) } -> 6
                         else -> return@mapNotNull null
                     }
                 entry to rank
@@ -43,4 +50,16 @@ internal class SearchIndex<T>(
         }
         return false
     }
+}
+
+// One insertion, deletion, substitution or adjacent transposition. No distance matrix per keystroke.
+private fun String.oneEditFrom(other: String): Boolean {
+    if (kotlin.math.abs(length - other.length) > 1) return false
+    val n = minOf(length, other.length)
+    var i = 0
+    while (i < n && this[i] == other[i]) i++
+    if (i == n) return true
+    if (length != other.length) return regionMatches(i + if (length > n) 1 else 0, other, i + if (other.length > n) 1 else 0, n - i)
+    return regionMatches(i + 1, other, i + 1, n - i - 1) ||
+        (i + 1 < n && this[i] == other[i + 1] && this[i + 1] == other[i] && regionMatches(i + 2, other, i + 2, n - i - 2))
 }
