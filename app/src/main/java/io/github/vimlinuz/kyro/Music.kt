@@ -9,7 +9,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -17,26 +17,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,7 +43,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -125,7 +113,6 @@ private fun IdleNote() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NowPlaying(
     media: Media,
@@ -163,130 +150,81 @@ private fun NowPlaying(
             }
         }, confirmButton = { TextButton({ switching = false }) { Text("Close") } })
     }
-    var expanded by remember { mutableStateOf(false) }
-    LaunchedEffect(active) { if (!active) expanded = false }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Cover(media, false)
-        Column(Modifier.weight(1f, fill = false).clickable(onClickLabel = "Expand player") { expanded = true }) {
-            TrackInfo(media, false)
-        }
-        IconButton({ expanded = true }) {
-            Icon(Icons.Default.KeyboardArrowUp, "Expand player")
-        }
-    }
-    Progress(media, active && !expanded)
-    PlaybackButtons(media)
-    if (expanded && active) {
-        ModalBottomSheet(
-            onDismissRequest = { expanded = false },
-            sheetState =
-                rememberBottomSheetState(
-                    initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                ),
-            containerColor = Color(0xFF0D0F12),
-            contentColor = MaterialTheme.colorScheme.onBackground,
-        ) {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Cover(media, true)
-                Column(Modifier.padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TrackInfo(media, true)
-                }
-                Progress(media, true)
-                PlaybackButtons(media)
-                SessionControls(media)
-                Lyrics(media)
-                if (players.sessions.size > 1) TextButton({ switching = true }) { Text("Switch player") }
-                TextButton({ expanded = false }) { Text("Collapse") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Cover(
-    media: Media,
-    large: Boolean,
-) {
-    val context = LocalContext.current
-    val size = if (large) 208.dp else 48.dp
-    val shape = if (large) RoundedCornerShape(12.dp) else CircleShape
-    val cover = media.metadata?.description?.iconBitmap
+    val description = media.metadata?.description
+    val cover = description?.iconBitmap
     var displayed by remember(media.controller.sessionToken) { mutableStateOf(cover) }
     LaunchedEffect(cover, media.controller.sessionToken) {
-        // Some players briefly clear art between tracks.
         if (cover == null) kotlinx.coroutines.delay(180)
         displayed = cover
     }
-    Box(
-        Modifier
-            .size(size)
-            .clip(shape)
-            .clickable(onClickLabel = "Open player") {
-                val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
-                if (!opened) {
-                    val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
-                    if (intent != null) {
-                        context.openExternal(intent)
-                    } else {
-                        Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
+    Row(
+        modifier =
+            Modifier.combinedClickable(
+                onClickLabel = "Open music app",
+                onLongClickLabel = "Switch music player",
+                onLongClick = if (players.sessions.size > 1) ({ switching = true }) else null,
+                onClick = {
+                    val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
+                    if (!opened) {
+                        val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
+                        if (intent != null) {
+                            context.openExternal(intent)
+                        } else {
+                            Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
+                        }
                     }
-                }
-            }.pointerInput(media.controller, media.playback.actions) {
-                var distance = 0f
-                detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
-                    val actions = media.playback.actions
-                    val controls = media.controller.transportControls
-                    if (distance < -20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) controls.skipToNext()
-                    if (distance > 20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L) controls.skipToPrevious()
-                }) { change, amount ->
-                    change.consume()
-                    distance += amount
-                }
-            },
+                },
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Crossfade(displayed, animationSpec = tween(300), label = "Artwork") { art ->
-            if (art != null) {
-                Image(art.asImageBitmap(), null, Modifier.size(size), contentScale = ContentScale.Crop)
-            } else {
-                Icon(painterResource(R.drawable.note), null, Modifier.size(size), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .pointerInput(media.controller, media.playback.actions) {
+                    var distance = 0f
+                    detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
+                        val actions = media.playback.actions
+                        val controls = media.controller.transportControls
+                        if (distance < -20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) controls.skipToNext()
+                        if (distance > 20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L) controls.skipToPrevious()
+                    }) { change, amount ->
+                        change.consume()
+                        distance += amount
+                    }
+                },
+        ) {
+            Crossfade(displayed, animationSpec = tween(300), label = "Artwork") { art ->
+                if (art != null) {
+                    Image(art.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                } else {
+                    Icon(painterResource(R.drawable.note), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
+        Column(Modifier.weight(1f, fill = false)) {
+            val song = description?.title?.toString() ?: media.controller.packageName
+            Crossfade(song, animationSpec = tween(180), label = "Track title") { title ->
+                Text(
+                    title,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Text(
+                media.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: description?.subtitle?.toString().orEmpty(),
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
-}
-
-@Composable
-private fun TrackInfo(
-    media: Media,
-    large: Boolean,
-) {
-    val description = media.metadata?.description
-    val song = description?.title?.toString() ?: media.controller.packageName
-    Crossfade(song, animationSpec = tween(180), label = "Track title") { title ->
-        Text(
-            title,
-            textAlign = if (large) TextAlign.Center else TextAlign.Start,
-            fontWeight = FontWeight.Medium,
-            fontSize = if (large) 22.sp else 16.sp,
-            maxLines = if (large) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-    Text(
-        media.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: description?.subtitle?.toString().orEmpty(),
-        fontSize = if (large) 15.sp else 13.sp,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun PlaybackButtons(media: Media) {
+    Progress(media, active)
     val controls = media.controller.transportControls
     val toggle = if (media.playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
