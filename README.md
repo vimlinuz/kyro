@@ -13,8 +13,8 @@ your current launcher to try it before choosing it as your default home app.
 - Swipe left to search. Press Go to launch the first match.
   With an empty query, Kyro lists up to three recent apps, then up to three
   other frequent apps launched at least twice. Counts and last launch times
-  come from successful Kyro launches and shortcuts. Search highlights matching
-  text in visible names, including letters matched in order.
+  come from successful Kyro launches and shortcuts. Search matches partial names,
+  letters in order and aliases while keeping the original labels.
 - Long-press an app in search or the drawer for a floating menu with Android
   App info and available app shortcuts. Shortcuts require Kyro to be the default launcher.
 - Under **Settings → Manage apps**, search by name and tap **Hide** or **Show**.

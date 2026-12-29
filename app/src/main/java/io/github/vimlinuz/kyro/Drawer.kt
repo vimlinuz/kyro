@@ -35,8 +35,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.preferredFrameRate
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -110,11 +108,9 @@ internal fun AppRow(
     catalog: AppCatalog,
     launch: (App) -> Unit,
     menu: AppMenu?,
-    modifier: Modifier = Modifier,
-    query: String = "",
 ) {
     val themed = LocalOptions.current[adaptive] != false
-    Box(modifier) {
+    Box {
         val actions =
             if (menu == null) {
                 Modifier
@@ -125,7 +121,7 @@ internal fun AppRow(
                     onClick = { launch(app) },
                 )
             }
-        ResultRow(if (app.work) "${app.name} · Work" else app.name, query, actions) {
+        ResultRow(if (app.work) "${app.name} · Work" else app.name, actions) {
             val icon =
                 catalog.cachedIcon(app, themed)
                     ?: androidx.compose.runtime.key(app, themed) {
@@ -142,7 +138,6 @@ internal fun AppRow(
 @Composable
 internal fun ResultRow(
     name: String,
-    query: String,
     modifier: Modifier,
     icon: @Composable () -> Unit,
 ) {
@@ -150,17 +145,6 @@ internal fun ResultRow(
     val iconSize = (options.choice("icons", "32").toIntOrNull() ?: 32).dp
     val windowHeight = LocalWindowInfo.current.containerSize.height / LocalDensity.current.density
     val rowHeight = options.choice("spacing", "Auto").toIntOrNull() ?: ((windowHeight / 56).toInt() * 4).coerceIn(48, 64)
-    val color = MaterialTheme.colorScheme.primary
-    val label =
-        remember(name, query, color) {
-            buildAnnotatedString {
-                append(name)
-                if (query.isNotBlank()) {
-                    val emphasis = SpanStyle(fontWeight = FontWeight.Bold, background = color.copy(alpha = 0.17f))
-                    for (range in matchRanges(name, query)) addStyle(emphasis, range.first, range.last + 1)
-                }
-            }
-        }
     Row(
         modifier
             .fillMaxWidth()
@@ -171,7 +155,7 @@ internal fun ResultRow(
     ) {
         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) { icon() }
         Text(
-            label,
+            name,
             fontFamily = options.font("font"),
             fontSize = (options.choice("text", "17").toIntOrNull() ?: 17).sp,
             fontWeight = FontWeight.Medium,

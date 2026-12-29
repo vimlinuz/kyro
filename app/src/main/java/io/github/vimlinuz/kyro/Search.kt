@@ -194,7 +194,7 @@ internal fun Search(
                 when (provider) {
                     Provider.Apps -> {
                         items(results, key = { it.key }, contentType = { "app" }) { app ->
-                            AppRow(app, catalog, launch, menu, query = query)
+                            AppRow(app, catalog, launch, menu)
                         }
                     }
 
@@ -204,7 +204,6 @@ internal fun Search(
                             items(settings, key = { it.second }, contentType = { "setting" }) { (name, action) ->
                                 ResultRow(
                                     name,
-                                    query,
                                     Modifier.clickable { context.openExternal(Intent(action)) },
                                 ) {
                                     Icon(Icons.Outlined.Settings, null, tint = colors.onSurfaceVariant)
@@ -219,7 +218,6 @@ internal fun Search(
                             items(contacts, key = { it.second.toString() }, contentType = { "contact" }) { (name, uri) ->
                                 ResultRow(
                                     name,
-                                    query,
                                     Modifier.clickable {
                                         context.openExternal(Intent(Intent.ACTION_VIEW, uri))
                                     },

@@ -47,10 +47,10 @@ class SearchIndexTest {
     }
 
     @Test
-    fun highlightsVisibleMatchesOnly() {
-        assertEquals(listOf(7..10), matchRanges("Google Maps", " MAPS "))
-        assertEquals(listOf(0..0, 7..7), matchRanges("Google Maps", "gm"))
-        assertEquals(emptyList<IntRange>(), matchRanges("Google Maps", "directions"))
-        assertEquals(emptyList<IntRange>(), matchRanges("Google Maps", "  "))
+    fun wordSubsequenceAndAliasMatchesReturnTheOriginalLabel() {
+        val search = SearchIndex(listOf("Google Maps"), aliases = { setOf("directions") }) { it }
+        for (query in listOf(" MAPS ", "gm", "directions")) {
+            assertEquals(listOf("Google Maps"), search.find(query))
+        }
     }
 }
