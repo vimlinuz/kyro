@@ -17,7 +17,7 @@ your current launcher to try it before choosing it as your default home app.
 - Long-press an app in search or the drawer to open Android App info, hide it,
   or edit comma-separated search aliases. Clear the field to remove aliases.
   Published shortcuts require Kyro to be the default launcher.
-- Restore hidden apps by long-pressing home and tapping Show beside an app.
+- Restore hidden apps under **Settings → Hidden apps** by tapping Show beside an app.
   Hiding only affects Kyro. Android settings and other launchers still list the app.
 - Swipe down on home for notifications or double-tap empty space to lock
   (Android 9+). Either gesture offers setup for the optional Kyro gestures
@@ -32,6 +32,19 @@ Use Back to return home. To switch launchers, open Android’s default home app 
 
 ## Personalization and access
 
+Long-press empty space on Home to open settings. **Home and clock** previews
+the clock over the current wallpaper. Choose a vertical position and alignment,
+select a date preset or enter a pattern such as `EEE, MMM d`. Tap the clock
+on Home to open alarms. **App drawer** previews two visible apps. Each screen
+can import its own local TTF or OTF file (up to 16 MB). A new import replaces
+that section's previous font.
+
+**Search and history** lets you enable and reorder apps, Android settings and
+contacts. Go opens the first visible result. Queries of four or more characters
+also match a word or alias with one missing, extra, replaced or swapped letter.
+Clear usage history removes Kyro's launch counts and dates, including hidden
+apps. Search text is never written to disk.
+
 Open **Setup and permissions** from Kyro settings to revisit first-run setup.
 All access is optional. Change the six home gestures in settings. If you
 reassign long press, a single tap on empty space opens settings. The alphabet
@@ -43,13 +56,20 @@ navigation area for Android Recents.
 - Search includes common Android settings screens after two characters.
   Enable contact search to include local contact names. Results are never
   stored. Disable it in setup or revoke Contacts access in Android settings.
-- Tap **Add widget** on Widgets and follow Android's prompts. **Edit widgets**
-  moves widgets up or down, removes them and adjusts width or height when
-  supported by the provider. Widgets start at the available width. You can pause them in settings
-  without losing the layout. On Android 11 and newer, Kyro offers this option
-  after a crash or unresponsive session when widgets are configured.
-- Drag playback progress to seek if the player supports it. Auto-hide removes
-  the idle note and keeps paused sessions available.
+- Tap **Add widget** to find widgets supplied by installed apps. The picker uses
+  provider preview images or app icons. Android may ask you to approve binding
+  and complete the provider's configuration.
+- In **Edit widgets**, drag Move or use Up and Down. Drag the corner to resize
+  along supported axes. Configure reopens settings for providers that allow it.
+  Stack above groups a widget with its neighbor. Use Previous and Next to switch
+  widgets and Unstack to separate the visible one. Settings → Widgets controls
+  spacing and can pause widgets without losing the layout. On Android 11 and
+  newer, Kyro offers to pause widgets after a crash or unresponsive session.
+- Tap the music cover to open the player or swipe it left for next and right
+  for previous. Drag the seek bar when supported. With multiple sessions, tap
+  the title to select one or return to Automatic. Music settings can tint
+  controls from artwork and hide a paused player after a delay. Both are off
+  by default.
 
 ## Development
 
@@ -61,6 +81,22 @@ To restore the project-local Codex skills after cloning, run this from the repos
 ```sh
 nix develop -c skills install --frozen-lockfile
 ```
+
+### Performance checks
+
+Build the optimized, debug-signed APK with
+`nix develop -c ./gradlew testDebugUnitTest lintDebug assembleBenchmark`.
+The hand-authored baseline and startup profiles live in `app/src/main`.
+Inspect the expanded rules under `app/build/intermediates/r8_art_profile`.
+Kyro requests a high frame rate during page motion and alphabet navigation
+on supported devices and leaves the idle refresh rate to Android.
+
+For a repeatable device check, warm the drawer once, then run
+`nix develop -c adb shell dumpsys gfxinfo io.github.vimlinuz.kyro reset`.
+Repeat the same swipe, alphabet scrub and Back sequence three times.
+Inspect `gfxinfo`, `meminfo` and `batterystats --charged` with the same package
+name. Compare multiple runs with the same screen refresh rate, power mode and
+media state. USB charging limits the usefulness of battery estimates.
 
 ### Android tools
 
