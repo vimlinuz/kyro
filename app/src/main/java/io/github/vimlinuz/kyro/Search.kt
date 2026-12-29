@@ -1,6 +1,8 @@
 package io.github.vimlinuz.kyro
 
+import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -53,6 +56,10 @@ internal fun Search(
     var query by remember { mutableStateOf("") }
     val suggest = query.isBlank() && recent.isNotEmpty()
     val results = remember(index, query) { if (suggest) recent + frequent else index.find(query) }
+    val context = LocalContext.current
+    val settings = remember(query) { if (query.trim().length >= 2) destinations.find(query).take(4) else emptyList() }
+    val allowed = canReadContacts()
+    val contacts = contactMatches(active && values[searchContacts] == true && allowed, query)
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val manager = LocalFocusManager.current
@@ -79,15 +86,21 @@ internal fun Search(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
-            placeholder = { Text("Search apps") },
+            placeholder = { Text("Search") },
             leadingIcon = { Icon(Icons.Default.Search, null) },
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Default.Close, "Clear search") }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { results.firstOrNull()?.let(launch) }),
+            keyboardActions =
+                KeyboardActions(
+                    onGo = {
+                        results.firstOrNull()?.let(launch) ?: settings.firstOrNull()?.let { context.openExternal(Intent(it.second)) }
+                            ?: contacts.firstOrNull()?.let { context.openExternal(Intent(Intent.ACTION_VIEW, it.second)) }
+                    },
+                ),
         )
-        if (results.isEmpty()) Text("No matching apps", Modifier.padding(20.dp), color = Color.White)
+        if (results.isEmpty() && settings.isEmpty() && contacts.isEmpty()) Text("No matches", Modifier.padding(20.dp), color = Color.White)
         LazyColumn(Modifier.padding(top = 12.dp)) {
             if (suggest) {
                 listOf("Recent" to recent, "Frequent" to frequent).forEach { (title, entries) ->
@@ -102,6 +115,26 @@ internal fun Search(
                 val tint = if (results.first() == app) Color.White.copy(alpha = 0.06f) else Color.Transparent
                 Column(Modifier.background(tint, RoundedCornerShape(14.dp))) {
                     AppRow(app, catalog, launch, manage)
+                }
+            }
+            if (settings.isNotEmpty()) {
+                item { Text("System settings", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                items(settings) { (name, action) ->
+                    Text(
+                        name,
+                        Modifier.fillMaxWidth().clickable { context.openExternal(Intent(action)) }.padding(16.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            if (contacts.isNotEmpty()) {
+                item { Text("Contacts", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                items(contacts) { (name, uri) ->
+                    Text(
+                        name,
+                        Modifier.fillMaxWidth().clickable { context.openExternal(Intent(Intent.ACTION_VIEW, uri)) }.padding(16.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }

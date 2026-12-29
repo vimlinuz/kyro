@@ -56,19 +56,14 @@ internal val hiddenApps = stringSetPreferencesKey("hidden")
 internal fun LauncherSettings(
     values: Preferences,
     hidden: List<App>,
+    setup: () -> Unit,
     restore: (App) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text("Kyro", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-        TextButton(onClick = {
-            try {
-                context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-            } catch (_: android.content.ActivityNotFoundException) {
-                context.startActivity(Intent(Settings.ACTION_SETTINGS))
-            }
-        }) { Text("Choose default launcher") }
+        TextButton(setup) { Text("Setup and permissions") }
         val options =
             listOf(
                 status to "Show status bar",

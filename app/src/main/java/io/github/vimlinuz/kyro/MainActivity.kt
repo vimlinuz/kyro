@@ -93,6 +93,13 @@ class MainActivity : ComponentActivity() {
                         .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
                         .windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
                 ) {
+                    var access by remember { mutableStateOf(false) }
+                    if (access || (stored != null && values[introduced] != true)) {
+                        Setup {
+                            access = false
+                            lifecycleScope.launch { preferences.edit { it[introduced] = true } }
+                        }
+                    }
                     val installed by contents.collectAsStateWithLifecycle()
                     val hiddenKeys = values[hiddenApps].orEmpty()
                     val (hidden, apps) =
@@ -181,7 +188,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Settings -> {
-                                    LauncherSettings(values, hidden) { setHidden(it, false) }
+                                    LauncherSettings(values, hidden, { access = true }) { setHidden(it, false) }
                                 }
 
                                 Page.Widgets -> {
