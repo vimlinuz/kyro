@@ -4,9 +4,13 @@ import android.appwidget.AppWidgetProviderInfo
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +57,8 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
@@ -80,30 +87,53 @@ internal fun NativeWidgets(
         val groups = remember(list) { list.groups() }
         val heights = remember { mutableMapOf<Int, Int>() }
         val view = LocalView.current
+        val feedback = LocalOptions.current[vibrate] != false
         var moving by remember(groups) { mutableIntStateOf(-1) }
         var target by remember(groups) { mutableIntStateOf(-1) }
         var offset by remember(groups) { mutableFloatStateOf(0f) }
+        var settling by remember(groups) { mutableStateOf(false) }
+        LaunchedEffect(settling, groups) {
+            if (!settling || moving !in groups.indices || target !in groups.indices) return@LaunchedEffect
+            val sizes = IntArray(groups.size) { heights[groups[it].first().id] ?: 0 }
+            val end = dropOffset(sizes, moving, target)
+            animate(offset, end, animationSpec = spring(stiffness = 800f)) { value, _ -> offset = value }
+            if (target == moving) {
+                moving = -1
+                settling = false
+            } else {
+                val id = groups[moving].first().id
+                val to = target
+                controller.change(onFailure = {
+                    moving = -1
+                    settling = false
+                }) { it.moveGroup(id, to) }
+            }
+        }
         groups.forEachIndexed { index, group ->
             key(group.first().id) {
                 var selected by rememberSaveable { mutableIntStateOf(0) }
                 val shown = selected.coerceIn(group.indices)
                 val slot = group[shown]
                 val held = moving == index
+                val distance = if (moving < 0) 0f else (heights[groups[moving].first().id] ?: 0).toFloat()
+                val shifted =
+                    when {
+                        index in (moving + 1)..target -> -distance
+                        index in target until moving -> distance
+                        else -> 0f
+                    }
+                val shift = key(groups) { animateFloatAsState(shifted, spring(stiffness = 800f), label = "Widget placement") }
+                val lift = animateFloatAsState(if (held) 1f else 0f, label = "Widget lift")
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .onSizeChanged { heights[group.first().id] = it.height }
                         .zIndex(if (held) 1f else 0f)
                         .graphicsLayer {
-                            translationY =
-                                when {
-                                    held -> offset
-                                    moving < 0 -> 0f
-                                    index in (moving + 1)..target -> -(heights[groups[moving].first().id] ?: 0).toFloat()
-                                    index in target until moving -> (heights[groups[moving].first().id] ?: 0).toFloat()
-                                    else -> 0f
-                                }
-                            alpha = if (held) 0.85f else 1f
+                            translationY = if (held) offset else shift.value
+                            alpha = 1f - 0.09f * lift.value
+                            scaleX = 1f - 0.025f * lift.value
+                            scaleY = scaleX
                         },
                 ) {
                     if (edit) {
@@ -114,9 +144,11 @@ internal fun NativeWidgets(
                                 Modifier
                                     .weight(1f)
                                     .onGloballyPositioned { handleTop = it.positionInWindow().y }
-                                    .pointerInput(groups, index) {
+                                    .pointerInput(groups, index, settling) {
+                                        if (settling) return@pointerInput
                                         var startY = 0f
                                         detectDragGestures(onDragStart = {
+                                            offset = 0f
                                             moving = index
                                             target = index
                                             startY = handleTop + it.y
@@ -124,10 +156,7 @@ internal fun NativeWidgets(
                                             moving = -1
                                             offset = 0f
                                         }, onDragEnd = {
-                                            val to = target
-                                            moving = -1
-                                            offset = 0f
-                                            if (to != index) controller.change { it.moveGroup(group.first().id, to) }
+                                            settling = true
                                         }) { change, delta ->
                                             change.consume()
                                             startY += delta.y
@@ -140,7 +169,13 @@ internal fun NativeWidgets(
                                                 }
                                             offset += delta.y + scroll.dispatchRawDelta(dy)
                                             val sizes = IntArray(groups.size) { heights[groups[it].first().id] ?: 0 }
-                                            target = dropIndex(sizes, index, offset)
+                                            val next = dropIndex(sizes, index, offset)
+                                            if (next != target &&
+                                                feedback
+                                            ) {
+                                                view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                            }
+                                            target = next
                                         }
                                     }.padding(vertical = 16.dp),
                                 color = MaterialTheme.colorScheme.primary,
@@ -170,7 +205,22 @@ internal fun NativeWidgets(
                             } else if (index > 0) {
                                 TextButton({ controller.change { it.stackAbove(slot.id) } }) { Text("Stack above") }
                             }
-                            TextButton({ controller.remove(slot.id) }) { Text("Remove") }
+                            var confirm by remember(slot.id) { mutableStateOf(false) }
+                            TextButton({ confirm = true }) { Text("Remove") }
+                            if (confirm) {
+                                AlertDialog(
+                                    onDismissRequest = { confirm = false },
+                                    title = { Text("Remove widget?") },
+                                    text = { Text("This removes this widget and its configuration from Kyro.") },
+                                    confirmButton = {
+                                        TextButton({
+                                            confirm = false
+                                            controller.remove(slot.id)
+                                        }) { Text("Remove") }
+                                    },
+                                    dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } },
+                                )
+                            }
                         }
                     }
                 }
@@ -239,7 +289,7 @@ private fun HostedView(
                 available
             }
         val width = if (slot.width == 0) maxWidthDp else slot.width.coerceIn(minWidthDp, maxWidthDp)
-        Column {
+        Column(Modifier.fillMaxWidth()) {
             val horizontal = info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0 && minWidthDp < maxWidthDp
             val vertical = info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0 && minimum < maximum
             var delta by remember(slot, edit) { mutableStateOf(Offset.Zero) }
@@ -247,6 +297,17 @@ private fun HostedView(
             fun newWidth() = if (horizontal) (width + (delta.x / density).roundToInt()).coerceIn(minWidthDp, maxWidthDp) else width
 
             fun newHeight() = if (vertical) (height + (delta.y / density).roundToInt()).coerceIn(minimum, maximum) else height
+            if (edit) {
+                val context = LocalContext.current
+                val label = remember(info) { runCatching { info.loadLabel(context.packageManager).toString() }.getOrDefault("Widget") }
+                Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text(
+                    "${newWidth()} × ${newHeight()} dp" + if (!horizontal && !vertical) " · Fixed size" else "",
+                    Modifier.padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (delta == Offset.Zero) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                )
+            }
             Box(Modifier.width(newWidth().dp).height(newHeight().dp)) {
                 AndroidView<View>(
                     factory = { context ->
@@ -275,16 +336,27 @@ private fun HostedView(
                     },
                 )
                 if (edit && (horizontal || vertical)) {
+                    val active = delta != Offset.Zero
+                    Box(
+                        Modifier.matchParentSize().border(
+                            if (active) 2.dp else 1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = if (active) 0.9f else 0.35f),
+                            RoundedCornerShape(radius.dp),
+                        ),
+                    )
                     Box(
                         Modifier
                             .align(Alignment.BottomEnd)
                             .size(48.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .background(
+                                if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                CircleShape,
+                            ).semantics { contentDescription = "Drag to resize widget" }
                             .pointerInput(slot, available) {
                                 detectDragGestures(onDragCancel = { delta = Offset.Zero }, onDragEnd = {
                                     val newWidth = newWidth()
                                     val newHeight = newHeight()
-                                    controller.change { list ->
+                                    controller.change(onFailure = { delta = Offset.Zero }) { list ->
                                         list.map {
                                             if (it.id == slot.id) {
                                                 it.copy(width = if (newWidth == maxWidthDp) 0 else newWidth, height = newHeight)
@@ -293,7 +365,7 @@ private fun HostedView(
                                             }
                                         }
                                     }
-                                    delta = Offset.Zero
+                                    if (newWidth == width && newHeight == height) delta = Offset.Zero
                                 }) { change, drag ->
                                     change.consume()
                                     delta += drag
@@ -309,7 +381,7 @@ private fun HostedView(
                             } else {
                                 "↔"
                             },
-                            color = MaterialTheme.colorScheme.primary,
+                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -317,7 +389,7 @@ private fun HostedView(
             if (edit && info.configure != null && android.os.Build.VERSION.SDK_INT >= 28 &&
                 info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
             ) {
-                TextButton({ controller.configureAgain(slot.id) }) { Text("Configure") }
+                TextButton({ controller.configureAgain(slot.id) }) { Text("Open widget settings") }
             }
             if (edit && info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0 && minWidthDp < maxWidthDp) {
                 fun resizeWidth(by: Int) {

@@ -64,7 +64,10 @@ of the navigation bar for Recents without holding. Disable this shortcut in
   along supported axes. Configure reopens settings for providers that allow it.
   Stack above groups a widget with its neighbor. Use Previous and Next to switch
   widgets and Unstack to separate the visible one. Settings → Widgets controls
-  spacing and can pause widgets without losing the layout. On Android 11 and
+  spacing, corner radius and opacity for widgets with separate backgrounds.
+  Edit mode shows live dimensions and offers provider settings where supported.
+  Kyro retries missing providers and keeps widget slots when Android restores IDs.
+  You can pause widgets without losing the layout. On Android 11 and
   newer, Kyro offers to pause widgets after a crash or unresponsive session.
 - Tap the music cover to open the player or swipe it left for next and right
   for previous. Drag the seek bar when supported. Tap the title or arrow to expand.

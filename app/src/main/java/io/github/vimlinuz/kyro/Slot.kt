@@ -96,3 +96,14 @@ internal fun List<Slot>.restoreIds(
     val restored = map { it.copy(id = mapping[it.id] ?: it.id, stack = mapping[it.stack] ?: it.stack) }
     return if (restored.distinctBy { it.id }.size == size) restored else this
 }
+
+internal fun dropOffset(
+    heights: IntArray,
+    start: Int,
+    target: Int,
+): Float =
+    when {
+        target > start -> (start + 1..target).sumOf { heights[it] }.toFloat()
+        target < start -> -(target until start).sumOf { heights[it] }.toFloat()
+        else -> 0f
+    }

@@ -25,6 +25,9 @@ class WidgetLayoutTest {
 
     @Test fun dropUsesMeasuredNeighborHeights() {
         val sizes = intArrayOf(200, 100, 300)
+        assertEquals(400f, dropOffset(sizes, 0, 2))
+        assertEquals(-300f, dropOffset(sizes, 2, 0))
+        assertEquals(0f, dropOffset(sizes, 1, 1))
         assertEquals(0, dropIndex(sizes, 0, 49f))
         assertEquals(1, dropIndex(sizes, 0, 50f))
         assertEquals(2, dropIndex(sizes, 0, 250f))
