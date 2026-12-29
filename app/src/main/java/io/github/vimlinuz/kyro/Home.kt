@@ -1,0 +1,90 @@
+package io.github.vimlinuz.kyro
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+internal val mono = FontFamily(Font(R.font.jetbrains_mono))
+
+@Composable
+internal fun Home() {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val scale = (maxHeight.value / 620f / LocalDensity.current.fontScale).coerceIn(0.45f, 1f)
+        Column(
+            Modifier.padding(top = ((maxHeight - 400.dp * LocalDensity.current.fontScale) * 0.45f).coerceAtLeast(0.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Clock(scale)
+        }
+    }
+}
+
+@Composable
+private fun Clock(scale: Float) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    LifecycleStartEffect(context) {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    now = LocalDateTime.now()
+                }
+            }
+        val filter =
+            IntentFilter(Intent.ACTION_TIME_TICK).apply {
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        context.registerReceiver(receiver, filter)
+        now = LocalDateTime.now()
+        onStopOrDispose { context.unregisterReceiver(receiver) }
+    }
+    val time = now.format(DateTimeFormatter.ofPattern("HH:mm", locale))
+    Text(
+        time.replace(':', '\n'),
+        Modifier.clearAndSetSemantics { contentDescription = time },
+        fontFamily = mono,
+        fontSize = (80 * scale).sp,
+        lineHeight = (82 * scale).sp,
+        letterSpacing = (-1.5).sp,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Text(
+        now.format(DateTimeFormatter.ofPattern("EEEE · dd MMM", locale)),
+        Modifier.padding(top = 12.dp),
+        fontWeight = FontWeight.Medium,
+        fontSize = 16.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
