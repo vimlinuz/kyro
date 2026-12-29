@@ -9,9 +9,12 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -34,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -45,12 +49,29 @@ import androidx.core.app.NotificationManagerCompat
 
 @Composable
 internal fun Music(
-    media: Media?,
-    hideIdle: Boolean = false,
+    players: Players,
+    hideIdle: Boolean,
+    active: Boolean,
 ) {
-    if (media == null && hideIdle) return
+    val media = players.current
+    if (players.expired || (media == null && hideIdle)) return
     Column(Modifier.padding(top = 36.dp).widthIn(max = 280.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        media?.let { NowPlaying(it) } ?: IdleNote()
+        if (media == null) {
+            IdleNote()
+        } else {
+            val colors = MaterialTheme.colorScheme
+            val tint = coverTint(media.metadata?.description?.iconBitmap)
+            MaterialTheme(
+                colorScheme =
+                    if (tint ==
+                        colors.primary
+                    ) {
+                        colors
+                    } else {
+                        colors.copy(primary = tint)
+                    },
+            ) { NowPlaying(media, players, active) }
+        }
     }
 }
 
@@ -92,26 +113,92 @@ private fun IdleNote() {
 }
 
 @Composable
-private fun NowPlaying(media: Media) {
+private fun NowPlaying(
+    media: Media,
+    players: Players,
+    active: Boolean,
+) {
+    val context = LocalContext.current
+    var switching by remember { mutableStateOf(false) }
+    if (switching) {
+        AlertDialog(onDismissRequest = { switching = false }, title = { Text("Music player") }, text = {
+            Column {
+                TextButton({
+                    players.select(null)
+                    switching = false
+                }) { Text("Automatic") }
+                players.sessions.forEach { player ->
+                    val name = player.controller.packageName
+                    val label =
+                        remember(name) {
+                            runCatching {
+                                context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(name, 0)).toString()
+                            }.getOrDefault(name)
+                        }
+                    TextButton({
+                        players.select(player)
+                        switching = false
+                    }) {
+                        Text(
+                            label + " · " + (player.metadata?.description?.title ?: "Paused"),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }, confirmButton = { TextButton({ switching = false }) { Text("Close") } })
+    }
     val description = media.metadata?.description
     val cover = description?.iconBitmap
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Crossfade(cover, animationSpec = tween(180), label = "Artwork") { art ->
-            if (art != null) {
-                Image(art.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-            } else {
-                Icon(painterResource(R.drawable.note), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(onClickLabel = "Open player") {
+                    val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
+                    if (!opened) {
+                        val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
+                        if (intent != null) {
+                            context.openExternal(intent)
+                        } else {
+                            Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }.pointerInput(media.controller, media.playback.actions) {
+                    var distance = 0f
+                    detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
+                        val actions = media.playback.actions
+                        val controls = media.controller.transportControls
+                        if (distance < -20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) controls.skipToNext()
+                        if (distance > 20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L) controls.skipToPrevious()
+                    }) { change, amount ->
+                        change.consume()
+                        distance += amount
+                    }
+                },
+        ) {
+            Crossfade(cover, animationSpec = tween(180), label = "Artwork") { art ->
+                if (art != null) {
+                    Image(art.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                } else {
+                    Icon(painterResource(R.drawable.note), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
-        Column {
-            Text(
-                description?.title?.toString() ?: media.controller.packageName,
-                fontWeight = FontWeight.Medium,
-                fontSize = 16.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
-            )
+        Column(Modifier.clickable(enabled = players.sessions.size > 1, onClickLabel = "Switch music player") { switching = true }) {
+            val song = description?.title?.toString() ?: media.controller.packageName
+            Crossfade(song, animationSpec = tween(180), label = "Track title") { title ->
+                Text(
+                    title,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text(
                 media.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: description?.subtitle?.toString().orEmpty(),
                 fontSize = 13.sp,
@@ -121,7 +208,7 @@ private fun NowPlaying(media: Media) {
             )
         }
     }
-    Progress(media)
+    Progress(media, active)
     val controls = media.controller.transportControls
     val toggle = if (media.playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

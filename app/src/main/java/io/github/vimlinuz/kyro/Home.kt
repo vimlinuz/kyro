@@ -43,8 +43,9 @@ internal val mono = FontFamily(Font(R.font.jetbrains_mono))
 @Composable
 internal fun Home(
     use24: Boolean,
-    media: Media?,
+    media: Players,
     hideIdle: Boolean,
+    active: Boolean,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = BiasAlignment(0f, LocalOptions.current.bias())) {
         val prefs = LocalOptions.current
@@ -64,7 +65,7 @@ internal fun Home(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Clock(scale, use24) }
-                Music(media, hideIdle)
+                Music(media, hideIdle, active)
             }
             return@BoxWithConstraints
         }
@@ -75,7 +76,7 @@ internal fun Home(
             horizontalAlignment = alignment,
         ) {
             Clock(scale, use24)
-            Music(media, hideIdle)
+            Music(media, hideIdle, active)
         }
     }
 }

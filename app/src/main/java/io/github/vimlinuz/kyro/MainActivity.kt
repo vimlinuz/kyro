@@ -159,7 +159,8 @@ class MainActivity : ComponentActivity() {
                                 emitAll(applicationContext.mediaSessions())
                             }
                         }
-                    val media by sessions.collectAsStateWithLifecycle(null)
+                    val players by sessions.collectAsStateWithLifecycle(emptyList())
+                    val media = rememberPlayers(players, values.choice("pauseTimeout", "Never"))
                     var selected by remember(page) { mutableStateOf<App?>(null) }
                     val manage: (App) -> Unit = { selected = it }
                     selected?.let { app ->
@@ -232,7 +233,7 @@ class MainActivity : ComponentActivity() {
                                                     onDoubleTap = { perform(values.action(Gesture.DoubleTap)) },
                                                 )
                                             },
-                                    ) { Home(values[twentyFour] ?: true, media, values[hideMusic] == true) }
+                                    ) { Home(values[twentyFour] ?: true, media, values[hideMusic] == true, page == Page.Home) }
                                 }
 
                                 Page.Settings -> {
@@ -240,7 +241,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Widgets -> {
-                                    Widgets(values, media, widgets)
+                                    Widgets(values, media, widgets, page == Page.Widgets)
                                 }
 
                                 Page.Search -> {

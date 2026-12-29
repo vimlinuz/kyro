@@ -22,7 +22,7 @@ internal data class Media(
 }
 
 internal fun Context.mediaSessions() =
-    callbackFlow<Media?> {
+    callbackFlow<List<Media>> {
         val manager = requireNotNull(getSystemService(MediaSessionManager::class.java))
         val listener = ComponentName(this@mediaSessions, MediaAccess::class.java)
         val callbacks = mutableMapOf<MediaController, MediaController.Callback>()
@@ -34,7 +34,7 @@ internal fun Context.mediaSessions() =
                     if (state.state != PlaybackState.STATE_PLAYING && state.state != PlaybackState.STATE_PAUSED) return@mapNotNull null
                     Media(controller, controller.metadata, state)
                 }
-            trySend(sessions.firstOrNull { it.playing } ?: sessions.firstOrNull())
+            trySend(sessions)
         }
 
         fun clear() {
@@ -66,7 +66,7 @@ internal fun Context.mediaSessions() =
             manager.addOnActiveSessionsChangedListener(changes, listener)
             changes.onActiveSessionsChanged(manager.getActiveSessions(listener))
         } catch (_: SecurityException) {
-            trySend(null)
+            trySend(emptyList())
             close()
         }
         awaitClose {

@@ -23,6 +23,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,24 +42,28 @@ import kotlinx.coroutines.flow.flow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Progress(media: Media) {
+internal fun Progress(
+    media: Media,
+    active: Boolean,
+) {
     val duration = media.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: return
     val state = media.playback
     if (duration <= 0 || state.position < 0) return
     val ticks =
-        remember(state, duration) {
+        remember(state, duration, active) {
             flow {
                 val moving = media.playing && state.lastPositionUpdateTime > 0
                 do {
                     val elapsed = if (moving) SystemClock.elapsedRealtime() - state.lastPositionUpdateTime else 0L
                     val position = (state.position + (elapsed * state.playbackSpeed).toLong()).coerceIn(0L, duration)
                     emit(position)
-                    if (!moving || position == duration) break
-                    delay(1000)
+                    if (!active || !moving || position == duration) break
+                    delay((duration / 2400L).coerceIn(40L, 250L))
                 } while (true)
             }
         }
-    val position by ticks.collectAsStateWithLifecycle(state.position)
+    val tick = ticks.collectAsStateWithLifecycle(state.position)
+    val position by remember(tick) { derivedStateOf { tick.value / 1000 * 1000 } }
     val foreground = MaterialTheme.colorScheme.primary
     val fraction = (position.toFloat() / duration).coerceIn(0f, 1f)
     Box(Modifier.width(240.dp).padding(top = 4.dp)) {
@@ -72,7 +77,7 @@ internal fun Progress(media: Media) {
                 state = rememberSliderState(value = scrub ?: fraction),
                 interactionSource = interactions,
                 thumb = { Box(Modifier.size(8.dp)) },
-                track = { SeekTrack(scrub ?: fraction) { radius.value } },
+                track = { SeekTrack({ scrub ?: (tick.value.toFloat() / duration).coerceIn(0f, 1f) }) { radius.value } },
                 onValueChange = { scrub = it },
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Playback position" },
                 onValueChangeFinished = {
@@ -81,7 +86,7 @@ internal fun Progress(media: Media) {
                 },
             )
         } else {
-            Box(Modifier.padding(horizontal = 4.dp, vertical = 23.dp)) { SeekTrack(fraction) }
+            Box(Modifier.padding(horizontal = 4.dp, vertical = 23.dp)) { SeekTrack({ (tick.value.toFloat() / duration).coerceIn(0f, 1f) }) }
         }
         Row(Modifier.fillMaxWidth().padding(top = 36.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Timestamp(scrub?.let { (duration.toDouble() * it).toLong() } ?: position)
@@ -92,7 +97,7 @@ internal fun Progress(media: Media) {
 
 @Composable
 private fun SeekTrack(
-    fraction: Float,
+    fraction: () -> Float,
     handleRadius: (() -> Float)? = null,
 ) {
     val color = MaterialTheme.colorScheme.primary
@@ -100,7 +105,7 @@ private fun SeekTrack(
         val start = if (layoutDirection == LayoutDirection.Rtl) size.width else 0f
         val end = size.width - start
         val origin = Offset(start, center.y)
-        val head = Offset(start + (end - start) * fraction, center.y)
+        val head = Offset(start + (end - start) * fraction(), center.y)
         drawLine(color.copy(alpha = 0.25f), origin, Offset(end, center.y), size.height, StrokeCap.Round)
         drawLine(color, origin, head, size.height, StrokeCap.Round)
         handleRadius?.let { drawCircle(color, it().dp.toPx(), head) }

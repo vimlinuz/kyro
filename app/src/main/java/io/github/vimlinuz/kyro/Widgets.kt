@@ -30,8 +30,9 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 @Composable
 internal fun Widgets(
     values: Preferences,
-    media: Media?,
+    media: Players,
     controller: WidgetController,
+    active: Boolean,
 ) {
     val use24 = values[twentyFour] ?: true
     val context = LocalContext.current
@@ -68,7 +69,7 @@ internal fun Widgets(
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Clock(0.55f, use24, stacked = false)
-        Music(media, values[hideMusic] == true)
+        Music(media, values[hideMusic] == true, active)
         if (values[showAlarm] !=
             false
         ) {

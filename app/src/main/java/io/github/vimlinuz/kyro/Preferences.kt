@@ -107,6 +107,13 @@ internal fun LauncherSettings(
                     }
                     TextButton(setup) { Text("Setup and permissions") }
                 }
+                if (current == Section.Music) {
+                    Choice(values, "pauseTimeout", "Hide after pause (min)", "Never", listOf("Never", "1", "5", "15", "30", "60"))
+                    Text(
+                        "Tap the cover to open the player. Swipe it to skip tracks. When several players are available, tap the title to switch.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (current == Section.Search) SearchOptions(values)
                 if (current == Section.Drawer) apps.take(2).forEach { AppRow(it, catalog, {}, {}) }
                 val options =
@@ -124,7 +131,7 @@ internal fun LauncherSettings(
                         }
 
                         Section.Music -> {
-                            listOf(hideMusic to "Hide music without a session")
+                            listOf(hideMusic to "Hide music without a session", artworkColor to "Use artwork colors")
                         }
 
                         Section.Widgets -> {
@@ -145,7 +152,7 @@ internal fun LauncherSettings(
                     ) {
                         return@forEach
                     }
-                    val checked = values[key] ?: (key != hideMusic && key != accent && key != widgetsPaused)
+                    val checked = values[key] ?: (key != hideMusic && key != accent && key != widgetsPaused && key != artworkColor)
                     Row(
                         Modifier
                             .fillMaxWidth()
