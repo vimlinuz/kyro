@@ -37,3 +37,19 @@ The APK was built from the working tree matching `b3f3e15` before the commits we
 | Alphabet scrubbing |                                                24.7 ms |                                               30.1 ms |                      28.8 ms |
 
 The [standalone alphabet repeat](../history/2026-12-30-b3f3e15-rail-repeat.json) measured 24.4 ms CPU p95 across five iterations. The higher 30.1 ms full-suite result did not reproduce in isolation.
+
+## Plain search labels · Galaxy A32 · Android 13
+
+Five `typeQuery` iterations per optimized build, highlighted first, with the same keyboard and `calc` input. The control used the saved APK matching the previous full suite.
+
+| Metric                                       | [Highlighted](../history/2026-12-30-b3f3e15-styled-labels.json) | [Plain](../history/2026-12-30-d10d9d7-plain-labels.json) |
+| -------------------------------------------- | --------------------------------------------------------------: | -------------------------------------------------------: |
+| CPU frame duration p50                       |                                                         24.7 ms |                                                  24.6 ms |
+| CPU frame duration p95                       |                                                        101.5 ms |                                                 106.5 ms |
+| Frame overrun p95                            |                                                        125.2 ms |                                                 116.8 ms |
+| Median cumulative text measurement per burst |                                                        23.73 ms |                                                 11.44 ms |
+| Median cumulative layout per burst           |                                                       115.37 ms |                                                110.28 ms |
+
+Plain labels cut measured text work by about 52%. The traces recorded 11 annotated text measurements per highlighted burst and 7–10 simple text measurements per plain burst. These totals span several frames and cannot be subtracted from frame percentiles. Both sets of traces contained invalid scheduler states and dropped timestamps.
+
+Overall typing performance was inconclusive. Median CPU frame time barely changed and p95 moved in opposite directions for CPU duration and deadline overrun. The earlier 81.5 ms CPU p95 on the same highlighted APK illustrates run-to-run variation. Keep plain labels for simplicity.
