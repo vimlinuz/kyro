@@ -63,3 +63,23 @@ private fun String.oneEditFrom(other: String): Boolean {
     return regionMatches(i + 1, other, i + 1, n - i - 1) ||
         (i + 1 < n && this[i] == other[i + 1] && this[i + 1] == other[i] && regionMatches(i + 2, other, i + 2, n - i - 2))
 }
+
+// Prefer a contiguous match. Alias-only and typo matches may have no visible span.
+internal fun matchRanges(
+    label: String,
+    input: String,
+): List<IntRange> {
+    val term = input.trim()
+    if (term.isEmpty()) return emptyList()
+    val start = label.indexOf(term, ignoreCase = true)
+    if (start >= 0) return listOf(start until start + term.length)
+    val ranges = mutableListOf<IntRange>()
+    var next = 0
+    for (character in term) {
+        val index = label.indexOf(character, next, ignoreCase = true)
+        if (index < 0) return emptyList()
+        ranges.add(index..index)
+        next = index + 1
+    }
+    return ranges
+}

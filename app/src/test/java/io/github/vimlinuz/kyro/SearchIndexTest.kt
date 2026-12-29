@@ -35,4 +35,12 @@ class SearchIndexTest {
         assertEquals(emptyList<String>(), index.find("zzz"))
         assertEquals(listOf("Firefox"), index.find("frfx"))
     }
+
+    @Test
+    fun highlightsVisibleMatchesOnly() {
+        assertEquals(listOf(7..10), matchRanges("Google Maps", " MAPS "))
+        assertEquals(listOf(0..0, 7..7), matchRanges("Google Maps", "gm"))
+        assertEquals(emptyList<IntRange>(), matchRanges("Google Maps", "directions"))
+        assertEquals(emptyList<IntRange>(), matchRanges("Google Maps", "  "))
+    }
 }

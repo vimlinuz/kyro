@@ -9,6 +9,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.preferredFrameRate
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,27 +111,53 @@ internal fun AppRow(
     catalog: AppCatalog,
     launch: (App) -> Unit,
     manage: (App) -> Unit,
+    modifier: Modifier = Modifier,
+    query: String = "",
+) {
+    val themed = LocalOptions.current[adaptive] != false
+    val icon = catalog.cachedIcon(app, themed) ?: produceState<ImageBitmap?>(null, app, themed) { value = catalog.icon(app, themed) }.value
+    ResultRow(
+        if (app.work) "${app.name} · Work" else app.name,
+        query,
+        modifier.combinedClickable(onLongClickLabel = "App actions", onLongClick = { manage(app) }, onClick = { launch(app) }),
+    ) {
+        icon?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = grayscale) }
+    }
+}
+
+@Composable
+internal fun ResultRow(
+    name: String,
+    query: String,
+    modifier: Modifier,
+    icon: @Composable () -> Unit,
 ) {
     val options = LocalOptions.current
     val iconSize = (options.choice("icons", "32").toIntOrNull() ?: 32).dp
     val screenHeight = LocalConfiguration.current.screenHeightDp
     val rowHeight = options.choice("spacing", "Auto").toIntOrNull() ?: (screenHeight / 14).coerceIn(48, 64)
-    val themed = options[adaptive] != false
-    val icon = catalog.cachedIcon(app, themed) ?: produceState<ImageBitmap?>(null, app, themed) { value = catalog.icon(app, themed) }.value
+    val color = MaterialTheme.colorScheme.primary
+    val label =
+        remember(name, query, color) {
+            buildAnnotatedString {
+                append(name)
+                if (query.isNotBlank()) {
+                    val emphasis = SpanStyle(fontWeight = FontWeight.Bold, background = color.copy(alpha = 0.17f))
+                    for (range in matchRanges(name, query)) addStyle(emphasis, range.first, range.last + 1)
+                }
+            }
+        }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .combinedClickable(onLongClickLabel = "App actions", onLongClick = { manage(app) }, onClick = { launch(app) })
             .heightIn(min = maxOf(rowHeight.dp, iconSize + 12.dp))
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(iconSize)) {
-            icon?.let { Image(it, null, colorFilter = grayscale) }
-        }
+        Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) { icon() }
         Text(
-            if (app.work) "${app.name} · Work" else app.name,
+            label,
             fontFamily = options.font("font"),
             fontSize = (options.choice("text", "17").toIntOrNull() ?: 17).sp,
             fontWeight = FontWeight.Medium,

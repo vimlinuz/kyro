@@ -1,21 +1,25 @@
 package io.github.vimlinuz.kyro
 
 import android.content.Intent
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,10 +39,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Search(
     active: Boolean,
@@ -86,31 +94,42 @@ internal fun Search(
     val manager = LocalFocusManager.current
     LaunchedEffect(active) {
         if (active) {
-            androidx.compose.runtime.withFrameNanos { }
             if (focus.requestFocus()) keyboard?.show()
         } else {
             manager.clearFocus()
             keyboard?.hide()
         }
     }
-    Column(Modifier.imePadding().padding(24.dp)) {
+    val list = rememberLazyListState()
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.imePadding().padding(top = 12.dp)) {
         TextField(
             query,
-            { query = it },
-            Modifier.fillMaxWidth().focusRequester(focus),
+            {
+                query = it
+                list.requestScrollToItem(0)
+            },
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
             singleLine = true,
-            shape = CircleShape,
+            textStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onBackground),
             colors =
                 TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF141618),
-                    unfocusedContainerColor = Color(0xFF141618),
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
-            placeholder = { Text("Search") },
+            placeholder = { Text("Search", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant) },
             leadingIcon = { Icon(Icons.Default.Search, null) },
             trailingIcon = {
-                if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Default.Close, "Clear search") }
+                if (query.isNotEmpty()) {
+                    IconButton({
+                        query = ""
+                        list.requestScrollToItem(0)
+                        focus.requestFocus()
+                        keyboard?.show()
+                    }) { Icon(Icons.Default.Close, "Clear search") }
+                }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions =
@@ -132,14 +151,14 @@ internal fun Search(
                     query.trim().length < 2 && Provider.Apps !in providers -> "Type at least two characters"
                     else -> "No matches"
                 }
-            Text(message, Modifier.padding(20.dp), color = Color.White)
+            Text(message, Modifier.padding(24.dp), color = colors.onSurfaceVariant)
         }
-        LazyColumn(Modifier.padding(top = 12.dp)) {
+        LazyColumn(Modifier.imeNestedScroll(), state = list) {
             if (suggest) {
                 listOf("Recent" to recent, "Frequent" to frequent).forEach { (title, entries) ->
                     if (entries.isNotEmpty()) {
-                        item(title) { Text(title, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        items(entries, key = { it.key }) { AppRow(it, catalog, launch, manage) }
+                        item(title) { SearchHeading(title) }
+                        items(entries, key = { it.key }) { AppRow(it, catalog, launch, manage, resultMotion()) }
                     }
                 }
                 return@LazyColumn
@@ -148,45 +167,28 @@ internal fun Search(
                 when (provider) {
                     Provider.Apps -> {
                         items(results, key = { it.key }) { app ->
-                            val tint =
-                                if (first == provider &&
-                                    results.first() == app
-                                ) {
-                                    Color.White.copy(alpha = 0.06f)
-                                } else {
-                                    Color.Transparent
-                                }
-                            Column(Modifier.background(tint, RoundedCornerShape(14.dp))) {
-                                AppRow(app, catalog, launch, manage)
-                            }
+                            AppRow(app, catalog, launch, manage, resultMotion(), query)
                         }
                     }
 
                     Provider.Settings -> {
                         if (settings.isNotEmpty()) {
-                            item { Text("System settings", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            items(settings) { (name, action) ->
-                                Text(
-                                    name,
-                                    Modifier.fillMaxWidth().clickable { context.openExternal(Intent(action)) }.padding(16.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                            item("settings") { SearchHeading(provider.label) }
+                            items(settings, key = { it.second }) { (name, action) ->
+                                ResultRow(name, query, resultMotion().clickable { context.openExternal(Intent(action)) }) {
+                                    Icon(Icons.Default.Settings, null, tint = colors.onSurfaceVariant)
+                                }
                             }
                         }
                     }
 
                     Provider.Contacts -> {
                         if (contacts.isNotEmpty()) {
-                            item { Text("Contacts", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            items(contacts) { (name, uri) ->
-                                Text(
-                                    name,
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable { context.openExternal(Intent(Intent.ACTION_VIEW, uri)) }
-                                        .padding(16.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                            item("contacts") { SearchHeading(provider.label) }
+                            items(contacts, key = { it.second.toString() }) { (name, uri) ->
+                                ResultRow(name, query, resultMotion().clickable { context.openExternal(Intent(Intent.ACTION_VIEW, uri)) }) {
+                                    Icon(Icons.Default.Person, null, tint = colors.onSurfaceVariant)
+                                }
                             }
                         }
                     }
@@ -194,4 +196,18 @@ internal fun Search(
             }
         }
     }
+}
+
+private fun LazyItemScope.resultMotion() =
+    Modifier.animateItem(fadeInSpec = null, placementSpec = spring(dampingRatio = 1f, stiffness = 850f), fadeOutSpec = null)
+
+@Composable
+private fun SearchHeading(title: String) {
+    Text(
+        title,
+        Modifier.padding(start = 24.dp, top = 20.dp, bottom = 6.dp).semantics { heading() },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 13.sp,
+        fontFamily = mono,
+    )
 }
