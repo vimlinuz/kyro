@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.lifecycleScope
@@ -31,7 +32,14 @@ internal inline fun widgetOperation(
 internal class WidgetController(
     private val activity: MainActivity,
 ) {
-    val host by lazy { AppWidgetHost(activity, 1) }
+    val revision = mutableIntStateOf(0)
+    val host: AppWidgetHost by lazy {
+        object : AppWidgetHost(activity, WIDGET_HOST_ID) {
+            override fun onProvidersChanged() {
+                revision.intValue++
+            }
+        }
+    }
     val manager by lazy { AppWidgetManager.getInstance(activity) }
     private var pending = 0
     private val bind =

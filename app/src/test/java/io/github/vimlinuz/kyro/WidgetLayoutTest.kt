@@ -4,6 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WidgetLayoutTest {
+    @Test fun restorePreservesStacksSizeAndUnrelatedWidgets() {
+        val layout = listOf(Slot(1, 160, 100, 1), Slot(2, 240, 0, 1), Slot(3, 96))
+        assertEquals(listOf(Slot(7, 160, 100, 7), Slot(8, 240, 0, 7), Slot(3, 96)), layout.restoreIds(intArrayOf(1, 2), intArrayOf(7, 8)))
+        assertEquals(layout, layout.restoreIds(intArrayOf(1), intArrayOf(3)))
+        assertEquals(layout, layout.restoreIds(intArrayOf(1), intArrayOf()))
+    }
+
     @Test fun stackRoundTripMoveAndSplit() {
         val a = Slot(1, 100)
         val b = Slot(2, 200)

@@ -19,6 +19,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <receiver android:name=".WidgetRestore" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_HOST_RESTORED" />
+            </intent-filter>
+        </receiver>
         <service android:name=".HomeGestures" android:exported="true"
             android:label="Kyro gestures" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

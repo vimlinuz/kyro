@@ -86,3 +86,13 @@ internal fun dropIndex(
     }
     return index
 }
+
+internal fun List<Slot>.restoreIds(
+    old: IntArray,
+    new: IntArray,
+): List<Slot> {
+    if (old.size != new.size || new.any { it <= 0 } || new.distinct().size != new.size) return this
+    val mapping = old.indices.associate { old[it] to new[it] }
+    val restored = map { it.copy(id = mapping[it.id] ?: it.id, stack = mapping[it.stack] ?: it.stack) }
+    return if (restored.distinctBy { it.id }.size == size) restored else this
+}

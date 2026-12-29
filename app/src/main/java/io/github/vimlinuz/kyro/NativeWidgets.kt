@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,6 +56,7 @@ import androidx.compose.ui.zIndex
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -69,6 +71,7 @@ internal fun NativeWidgets(
     var edit by remember { mutableStateOf(false) }
     if (list.isNotEmpty()) {
         LifecycleStartEffect(controller) {
+            controller.revision.intValue++
             widgetOperation("Start listening") { controller.host.startListening() }
             onStopOrDispose { widgetOperation("Stop listening") { controller.host.stopListening() } }
         }
@@ -186,9 +189,20 @@ private fun HostedView(
     slot: Slot,
     edit: Boolean,
 ) {
-    val info = remember(slot.id) { runCatching { controller.manager.getAppWidgetInfo(slot.id) }.getOrNull() }
+    val revision = controller.revision.intValue
+    var attempt by remember(slot.id, revision) { mutableIntStateOf(0) }
+    val info = remember(slot.id, revision, attempt) { runCatching { controller.manager.getAppWidgetInfo(slot.id) }.getOrNull() }
     if (info == null) {
-        Text("Widget unavailable", color = MaterialTheme.colorScheme.primary)
+        LaunchedEffect(revision, attempt) {
+            if (attempt < 4) {
+                delay(1000L shl attempt)
+                attempt++
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Widget unavailable", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+            TextButton({ controller.revision.intValue++ }) { Text("Retry") }
+        }
         return
     }
     val density = LocalDensity.current.density
