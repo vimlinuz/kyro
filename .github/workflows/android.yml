@@ -23,6 +23,8 @@ jobs:
           persist-credentials: false
       - name: Test release rules
         run: python3 -B .github/test_version.py
+      - name: Test phone benchmark parsing and guards
+        run: python3 -B tools/test_performance.py
       - name: Detect app version change
         id: version
         env:
