@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
@@ -80,11 +80,11 @@ internal fun AlphabetRail(
     alphabet: Alphabet,
     current: () -> Int,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val paint =
-        remember(context) {
+        remember(resources) {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = context.resources.getFont(R.font.jetbrains_mono)
+                typeface = resources.getFont(R.font.jetbrains_mono)
                 textAlign = Paint.Align.CENTER
             }
         }
