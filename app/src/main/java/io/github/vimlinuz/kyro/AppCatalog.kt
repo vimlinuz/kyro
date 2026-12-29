@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.text.Collator
 
@@ -40,6 +41,7 @@ internal class App(
             .trim()
             .ifBlank { info.componentName.packageName }
     val key = "${info.user}/${info.componentName.flattenToString()}"
+    val iconKey = key + "/" + info.applicationInfo.sourceDir
     val letter = name.first().uppercaseChar().takeIf { it.isLetter() } ?: '#'
 }
 
@@ -48,17 +50,30 @@ internal class AppCatalog(
 ) {
     private val launcher by lazy { requireNotNull(context.getSystemService(LauncherApps::class.java)) }
     private val icons =
-        object : LruCache<Pair<App, Boolean>, ImageBitmap>(6 * 1024 * 1024) {
+        object : LruCache<Pair<String, Boolean>, ImageBitmap>(6 * 1024 * 1024) {
             override fun sizeOf(
-                key: Pair<App, Boolean>,
+                key: Pair<String, Boolean>,
                 value: ImageBitmap,
             ) = value.width * value.height * 4
         }
 
-    fun trim() {
-        icons.trimToSize(1024 * 1024)
+    fun trim(critical: Boolean) {
+        if (critical) icons.evictAll() else icons.trimToSize(1024 * 1024)
     }
 
+    private fun invalidate(
+        name: String,
+        user: UserHandle,
+    ) {
+        val prefix = "$user/$name/"
+        icons
+            .snapshot()
+            .keys
+            .filter { it.first.startsWith(prefix) }
+            .forEach { icons.remove(it) }
+    }
+
+    private val locks = Array(16) { kotlinx.coroutines.sync.Mutex() }
     private val iconLoader = Dispatchers.IO.limitedParallelism(2)
 
     val apps =
@@ -72,17 +87,26 @@ internal class AppCatalog(
                     override fun onPackageAdded(
                         name: String,
                         user: UserHandle,
-                    ) = refresh()
+                    ) {
+                        invalidate(name, user)
+                        refresh()
+                    }
 
                     override fun onPackageRemoved(
                         name: String,
                         user: UserHandle,
-                    ) = refresh()
+                    ) {
+                        invalidate(name, user)
+                        refresh()
+                    }
 
                     override fun onPackageChanged(
                         name: String,
                         user: UserHandle,
-                    ) = refresh()
+                    ) {
+                        invalidate(name, user)
+                        refresh()
+                    }
 
                     override fun onPackagesAvailable(
                         names: Array<String>,
@@ -151,32 +175,34 @@ internal class AppCatalog(
     fun cachedIcon(
         app: App,
         themed: Boolean = false,
-    ): ImageBitmap? = icons.get(app to themed)
+    ): ImageBitmap? = icons.get(app.iconKey to themed)
 
     suspend fun icon(
         app: App,
         themed: Boolean = false,
     ): ImageBitmap? =
         cachedIcon(app, themed) ?: withContext(iconLoader) {
-            cachedIcon(app, themed)?.let { return@withContext it }
-            val size = (32 * context.resources.displayMetrics.density).toInt()
-            runCatching {
-                val raw = app.info.getIcon(0)
-                val mask = if (themed && Build.VERSION.SDK_INT >= 33) (raw as? AdaptiveIconDrawable)?.monochrome else null
-                val drawable =
-                    if (mask != null) {
-                        mask.mutate().setTint(android.graphics.Color.WHITE)
-                        AdaptiveIconDrawable(0xff303337.toInt().toDrawable(), mask)
-                    } else {
-                        raw
-                    }
-                context.packageManager
-                    .getUserBadgedIcon(drawable, app.info.user)
-                    .toBitmap(size, size)
-                    .also { it.prepareToDraw() }
-                    .asImageBitmap()
-                    .also { icons.put(app to themed, it) }
-            }.getOrNull()
+            locks[app.iconKey.hashCode() and 15].withLock {
+                cachedIcon(app, themed)?.let { return@withLock it }
+                val size = (32 * context.resources.displayMetrics.density).toInt()
+                runCatching {
+                    val raw = app.info.getIcon(0)
+                    val mask = if (themed && Build.VERSION.SDK_INT >= 33) (raw as? AdaptiveIconDrawable)?.monochrome else null
+                    val drawable =
+                        if (mask != null) {
+                            mask.mutate().setTint(android.graphics.Color.WHITE)
+                            AdaptiveIconDrawable(0xff303337.toInt().toDrawable(), mask)
+                        } else {
+                            raw
+                        }
+                    context.packageManager
+                        .getUserBadgedIcon(drawable, app.info.user)
+                        .toBitmap(size, size)
+                        .also { it.prepareToDraw() }
+                        .asImageBitmap()
+                        .also { icons.put(app.iconKey to themed, it) }
+                }.getOrNull()
+            }
         }
 
     suspend fun shortcuts(app: App): List<ShortcutInfo>? =

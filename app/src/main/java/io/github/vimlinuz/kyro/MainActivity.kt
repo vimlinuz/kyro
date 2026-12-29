@@ -36,6 +36,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
@@ -79,9 +80,12 @@ class MainActivity : ComponentActivity() {
 
     private val catalog by lazy { AppCatalog(applicationContext) }
 
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) catalog.trim()
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            catalog.trim(critical = level != android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -151,6 +155,14 @@ class MainActivity : ComponentActivity() {
                         remember(installed, hiddenKeys, stored == null) {
                             if (stored == null) emptyList<App>() to emptyList() else installed.partition { it.key in hiddenKeys }
                         }
+                    val themed = values[adaptive] != false
+                    LaunchedEffect(apps, themed) {
+                        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                            // Prime a single viewport after the first home frame.
+                            androidx.compose.runtime.withFrameNanos {}
+                            for (app in apps.take(12)) catalog.icon(app, themed)
+                        }
+                    }
                     val sessions =
                         remember {
                             kotlinx.coroutines.flow.flow {
@@ -161,9 +173,14 @@ class MainActivity : ComponentActivity() {
                     val players by sessions.collectAsStateWithLifecycle(emptyList())
                     val media = rememberPlayers(players, values.choice("pauseTimeout", "Never"))
                     val menu =
-                        remember(page) {
+                        remember {
                             AppMenu { app, shortcut -> if (catalog.launch(app, shortcut)) launched(app) }
                         }
+                    val searchMenu = remember { AppMenu(menu.launch) }
+                    LaunchedEffect(page) {
+                        menu.selected = null
+                        searchMenu.selected = null
+                    }
                     val added = widgets.added.intValue
                     LaunchedEffect(added) {
                         if (added != 0) page = Page.Widgets
@@ -234,7 +251,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Search -> {
-                                    Search(page == Page.Search, apps, catalog, values, launch, menu)
+                                    Search(page == Page.Search, apps, catalog, values, launch, searchMenu)
                                 }
 
                                 Page.Drawer -> {
