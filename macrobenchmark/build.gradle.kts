@@ -1,5 +1,7 @@
 plugins {
     id("com.android.test") version "9.5.3"
+    // Align AGP’s built-in Kotlin with the app’s Compose compiler.
+    id("org.jetbrains.kotlin.android") apply false
 }
 
 android {
