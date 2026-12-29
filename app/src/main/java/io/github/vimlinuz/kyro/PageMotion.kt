@@ -18,7 +18,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -243,9 +242,8 @@ internal fun Pages(
                             val child = measurable.measure(constraints)
                             layout(child.width, child.height) { if (!parked) child.place(0, 0) }
                         }.graphicsLayer {
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                            clip = true
                             val offset = if (isHome) amount else amount - 1f
-                            alpha = if (isHome) 1f - amount else 1f
                             translationX = axis.x * offset * size.width
                             translationY = axis.y * offset * size.height
                         }.then(shield),
