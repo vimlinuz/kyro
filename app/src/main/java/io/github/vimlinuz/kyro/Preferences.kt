@@ -1,8 +1,8 @@
 package io.github.vimlinuz.kyro
 
 import android.content.Context
-import android.content.Intent
-import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,12 +20,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -52,81 +55,158 @@ internal val showBattery = booleanPreferencesKey("showBattery")
 internal val hideMusic = booleanPreferencesKey("hideIdleMusic")
 internal val hiddenApps = stringSetPreferencesKey("hidden")
 
+private enum class Section(
+    val title: String,
+) {
+    Home("Home and clock"),
+    Drawer("App drawer"),
+    Search("Search and history"),
+    Gestures("Gestures"),
+    Music("Music"),
+    Widgets("Widgets"),
+    Hidden("Hidden apps"),
+}
+
 @Composable
 internal fun LauncherSettings(
     values: Preferences,
     hidden: List<App>,
+    apps: List<App>,
+    catalog: AppCatalog,
     setup: () -> Unit,
     restore: (App) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Text("Kyro", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-        TextButton(setup) { Text("Setup and permissions") }
-        SearchOptions(values)
-        val options =
-            listOf(
-                widgetsPaused to "Pause Android widgets",
-                status to "Show status bar",
-                vibrate to "Gesture feedback",
-                adaptive to "Use themed icon masks",
-                accent to "System accent color",
-                hideMusic to "Hide music without a session",
-                twentyFour to "24-hour clock",
-                showAlarm to "Next alarm on widget page",
-                showBattery to "Battery on widget page",
-            )
-        options.forEach { (key, title) ->
-            if ((key == accent && android.os.Build.VERSION.SDK_INT < 31) ||
-                (key == adaptive && android.os.Build.VERSION.SDK_INT < 33)
-            ) {
-                return@forEach
+    var section by rememberSaveable { mutableStateOf<Section?>(null) }
+    val current = section
+    BackHandler(current != null) { section = null }
+    key(current) {
+        Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (current == Section.Home) 0f else 0.88f))) {
+            Row(Modifier.fillMaxWidth().background(Color.Black).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (current != null) TextButton({ section = null }) { Text("Back") }
+                Text(current?.title ?: "Kyro", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             }
-            val checked = values[key] ?: (key != hideMusic && key != accent && key != widgetsPaused)
-            Row(
+            if (current == Section.Home) HomePreview(values)
+            Column(
                 Modifier
-                    .fillMaxWidth()
-                    .toggleable(checked, role = Role.Switch) { enabled ->
-                        scope.launch { context.saveOptions { it[key] = enabled } }
-                    }.padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
             ) {
-                Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
-                Switch(checked, onCheckedChange = null)
-            }
-        }
-        val fonts = listOf("System", "Mono", "Serif")
-        Choice(values, "clockSize", "Clock size (sp)", "80", listOf("56", "68", "80", "96", "112"))
-        Choice(values, "clockFont", "Clock typeface", "Mono", fonts)
-        Choice(values, "alignment", "Clock alignment", "Center", listOf("Start", "Center", "End"))
-        Choice(values, "dim", "Wallpaper dimming (%)", "64", listOf("0", "25", "50", "64", "75", "90", "100"))
-        Choice(values, "rail", "Alphabet edge", "Both", listOf("Both", "Left", "Right", "Off"))
-        Choice(values, "icons", "Icon size (dp)", "32", listOf("24", "32", "40", "48"))
-        Choice(values, "spacing", "Row height (dp)", "56", listOf("48", "56", "64", "72"))
-        Choice(values, "font", "App typeface", "System", fonts)
-        Choice(values, "text", "App label size (sp)", "17", listOf("14", "15", "17", "19", "22"))
-        Text("Home gestures", Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.primary)
-        Gesture.entries.forEach { gesture ->
-            val title =
-                when (gesture) {
-                    Gesture.Hold -> "Long press"
-                    Gesture.DoubleTap -> "Double tap"
-                    else -> "Swipe " + gesture.name.lowercase()
+                if (current == null) {
+                    Section.entries.forEach { item ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { section = item }.heightIn(min = 60.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    TextButton(setup) { Text("Setup and permissions") }
                 }
-            Choice(
-                values,
-                gesture.name,
-                title,
-                gesture.default.name,
-                Action.entries.filter { it != Action.Lock || android.os.Build.VERSION.SDK_INT >= 28 }.map { it.name },
-            )
-        }
-        Text("If long press changes, tap an empty spot on Home for settings.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (hidden.isNotEmpty()) {
-            Text("Hidden apps", Modifier.padding(top = 20.dp), color = MaterialTheme.colorScheme.primary)
-            hidden.forEach { app ->
-                TextButton(onClick = { restore(app) }) { Text("Show ${app.name}") }
+                if (current == Section.Search) SearchOptions(values)
+                if (current == Section.Drawer) apps.take(2).forEach { AppRow(it, catalog, {}, {}) }
+                val options =
+                    when (current) {
+                        Section.Home -> {
+                            listOf(twentyFour to "24-hour clock", status to "Show status bar", accent to "System accent color")
+                        }
+
+                        Section.Gestures -> {
+                            listOf(vibrate to "Gesture feedback")
+                        }
+
+                        Section.Drawer -> {
+                            listOf(adaptive to "Use themed icon masks")
+                        }
+
+                        Section.Music -> {
+                            listOf(hideMusic to "Hide music without a session")
+                        }
+
+                        Section.Widgets -> {
+                            listOf(
+                                widgetsPaused to "Pause Android widgets",
+                                showAlarm to "Next alarm",
+                                showBattery to "Battery",
+                            )
+                        }
+
+                        else -> {
+                            emptyList()
+                        }
+                    }
+                options.forEach { (key, title) ->
+                    if ((key == accent && android.os.Build.VERSION.SDK_INT < 31) ||
+                        (key == adaptive && android.os.Build.VERSION.SDK_INT < 33)
+                    ) {
+                        return@forEach
+                    }
+                    val checked = values[key] ?: (key != hideMusic && key != accent && key != widgetsPaused)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(checked, role = Role.Switch) { enabled ->
+                                scope.launch { context.saveOptions { it[key] = enabled } }
+                            }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+                        Switch(checked, onCheckedChange = null)
+                    }
+                }
+                val fonts = listOf("System", "Mono", "Serif")
+                if (current == Section.Home) {
+                    Choice(values, "position", "Content position", "Center", listOf("Top", "Upper", "Center", "Lower", "Bottom"))
+                    Choice(
+                        values,
+                        "date",
+                        "Date format",
+                        "EEEE · dd MMM",
+                        listOf("EEEE · dd MMM", "EEE, MMM d", "dd/MM/yyyy", "yyyy-MM-dd", "MMMM d, yyyy", "EEEE", "Hidden"),
+                    )
+                    Choice(values, "clockSize", "Clock size (sp)", "80", listOf("56", "68", "80", "96", "112"))
+                    Choice(values, "clockFont", "Clock typeface", "Mono", fonts)
+                    Choice(values, "alignment", "Clock alignment", "Center", listOf("Start", "Center", "End"))
+                    Choice(values, "dim", "Wallpaper dimming (%)", "64", listOf("0", "25", "50", "64", "75", "90", "100"))
+                }
+                if (current == Section.Drawer) {
+                    Choice(values, "rail", "Alphabet edge", "Both", listOf("Both", "Left", "Right", "Off"))
+                    Choice(values, "icons", "Icon size (dp)", "32", listOf("24", "32", "40", "48"))
+                    Choice(values, "spacing", "Row height (dp)", "56", listOf("48", "56", "64", "72"))
+                    Choice(values, "font", "App typeface", "System", fonts)
+                    Choice(values, "text", "App label size (sp)", "17", listOf("14", "15", "17", "19", "22"))
+                }
+                if (current == Section.Gestures) {
+                    Gesture.entries.forEach { gesture ->
+                        val title =
+                            when (gesture) {
+                                Gesture.Hold -> "Long press"
+                                Gesture.DoubleTap -> "Double tap"
+                                else -> "Swipe " + gesture.name.lowercase()
+                            }
+                        Choice(
+                            values,
+                            gesture.name,
+                            title,
+                            gesture.default.name,
+                            Action.entries.filter { it != Action.Lock || android.os.Build.VERSION.SDK_INT >= 28 }.map { it.name },
+                        )
+                    }
+                    Text(
+                        "If long press changes, tap an empty spot on Home for settings.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (current == Section.Hidden) {
+                    if (hidden.isEmpty()) Text("No hidden apps")
+                    hidden.forEach { app ->
+                        TextButton(onClick = { restore(app) }) { Text("Show ${app.name}") }
+                    }
+                }
             }
         }
     }

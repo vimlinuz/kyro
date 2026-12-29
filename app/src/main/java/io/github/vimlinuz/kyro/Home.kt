@@ -4,10 +4,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.provider.AlarmClock
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LifecycleStartEffect
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -40,7 +46,7 @@ internal fun Home(
     media: Media?,
     hideIdle: Boolean,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = BiasAlignment(0f, LocalOptions.current.bias())) {
         val prefs = LocalOptions.current
         val alignment =
             when (prefs.choice("alignment", "Center")) {
@@ -64,9 +70,8 @@ internal fun Home(
         }
         Column(
             Modifier
-                .fillMaxSize()
-                .padding(horizontal = 28.dp)
-                .padding(top = ((maxHeight - (280 + 160 * scale).dp * LocalDensity.current.fontScale) * 0.45f).coerceAtLeast(0.dp)),
+                .fillMaxWidth()
+                .padding(horizontal = 28.dp, vertical = 12.dp),
             horizontalAlignment = alignment,
         ) {
             Clock(scale, use24)
@@ -80,6 +85,7 @@ internal fun Clock(
     scale: Float,
     use24: Boolean,
     stacked: Boolean = true,
+    preview: Boolean = false,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -106,18 +112,63 @@ internal fun Clock(
     val time = now.format(DateTimeFormatter.ofPattern(if (use24) "HH:mm" else "hh:mm", locale))
     Text(
         if (stacked) time.replace(':', '\n') else time,
-        Modifier.clearAndSetSemantics { contentDescription = time },
+        Modifier
+            .then(
+                if (preview) {
+                    Modifier
+                } else {
+                    Modifier.clickable(onClickLabel = "Open alarms") {
+                        context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                    }
+                },
+            ).clearAndSetSemantics { contentDescription = time },
         fontFamily = LocalOptions.current.font("clockFont"),
         fontSize = (80 * scale).sp,
         lineHeight = (82 * scale).sp,
         letterSpacing = (-1.5).sp,
         color = MaterialTheme.colorScheme.onBackground,
     )
+    val pattern = LocalOptions.current.choice("date", "EEEE · dd MMM")
+    if (pattern == "Hidden") return
     Text(
-        now.format(DateTimeFormatter.ofPattern("EEEE · dd MMM", locale)),
-        Modifier.padding(top = 12.dp),
+        formatDate(now, pattern, locale),
+        Modifier.padding(top = if (preview) 2.dp else 12.dp),
         fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
+        fontSize = if (preview) 11.sp else 16.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+internal fun formatDate(
+    now: LocalDateTime,
+    pattern: String,
+    locale: java.util.Locale,
+): String = runCatching { now.format(DateTimeFormatter.ofPattern(pattern, locale)) }.getOrDefault(now.toLocalDate().toString())
+
+private fun Preferences.bias() =
+    when (choice("position", "Center")) {
+        "Top" -> -0.95f
+        "Upper" -> -0.5f
+        "Lower" -> 0.5f
+        "Bottom" -> 0.95f
+        else -> 0f
+    }
+
+@Composable
+internal fun HomePreview(values: Preferences) {
+    val horizontal =
+        when (values.choice("alignment", "Center")) {
+            "Start" -> -1f
+            "End" -> 1f
+            else -> 0f
+        }
+    androidx.compose.foundation.layout
+        .Box(
+            Modifier.fillMaxWidth().height(176.dp).padding(horizontal = 28.dp),
+            contentAlignment = BiasAlignment(horizontal, values.bias()),
+        ) {
+            Column(horizontalAlignment = BiasAlignment.Horizontal(horizontal)) {
+                Clock((values.choice("clockSize", "80").toIntOrNull() ?: 80) / 200f, values[twentyFour] != false, preview = true)
+            }
+        }
 }
