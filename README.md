@@ -194,4 +194,4 @@ nix develop -c adb pull "$TRACE_PATH" /tmp/kyro.perfetto-trace
 trace_processor /tmp/kyro.perfetto-trace -q tools/frame-costs.sql
 ```
 
-Check trace import errors first. FrameTimeline tags overlap and may be missing on older Android versions. Layout, drawing and waiting times can be nested. Compare the same phase across iterations. Keep traces private because they can contain device and process details.
+Check trace import errors first. FrameTimeline tags overlap and may be missing on older Android versions. The GPU completion and HWC release rows show fence waits on devices that expose them. A long wait alone cannot establish GPU saturation. Layout, drawing and waiting times can be nested. Compare the same phase across iterations. Keep traces private because they can contain device and process details.
