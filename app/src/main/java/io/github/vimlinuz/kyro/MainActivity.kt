@@ -7,10 +7,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,19 +19,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
-import kotlin.math.abs
 
 class MainActivity : ComponentActivity() {
     private var page by mutableStateOf(Page.Home)
@@ -63,7 +58,7 @@ class MainActivity : ComponentActivity() {
                     val values by preferences.data.collectAsStateWithLifecycle(emptyPreferences())
                     BackHandler(page != Page.Home) { page = Page.Home }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) page = Page.Home }
-                    Crossfade(page, animationSpec = tween(220), label = "Launcher page") { screen ->
+                    AnimatedContent(page, Modifier.fillMaxSize(), transitionSpec = { pageTransition() }, label = "Page") { screen ->
                         when (screen) {
                             Page.Home -> {
                                 Box(
@@ -90,17 +85,7 @@ class MainActivity : ComponentActivity() {
                                                     },
                                                 )
                                         }.pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
-                                        .pointerInput(Unit) {
-                                            var delta = Offset.Zero
-                                            detectDragGestures(onDragStart = { delta = Offset.Zero }, onDragEnd = {
-                                                if (-delta.y > maxOf(48.dp.toPx(), abs(delta.x))) page = Page.Drawer
-                                                if (-delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Search
-                                                if (delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Widgets
-                                            }) { change, amount ->
-                                                change.consume()
-                                                delta += amount
-                                            }
-                                        },
+                                        .homeSwipe { page = it },
                                 ) { Home(values[twentyFour] ?: true) }
                             }
 
@@ -126,5 +111,3 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
-private enum class Page { Home, Drawer, Search, Widgets, Settings }
