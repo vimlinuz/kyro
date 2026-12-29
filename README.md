@@ -170,6 +170,26 @@ nix develop -c adb install -r app/build/outputs/apk/benchmark/app-arm64-v8a-benc
 nix develop -c python3 tools/performance.py --cycles 5
 ```
 
-Compare repeated runs on the same device at the same refresh rate. The JSON lines report frame deadlines and p95 frame time for each round trip plus process PSS and cumulative per-UID battery estimates. Use a long run on wireless ADB, unplugged, for battery comparisons. Missing estimates are null. Charging, rounding and other device activity can mask short-run changes. These samples do not reset system statistics.
+Compare repeated runs on the same device at the same refresh rate. The JSON lines report Android's jank counters and p95 frame time for each round trip plus process PSS and cumulative per-UID battery estimates. Use a long run on wireless ADB, unplugged, for battery comparisons. Missing estimates are null. Charging, rounding and other device activity can mask short-run changes. These samples do not reset system statistics.
 
 The initial Baseline Profile targets compiled Kyro startup, alphabet and search methods. To refresh from ART on a phone supporting `pm dump-profiles --dump-classes-and-methods`, build with `-PcollectProfile` added to the Gradle command, install that unminified benchmark APK, then add `--profile` to the Python command. Review the resulting `app/src/main/baseline-prof.txt` and run `nix develop -c profgen validate app/src/main/baseline-prof.txt`. Rebuild and reinstall the optimized benchmark before measuring. Release builds always use R8.
+
+### Isolate frame costs
+
+With the optimized benchmark APK installed as above, enable the right alphabet rail in Kyro and use a soft keyboard. Run the separate test APK on an unlocked phone. Macrobenchmark restarts Kyro between tests. The test runner and profiling manifest are excluded from release builds.
+
+```sh
+nix develop -c adb install -r -t macrobenchmark/build/outputs/apk/benchmark/macrobenchmark-benchmark.apk
+nix develop -c adb shell am instrument -w -e class io.github.vimlinuz.benchmark.LauncherBenchmark io.github.vimlinuz.benchmark/androidx.test.runner.AndroidJUnitRunner
+```
+
+The suite measures opening search, typing `calc`, dismissing the keyboard and scrubbing an already open drawer. Each test runs five iterations with existing ART compilation. Append `#dismissKeyboard` to the class name to run just that test. Compare CPU frame time and frame overrun at p50 and p95. Positive overrun means a missed deadline. Keep the device, refresh rate, keyboard, launcher preferences and warmup consistent.
+
+Pull an iteration using the path printed by instrumentation and inspect it locally with Perfetto's Trace Processor.
+
+```sh
+nix develop -c adb pull "$TRACE_PATH" /tmp/kyro.perfetto-trace
+trace_processor /tmp/kyro.perfetto-trace -q tools/frame-costs.sql
+```
+
+Check trace import errors first. FrameTimeline tags overlap and may be missing on older Android versions. Layout, drawing and waiting times can be nested. Compare the same phase across iterations. Keep traces private because they can contain device and process details.
