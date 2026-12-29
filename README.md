@@ -159,3 +159,17 @@ nix develop -c actionlint .github/workflows/android.yml
 nix develop -c python3 -B .github/test_version.py
 nix develop -c ./gradlew testDebugUnitTest lintDebug lintRelease assembleRelease
 ```
+
+### Phone performance checks
+
+Use one unlocked ARM64 phone with setup complete, right-edge alphabet navigation (or pass `--left`), swipe left for search and swipe right for widgets. Use a test device with the debug signing key. The benchmark sends gestures and types `calc` into Kyro. Keep the phone untouched during the run.
+
+```sh
+nix develop -c ./gradlew assembleBenchmark
+nix develop -c adb install -r app/build/outputs/apk/benchmark/app-arm64-v8a-benchmark.apk
+nix develop -c python3 tools/performance.py --cycles 5
+```
+
+Compare repeated runs on the same device at the same refresh rate. The JSON lines report frame deadlines and p95 frame time for each round trip plus process PSS and cumulative per-UID battery estimates. Use a long run on wireless ADB, unplugged, for battery comparisons. Missing estimates are null. Charging, rounding and other device activity can mask short-run changes. These samples do not reset system statistics.
+
+The initial Baseline Profile targets compiled Kyro startup, alphabet and search methods. To refresh from ART on a phone supporting `pm dump-profiles --dump-classes-and-methods`, build with `-PcollectProfile` added to the Gradle command, install that unminified benchmark APK, then add `--profile` to the Python command. Review the resulting `app/src/main/baseline-prof.txt` and run `nix develop -c profgen validate app/src/main/baseline-prof.txt`. Rebuild and reinstall the optimized benchmark before measuring. Release builds always use R8.

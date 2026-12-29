@@ -35,6 +35,11 @@ android {
         }
         create("benchmark") {
             initWith(getByName("release"))
+            // ART profile collection needs original names before release R8 rewriting.
+            if (providers.gradleProperty("collectProfile").isPresent) {
+                isMinifyEnabled = false
+                isShrinkResources = false
+            }
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
