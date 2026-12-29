@@ -11,6 +11,18 @@ your current launcher to try it before choosing it as your default home app.
 
 - Swipe up for the app drawer. Drag along the letters to jump between groups.
 - Swipe left to search. Press Go to launch the first match.
+  With an empty query, Kyro lists up to three recent apps, then up to three
+  other frequent apps launched at least twice. Counts and last launch times
+  come from successful Kyro launches and shortcuts.
+- Long-press an app in search or the drawer to open Android App info, hide it,
+  or edit comma-separated search aliases. Clear the field to remove aliases.
+  Published shortcuts require Kyro to be the default launcher.
+- Restore hidden apps by long-pressing home and tapping Show beside an app.
+  Hiding only affects Kyro. Android settings and other launchers still list the app.
+- Swipe down on home for notifications or double-tap empty space to lock
+  (Android 9+). Either gesture offers setup for the optional Kyro gestures
+  service in Android Accessibility settings. It requests no screen content or
+  accessibility events. Disable it there to revoke access.
 - Swipe right to open Widgets. Swipe left from Widgets to return home.
 - Long-press home to choose a default launcher or change clock and widget settings.
 - Tap the music note to review notification access. Android requires this access
