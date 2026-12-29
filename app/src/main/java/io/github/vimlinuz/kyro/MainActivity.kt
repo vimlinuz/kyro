@@ -106,7 +106,15 @@ class MainActivity : ComponentActivity() {
                     var selected by remember(page) { mutableStateOf<App?>(null) }
                     val manage: (App) -> Unit = { selected = it }
                     selected?.let { app ->
-                        AppActions(app, catalog, shortcut = {
+                        AppActions(app, catalog, values[aliases(app.key)].orEmpty(), save = { names ->
+                            selected = null
+                            lifecycleScope.launch {
+                                preferences.edit { prefs ->
+                                    val key = aliases(app.key)
+                                    if (names.isEmpty()) prefs.remove(key) else prefs[key] = names
+                                }
+                            }
+                        }, shortcut = {
                             selected = null
                             if (catalog.launch(app, it)) launched(app)
                         }, hide = {

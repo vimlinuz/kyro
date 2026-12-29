@@ -2,28 +2,38 @@ package io.github.vimlinuz.kyro
 
 internal class SearchIndex<T>(
     entries: List<T>,
-    private val frequency: (T) -> Long = { 0L },
+    frequency: (T) -> Long = { 0L },
+    aliases: (T) -> Set<String> = { emptySet() },
     name: (T) -> String,
 ) {
-    private val names = entries.map { it to name(it).lowercase() }
+    private data class Entry<T>(
+        val app: T,
+        val label: String,
+        val names: List<String>,
+        val count: Long,
+    )
+
+    private val names = entries.map { Entry(it, name(it).lowercase(), aliases(it).map(String::lowercase), frequency(it)) }
 
     fun find(input: String): List<T> {
         val query = input.trim().lowercase()
-        if (query.isEmpty()) return names.map { it.first }
+        if (query.isEmpty()) return names.map { it.app }
         return names
-            .mapNotNull { (app, label) ->
+            .mapNotNull { entry ->
+                val label = entry.label
                 val rank =
                     when {
                         label == query -> 0
                         label.startsWith(query) -> 1
                         label.indices.any { it > 0 && !label[it - 1].isLetterOrDigit() && label.startsWith(query, it) } -> 2
-                        query in label -> 3
-                        query.length > 1 && label.containsInOrder(query) -> 4
+                        entry.names.any { it.startsWith(query) } -> 3
+                        query in label -> 4
+                        query.length > 1 && label.containsInOrder(query) -> 5
                         else -> return@mapNotNull null
                     }
-                app to rank
-            }.sortedWith(compareBy<Pair<T, Int>> { it.second }.thenByDescending { frequency(it.first) })
-            .map { it.first }
+                entry to rank
+            }.sortedWith(compareBy<Pair<Entry<T>, Int>> { it.second }.thenByDescending { it.first.count })
+            .map { it.first.app }
     }
 
     private fun String.containsInOrder(query: String): Boolean {

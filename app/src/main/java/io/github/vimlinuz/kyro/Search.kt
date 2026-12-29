@@ -41,7 +41,10 @@ internal fun Search(
     launch: (App) -> Unit,
     manage: (App) -> Unit,
 ) {
-    val index = remember(apps, values) { SearchIndex(apps, { values.frequency(it.key) }, App::name) }
+    val index =
+        remember(apps, values) {
+            SearchIndex(apps, frequency = { values.frequency(it.key) }, aliases = { values[aliases(it.key)].orEmpty() }, name = App::name)
+        }
     val (recent, frequent) = remember(apps, values) { values.suggestions(apps, App::key) }
     var query by remember { mutableStateOf("") }
     val suggest = query.isBlank() && recent.isNotEmpty()
