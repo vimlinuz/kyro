@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -130,6 +131,12 @@ internal fun Pages(
     var speed by remember { mutableFloatStateOf(0f) }
 
     var releaseId by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Keep the measured drawer available between swipes, outside hit testing and semantics.
+    var warm by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(500)
+        warm = true
+    }
     var settled by remember { mutableStateOf(false) }
     LaunchedEffect(page, dragging, other, releaseId) {
         settled = false
@@ -219,8 +226,8 @@ internal fun Pages(
     ) {
         for (screen in Page.entries) {
             val isHome = screen == Page.Home
-            if (!isHome && screen != other) continue
-            if (isHome && !dragging && page != Page.Home && settled) continue
+            if (!isHome && screen != other && !(warm && screen == Page.Drawer)) continue
+            val parked = if (isHome) !dragging && page != Page.Home && settled else screen != other
             androidx.compose.runtime.key(screen) {
                 val inactive = screen != page
                 val shield =
@@ -234,7 +241,10 @@ internal fun Pages(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer {
+                        .layout { measurable, constraints ->
+                            val child = measurable.measure(constraints)
+                            layout(child.width, child.height) { if (!parked) child.place(0, 0) }
+                        }.graphicsLayer {
                             compositingStrategy = CompositingStrategy.ModulateAlpha
                             val offset = if (isHome) amount else amount - 1f
                             alpha = if (isHome) 1f - amount else 1f

@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -32,6 +31,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -54,7 +54,7 @@ internal fun Drawer(
         snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
             if (index == null) return@collectLatest
             if (held) {
-                withFrameNanos { }
+                delay(46)
                 if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             }
             val target = offsets[index]

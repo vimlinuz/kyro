@@ -38,6 +38,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -134,7 +135,14 @@ class MainActivity : ComponentActivity() {
                         androidx.compose.runtime.withFrameNanos {}
                         apps.take(12).forEach { catalog.icon(it, themed) }
                     }
-                    val media by remember { applicationContext.mediaSessions() }.collectAsStateWithLifecycle(null)
+                    val sessions =
+                        remember {
+                            kotlinx.coroutines.flow.flow {
+                                androidx.compose.runtime.withFrameNanos {}
+                                emitAll(applicationContext.mediaSessions())
+                            }
+                        }
+                    val media by sessions.collectAsStateWithLifecycle(null)
                     var selected by remember(page) { mutableStateOf<App?>(null) }
                     val manage: (App) -> Unit = { selected = it }
                     selected?.let { app ->
