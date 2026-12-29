@@ -5,10 +5,12 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -86,19 +88,42 @@ private fun HostedView(
         }
     val height = slot.height.coerceIn(minimum, maximum)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-        val width = maxWidth.value.toInt()
-        AndroidView<View>(factory = { context ->
-            try {
-                controller.host.createView(context, slot.id, info)
-            } catch (_: RuntimeException) {
-                TextView(context).apply { setText(R.string.widget_unavailable) }
+        val available = maxWidth.value.toInt().coerceAtLeast(1)
+        val minWidthDp = (info.minResizeWidth / density).toInt().coerceIn(1, available)
+        val maxWidthDp =
+            if (android.os.Build.VERSION.SDK_INT >= 31 && info.maxResizeWidth > 0) {
+                (info.maxResizeWidth / density).toInt().coerceIn(minWidthDp, available)
+            } else {
+                available
             }
-        }, modifier = Modifier.fillMaxWidth().height(height.dp), update = { view ->
-            if (view is android.appwidget.AppWidgetHostView && view.tag != (width to height)) {
-                view.tag = width to height
-                widgetOperation("Resize") { view.updateAppWidgetSize(Bundle(), width, height, width, height) }
+        val width = if (slot.width == 0) maxWidthDp else slot.width.coerceIn(minWidthDp, maxWidthDp)
+        Column {
+            AndroidView<View>(factory = { context ->
+                try {
+                    controller.host.createView(context, slot.id, info)
+                } catch (_: RuntimeException) {
+                    TextView(context).apply { setText(R.string.widget_unavailable) }
+                }
+            }, modifier = Modifier.width(width.dp).height(height.dp), update = { view ->
+                if (view is android.appwidget.AppWidgetHostView && view.tag != (width to height)) {
+                    view.tag = width to height
+                    widgetOperation("Resize") { view.updateAppWidgetSize(Bundle(), width, height, width, height) }
+                }
+            })
+            if (edit && info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0 && minWidthDp < maxWidthDp) {
+                fun resizeWidth(by: Int) {
+                    val target = (width + by).coerceIn(minWidthDp, maxWidthDp)
+                    val saved = if (target == maxWidthDp) 0 else target
+                    controller.change { list ->
+                        list.map { if (it.id == slot.id) it.copy(width = saved) else it }
+                    }
+                }
+                Row {
+                    TextButton({ resizeWidth(-40) }, enabled = width > minWidthDp) { Text("Narrower") }
+                    TextButton({ resizeWidth(40) }, enabled = width < maxWidthDp) { Text("Wider") }
+                }
             }
-        })
+        }
     }
     if (edit && info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0) {
         fun resize(by: Int) {
