@@ -11,6 +11,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -57,7 +59,7 @@ internal fun coverTint(cover: Bitmap?): Color {
         value =
             withContext(Dispatchers.Default) {
                 runCatching {
-                    val sample = Bitmap.createScaledBitmap(cover, 8, 8, true)
+                    val sample = cover.scale(8, 8)
                     val pixels =
                         if (sample.config ==
                             Bitmap.Config.HARDWARE
@@ -70,7 +72,7 @@ internal fun coverTint(cover: Bitmap?): Color {
                     var best = 0.12f
                     var tint = fallback
                     for (i in 0 until 64) {
-                        val color = pixels.getPixel(i % 8, i / 8)
+                        val color = pixels[i % 8, i / 8]
                         android.graphics.Color.colorToHSV(color, hsv)
                         val score = hsv[1] * hsv[2]
                         if (score > best && android.graphics.Color.alpha(color) > 180) {
