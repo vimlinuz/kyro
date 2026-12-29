@@ -153,11 +153,13 @@ private fun Transport(
         Icon(
             painterResource(icon),
             label,
-            Modifier.graphicsLayer {
-                scaleX = 1f - 0.12f * pressure
-                scaleY = scaleX
-                alpha = 1f - 0.25f * pressure
-            },
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = if (media.playback.actions and actions != 0L) 1f else 0.4f),
+            modifier =
+                Modifier.graphicsLayer {
+                    scaleX = 1f - 0.12f * pressure
+                    scaleY = scaleX
+                    alpha = 1f - 0.25f * pressure
+                },
         )
     }
 }

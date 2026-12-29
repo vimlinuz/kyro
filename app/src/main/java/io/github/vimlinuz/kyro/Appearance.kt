@@ -49,12 +49,19 @@ internal fun MainActivity.Appearance(
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         if (visible) bars.show(WindowInsetsCompat.Type.statusBars()) else bars.hide(WindowInsetsCompat.Type.statusBars())
     }
-    val dynamic = values[accent] == true && Build.VERSION.SDK_INT >= 31
+    val dynamic = values[accent] == true
     val scheme =
         remember(dynamic) {
             val white = Color(0xFFF2F4F7)
             val primary = if (dynamic && Build.VERSION.SDK_INT >= 31) dynamicDarkColorScheme(this).primary else white
-            darkColorScheme(onBackground = white, onSurfaceVariant = Color(0xFFA7AEB7), primary = primary, onPrimary = Color.Black)
+            darkColorScheme(
+                onBackground = white,
+                onSurfaceVariant = Color(0xFFA7AEB7),
+                primary = primary,
+                onPrimary = Color.Black,
+                secondary = primary,
+                surfaceVariant = Color(0xFF343940),
+            )
         }
     CompositionLocalProvider(LocalOptions provides values) { MaterialTheme(colorScheme = scheme, content = content) }
 }

@@ -8,7 +8,6 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
@@ -17,7 +16,9 @@ import android.util.LruCache
 import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
@@ -110,7 +111,7 @@ internal class AppCatalog(
                     addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
                     addAction(Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
                 }
-            context.registerReceiver(profiles, filter)
+            ContextCompat.registerReceiver(context, profiles, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             trySend(Unit)
             awaitClose {
                 launcher.unregisterCallback(callback)
@@ -148,14 +149,14 @@ internal class AppCatalog(
     ): ImageBitmap? =
         cachedIcon(app, themed) ?: withContext(iconLoader) {
             cachedIcon(app, themed)?.let { return@withContext it }
-            val size = (40 * context.resources.displayMetrics.density).toInt()
+            val size = (32 * context.resources.displayMetrics.density).toInt()
             runCatching {
                 val raw = app.info.getIcon(0)
                 val mask = if (themed && Build.VERSION.SDK_INT >= 33) (raw as? AdaptiveIconDrawable)?.monochrome else null
                 val drawable =
                     if (mask != null) {
                         mask.mutate().setTint(android.graphics.Color.WHITE)
-                        AdaptiveIconDrawable(ColorDrawable(0xff303337.toInt()), mask)
+                        AdaptiveIconDrawable(0xff303337.toInt().toDrawable(), mask)
                     } else {
                         raw
                     }
