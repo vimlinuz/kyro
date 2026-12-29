@@ -54,7 +54,7 @@ internal fun Search(
         }
     val (recent, frequent) = remember(apps, values) { values.suggestions(apps, App::key) }
     var query by remember { mutableStateOf("") }
-    val providers = values.providers()
+    val providers = remember(values) { values.providers() }
     val suggest = Provider.Apps in providers && query.isBlank() && recent.isNotEmpty()
     val results =
         remember(index, query, providers) {
@@ -125,7 +125,15 @@ internal fun Search(
                     },
                 ),
         )
-        if (results.isEmpty() && settings.isEmpty() && contacts.isEmpty()) Text("No matches", Modifier.padding(20.dp), color = Color.White)
+        if (first == null) {
+            val message =
+                when {
+                    providers.isEmpty() -> "Enable a provider in Search and history"
+                    query.trim().length < 2 && Provider.Apps !in providers -> "Type at least two characters"
+                    else -> "No matches"
+                }
+            Text(message, Modifier.padding(20.dp), color = Color.White)
+        }
         LazyColumn(Modifier.padding(top = 12.dp)) {
             if (suggest) {
                 listOf("Recent" to recent, "Frequent" to frequent).forEach { (title, entries) ->
