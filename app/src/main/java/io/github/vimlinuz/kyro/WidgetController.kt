@@ -67,6 +67,14 @@ internal class WidgetController(
         }
     }
 
+    fun configureAgain(id: Int) {
+        try {
+            host.startAppWidgetConfigureActivityForResult(activity, id, 0, CONFIGURE_WIDGET, null)
+        } catch (_: Exception) {
+            Toast.makeText(activity, "Widget settings unavailable", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun configure() {
         if (pending == 0) return
         try {

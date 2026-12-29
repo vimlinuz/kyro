@@ -107,6 +107,9 @@ internal fun LauncherSettings(
                     }
                     TextButton(setup) { Text("Setup and permissions") }
                 }
+                if (current == Section.Widgets) {
+                    Choice(values, "widgetGap", "Widget spacing (dp)", "16", listOf("0", "8", "16", "24", "32"))
+                }
                 if (current == Section.Music) {
                     Choice(values, "pauseTimeout", "Hide after pause (min)", "Never", listOf("Never", "1", "5", "15", "30", "60"))
                     Text(
