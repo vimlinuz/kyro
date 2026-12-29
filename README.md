@@ -13,7 +13,8 @@ your current launcher to try it before choosing it as your default home app.
 - Swipe left to search. Press Go to launch the first match.
   With an empty query, Kyro lists up to three recent apps, then up to three
   other frequent apps launched at least twice. Counts and last launch times
-  come from successful Kyro launches and shortcuts.
+  come from successful Kyro launches and shortcuts. Search highlights matching
+  text in visible names, including letters matched in order.
 - Long-press an app in search or the drawer to open Android App info, hide it,
   or edit comma-separated search aliases. Clear the field to remove aliases.
   Published shortcuts require Kyro to be the default launcher.
@@ -31,6 +32,12 @@ your current launcher to try it before choosing it as your default home app.
 Use Back to return home. To switch launchers, open Android’s default home app settings.
 
 ## Personalization and access
+
+On Android 8.1 and newer, Kyro uses the system wallpaper’s primary color and
+wallpaper dimming to choose light or dark text. If Android supplies no color,
+Kyro keeps light text. **Home and clock → Immersive home** hides both system
+bars on Home. Swipe from the screen edge to reveal them temporarily.
+**App drawer → Row height → Auto** adapts spacing to the screen and icon size.
 
 Long-press empty space on Home to open settings. **Home and clock** previews
 the clock over the current wallpaper. Choose a vertical position and alignment,
