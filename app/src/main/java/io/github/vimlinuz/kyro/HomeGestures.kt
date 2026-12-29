@@ -47,7 +47,7 @@ internal fun GestureSetup(dismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 dismiss()
-                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                context.openExternal(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }) { Text("Open Accessibility") }
         },
         dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },

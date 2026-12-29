@@ -27,7 +27,7 @@ internal fun Setup(dismiss: () -> Unit) {
     val enabled = LocalOptions.current[searchContacts] == true && canReadContacts()
 
     fun contacts(value: Boolean) {
-        scope.launch { context.preferences.edit { it[searchContacts] = value } }
+        scope.launch { context.saveOptions { it[searchContacts] = value } }
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { contacts(it) }
     AlertDialog(onDismissRequest = dismiss, title = { Text("Welcome to Kyro") }, text = {

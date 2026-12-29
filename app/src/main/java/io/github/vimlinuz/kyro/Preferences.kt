@@ -66,6 +66,7 @@ internal fun LauncherSettings(
         TextButton(setup) { Text("Setup and permissions") }
         val options =
             listOf(
+                widgetsPaused to "Pause Android widgets",
                 status to "Show status bar",
                 vibrate to "Gesture feedback",
                 adaptive to "Use themed icon masks",
@@ -81,12 +82,12 @@ internal fun LauncherSettings(
             ) {
                 return@forEach
             }
-            val checked = values[key] ?: (key != hideMusic && key != accent)
+            val checked = values[key] ?: (key != hideMusic && key != accent && key != widgetsPaused)
             Row(
                 Modifier
                     .fillMaxWidth()
                     .toggleable(checked, role = Role.Switch) { enabled ->
-                        scope.launch { context.preferences.edit { it[key] = enabled } }
+                        scope.launch { context.saveOptions { it[key] = enabled } }
                     }.padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -152,7 +153,7 @@ private fun Choice(
                 items.forEach { item ->
                     TextButton(onClick = {
                         open = false
-                        scope.launch { context.preferences.edit { it[stringPreferencesKey(key)] = item } }
+                        scope.launch { context.saveOptions { it[stringPreferencesKey(key)] = item } }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (item == current) "✓  $item" else item) }
                 }
             }

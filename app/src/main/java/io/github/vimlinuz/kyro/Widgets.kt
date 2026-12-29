@@ -84,6 +84,12 @@ internal fun Widgets(
                 )
             }
         }
-        NativeWidgets(controller)
+        if (values[widgetsPaused] !=
+            true
+        ) {
+            NativeWidgets(controller)
+        } else {
+            Text("Android widgets paused", Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.primary)
+        }
     }
 }

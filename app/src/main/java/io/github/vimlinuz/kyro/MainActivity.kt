@@ -38,7 +38,9 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -91,7 +93,7 @@ class MainActivity : ComponentActivity() {
         val contents = catalog.apps.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         fun launched(app: App) {
-            lifecycleScope.launch { preferences.edit { it.recordLaunch(app.key, System.currentTimeMillis()) } }
+            lifecycleScope.launch { saveOptions { it.recordLaunch(app.key, System.currentTimeMillis()) } }
             goHome()
         }
 
@@ -100,14 +102,26 @@ class MainActivity : ComponentActivity() {
             hide: Boolean,
         ) {
             lifecycleScope.launch {
-                preferences.edit { prefs ->
+                saveOptions { prefs ->
                     val current = prefs[hiddenApps].orEmpty()
                     prefs[hiddenApps] = if (hide) current + app.key else current - app.key
                 }
             }
         }
         setContent {
-            val stored by preferences.data.collectAsStateWithLifecycle(null)
+            val options =
+                remember {
+                    preferences.data
+                        .retryWhen { cause, attempt ->
+                            if (cause !is java.io.IOException || attempt >= 2) {
+                                false
+                            } else {
+                                kotlinx.coroutines.delay(250)
+                                true
+                            }
+                        }.catch { if (it is java.io.IOException) emit(emptyPreferences()) else throw it }
+                }
+            val stored by options.collectAsStateWithLifecycle(null)
             val values = stored ?: emptyPreferences()
             Appearance(values) {
                 Box(
@@ -121,9 +135,10 @@ class MainActivity : ComponentActivity() {
                     if (access || (stored != null && values[introduced] != true)) {
                         Setup {
                             access = false
-                            lifecycleScope.launch { preferences.edit { it[introduced] = true } }
+                            lifecycleScope.launch { saveOptions { it[introduced] = true } }
                         }
                     }
+                    if (values[introduced] == true && !access) Recovery(values)
                     val installed by contents.collectAsStateWithLifecycle()
                     val hiddenKeys = values[hiddenApps].orEmpty()
                     val (hidden, apps) =
@@ -149,7 +164,7 @@ class MainActivity : ComponentActivity() {
                         AppActions(app, catalog, values[aliases(app.key)].orEmpty(), save = { names ->
                             selected = null
                             lifecycleScope.launch {
-                                preferences.edit { prefs ->
+                                saveOptions { prefs ->
                                     val key = aliases(app.key)
                                     if (names.isEmpty()) prefs.remove(key) else prefs[key] = names
                                 }

@@ -22,9 +22,11 @@ import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.withContext
 import java.text.Collator
 
@@ -136,7 +138,15 @@ internal class AppCatalog(
                             emptyList()
                         }
                     }.sortedWith(compareBy(collator) { it.name })
-            }.flowOn(Dispatchers.IO)
+            }.retryWhen { cause, attempt ->
+                if (cause !is RuntimeException || attempt >= 2) {
+                    false
+                } else {
+                    kotlinx.coroutines.delay(500)
+                    true
+                }
+            }.catch { if (it is RuntimeException) emit(emptyList()) else throw it }
+            .flowOn(Dispatchers.IO)
 
     fun cachedIcon(
         app: App,
