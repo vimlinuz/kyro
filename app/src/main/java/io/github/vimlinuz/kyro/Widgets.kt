@@ -5,15 +5,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.BatteryManager
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,15 +33,9 @@ internal fun Widgets(
 ) {
     val use24 = values[twentyFour] ?: true
     val context = LocalContext.current
-    var battery by remember { mutableStateOf<Int?>(null) }
     var alarm by remember { mutableStateOf<String?>(null) }
     LifecycleStartEffect(context, use24) {
         fun refresh() {
-            battery =
-                context
-                    .getSystemService(BatteryManager::class.java)
-                    ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                    ?.takeIf { it in 0..100 }
             alarm =
                 context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.let {
                     DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", it.triggerTime).toString()
@@ -58,8 +49,7 @@ internal fun Widgets(
                 ) = refresh()
             }
         val filter =
-            IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
-                addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
+            IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED).apply {
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
         context.registerReceiver(receiver, filter)
@@ -75,16 +65,6 @@ internal fun Widgets(
             false
         ) {
             alarm?.let { Text("Next alarm    $it", Modifier.padding(top = 36.dp), color = MaterialTheme.colorScheme.primary) }
-        }
-        if (values[showBattery] != false) {
-            battery?.let {
-                Text("Battery    $it%", Modifier.padding(top = 36.dp), color = MaterialTheme.colorScheme.primary)
-                LinearProgressIndicator(
-                    progress = { it / 100f },
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    trackColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
         if (values[widgetsPaused] !=
             true

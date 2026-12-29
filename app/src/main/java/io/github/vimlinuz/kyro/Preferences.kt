@@ -51,7 +51,6 @@ internal val Context.preferences by preferencesDataStore(
 )
 internal val twentyFour = booleanPreferencesKey("clock24")
 internal val showAlarm = booleanPreferencesKey("showAlarm")
-internal val showBattery = booleanPreferencesKey("showBattery")
 internal val hideMusic = booleanPreferencesKey("hideIdleMusic")
 internal val hiddenApps = stringSetPreferencesKey("hidden")
 
@@ -147,7 +146,6 @@ internal fun LauncherSettings(
                             listOf(
                                 widgetsPaused to "Pause Android widgets",
                                 showAlarm to "Next alarm",
-                                showBattery to "Battery",
                             )
                         }
 
