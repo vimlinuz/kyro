@@ -36,10 +36,12 @@ def home():
 
 
 def battery():
-    uid = re.search(r"uid:(\d+)", shell("pm", "list", "packages", "-U", PKG))[1]
+    uid = re.search(
+        r"uid:(\d+)", shell("pm", "list", "packages", "--user", "current", "-U", PKG)
+    )[1]
     stats = shell("dumpsys", "batterystats", "--charged", PKG)
     label = f"u{int(uid) // 100000}a{int(uid) % 100000 - 10000}"
-    power = re.search(r"Uid " + label + r":\s+([\d.]+)", stats)
+    power = re.search(r"Uid " + label + r":\s+([\d.]+)", stats, re.IGNORECASE)
     return {
         "uid": uid,
         "estimated_mAh": float(power[1]) if power else None,

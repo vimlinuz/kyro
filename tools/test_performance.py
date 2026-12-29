@@ -32,11 +32,14 @@ class PerformanceTest(unittest.TestCase):
     def test_reads_only_launcher_uid(self, shell):
         shell.side_effect = [
             "package:io.github.vimlinuz.kyro uid:10345",
-            "Uid u0a12: 19.1\nUid u0a345: 2.37 (cpu=1.1)",
+            "Uid u0a12: 19.1\nUID u0a345: 2.37 (cpu=1.1)",
             "USB powered: true",
         ]
         self.assertEqual(
             bench.battery(), dict(uid="10345", estimated_mAh=2.37, charging=True)
+        )
+        shell.assert_any_call(
+            "pm", "list", "packages", "--user", "current", "-U", bench.PKG
         )
 
     @patch("performance.time.sleep")
