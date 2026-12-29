@@ -8,7 +8,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -127,11 +126,10 @@ class MainActivity : ComponentActivity() {
                     var setup by remember { mutableStateOf(false) }
                     if (setup) GestureSetup { setup = false }
                     val alphabet = remember { Alphabet() }
-                    AnimatedContent(
+                    Pages(
                         page,
                         Modifier.fillMaxSize().browseEdges(page, alphabet) { page = Page.Drawer },
-                        transitionSpec = { pageTransition(swipeBack) },
-                        label = "Page",
+                        swipeBack,
                     ) { screen ->
                         val gestures = if (screen == Page.Home) Modifier else Modifier.pageSwipe(screen) { goHome(true) }
                         Box(Modifier.fillMaxSize().then(gestures)) {
