@@ -48,7 +48,10 @@ internal fun Home() {
 }
 
 @Composable
-private fun Clock(scale: Float) {
+internal fun Clock(
+    scale: Float,
+    stacked: Boolean = true,
+) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     var now by remember { mutableStateOf(LocalDateTime.now()) }
@@ -73,7 +76,7 @@ private fun Clock(scale: Float) {
     }
     val time = now.format(DateTimeFormatter.ofPattern("HH:mm", locale))
     Text(
-        time.replace(':', '\n'),
+        if (stacked) time.replace(':', '\n') else time,
         Modifier.clearAndSetSemantics { contentDescription = time },
         fontFamily = mono,
         fontSize = (80 * scale).sp,
