@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 internal class Alphabet(
     val side: String = "Both",
@@ -122,12 +123,17 @@ internal fun AlphabetRail(
         val touch = alphabet.last * letters.size - 0.5f
         val selected = alphabet.index(letters.size) ?: current()
         val direction = if (alphabet.left) 1f else -1f
+        val normal = minOf(11.sp.toPx(), step * 0.8f)
+        val magnify = minOf(step * 0.38f, 9.dp.toPx())
+        val reach = 32.dp.toPx()
         labels.forEachIndexed { i, label ->
             val t = (1f - abs(i - touch) / 3.8f).coerceAtLeast(0f)
             val wave = t * t * (3f - 2f * t) * strength
             paint.color = if (i == selected) foreground else muted
-            paint.textSize = minOf(11.sp.toPx(), step * 0.8f) * (if (i == selected) 1.25f else 1f) + minOf(step * 0.38f, 9.dp.toPx()) * wave
-            val x = center.x + direction * 32.dp.toPx() * wave
+            // Quantize only glyph sizes so a drag can reuse Android's glyph cache.
+            val emphasis = if (i == selected) 1.25f else 1f
+            paint.textSize = (normal * emphasis + magnify * wave).roundToInt().coerceAtLeast(1).toFloat()
+            val x = center.x + direction * reach * wave
             val y = (i + 0.5f + (i - touch) * wave * 0.2f) * step - (paint.ascent() + paint.descent()) / 2
             drawContext.canvas.nativeCanvas.drawText(label, x, y, paint)
         }

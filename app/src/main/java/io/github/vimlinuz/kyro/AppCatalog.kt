@@ -46,7 +46,7 @@ internal class App(
 internal class AppCatalog(
     private val context: Context,
 ) {
-    private val launcher = requireNotNull(context.getSystemService(LauncherApps::class.java))
+    private val launcher by lazy { requireNotNull(context.getSystemService(LauncherApps::class.java)) }
     private val icons =
         object : LruCache<Pair<App, Boolean>, ImageBitmap>(6 * 1024 * 1024) {
             override fun sizeOf(

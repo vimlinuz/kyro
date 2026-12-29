@@ -134,7 +134,7 @@ internal fun Pages(
     // Keep the measured drawer available between swipes, outside hit testing and semantics.
     var warm by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(500)
+        kotlinx.coroutines.delay(300)
         warm = true
     }
     var settled by remember { mutableStateOf(false) }
@@ -200,9 +200,7 @@ internal fun Pages(
                         change.consume()
                         val distance = delta.project(gesture.axis)
                         val span = if (axis.x == 0f) size.height else size.width
-                        if (other !=
-                            null
-                        ) {
+                        if (other != null) {
                             amount = (start + (if (returning) -distance else distance) / span.coerceAtLeast(1)).coerceIn(0f, 1f)
                         }
                         if (!change.pressed) {

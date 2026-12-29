@@ -145,11 +145,6 @@ class MainActivity : ComponentActivity() {
                         remember(installed, hiddenKeys, stored == null) {
                             if (stored == null) emptyList<App>() to emptyList() else installed.partition { it.key in hiddenKeys }
                         }
-                    val themed = values[adaptive] != false
-                    LaunchedEffect(apps, themed) {
-                        androidx.compose.runtime.withFrameNanos {}
-                        apps.take(12).forEach { catalog.icon(it, themed) }
-                    }
                     val sessions =
                         remember {
                             kotlinx.coroutines.flow.flow {
