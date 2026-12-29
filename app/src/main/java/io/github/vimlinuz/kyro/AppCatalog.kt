@@ -34,7 +34,7 @@ internal class AppCatalog(
     private val context: Context,
 ) {
     private val launcher = requireNotNull(context.getSystemService(LauncherApps::class.java))
-    private val icons = LruCache<App, ImageBitmap>(80)
+    private val icons = LruCache<App, ImageBitmap>(128)
     private val iconLoader = Dispatchers.IO.limitedParallelism(2)
 
     val apps =

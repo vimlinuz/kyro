@@ -82,6 +82,7 @@ internal fun Modifier.pageSwipe(
             var recovery: Job? = null
 
             fun settle() {
+                if (drag == Offset.Zero) return
                 val released = drag
                 recovery =
                     launch {
@@ -98,8 +99,7 @@ internal fun Modifier.pageSwipe(
                     onDragStart = { start() },
                     onDragCancel = { settle() },
                     onDragEnd = {
-                        if (drag.x * page.homeSwipeDirection > 48.dp.toPx()) open(Page.Home)
-                        settle()
+                        if (drag.x * page.homeSwipeDirection > 48.dp.toPx()) open(Page.Home) else settle()
                     },
                 ) { _, amount -> drag += Offset(amount, 0f) }
             } else {
@@ -107,8 +107,7 @@ internal fun Modifier.pageSwipe(
                     onDragStart = { start() },
                     onDragCancel = { settle() },
                     onDragEnd = {
-                        swipePage(drag.x, drag.y, 48.dp.toPx())?.let(open)
-                        settle()
+                        swipePage(drag.x, drag.y, 48.dp.toPx())?.let(open) ?: settle()
                     },
                 ) { change, amount ->
                     change.consume()

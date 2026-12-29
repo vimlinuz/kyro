@@ -49,7 +49,10 @@ internal fun Drawer(
         snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
             if (index == null) return@collectLatest
             if (held) delay(48)
-            state.scrollToItem(offsets[index])
+            val target = offsets[index]
+            if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
+                state.requestScrollToItem(target)
+            }
             if (!held) alphabet.fraction = null
         }
     }
