@@ -5,6 +5,15 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageMotionTest {
+    @Test
+    fun onlyDownwardNotificationSwipesTriggerEarly() {
+        assertEquals(true, opensShadeImmediately(Gesture.Down, Action.Notifications, 4f, 24f))
+        assertEquals(false, opensShadeImmediately(Gesture.Down, Action.Notifications, 0f, 23f))
+        assertEquals(false, opensShadeImmediately(Gesture.Down, Action.Notifications, -32f, 24f))
+        assertEquals(false, opensShadeImmediately(Gesture.Down, Action.Search, 0f, 40f))
+        assertEquals(false, opensShadeImmediately(Gesture.Left, Action.Notifications, 0f, 40f))
+    }
+
     @Test fun acceptsFlicksButRejectsNoiseAndReversals() {
         assertEquals(true, commits(80f, 0f))
         assertEquals(true, commits(24f, 900f))

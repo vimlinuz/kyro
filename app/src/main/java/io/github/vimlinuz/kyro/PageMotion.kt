@@ -74,6 +74,13 @@ internal enum class Gesture(
     Hold(Action.Settings),
 }
 
+internal fun opensShadeImmediately(
+    gesture: Gesture,
+    action: Action,
+    xDp: Float,
+    yDp: Float,
+) = gesture == Gesture.Down && action == Action.Notifications && yDp >= 24f && yDp > abs(xDp)
+
 internal fun commits(
     distance: Float,
     speed: Float,
@@ -205,6 +212,12 @@ internal fun Pages(
                                 dragging = true
                             }
                             change.consume()
+                            if (opensShadeImmediately(gesture, destination, delta.x / density, delta.y / density)) {
+                                invokeAction(destination)
+                                if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                // awaitEachGesture waits for all pointers up, avoiding a second dispatch on release.
+                                break
+                            }
                             val distance = delta.project(gesture.axis)
                             val span = if (axis.x == 0f) size.height else size.width
                             if (other != null) {
