@@ -54,7 +54,7 @@ internal fun Search(
     catalog: AppCatalog,
     values: Preferences,
     launch: (App) -> Unit,
-    manage: (App) -> Unit,
+    menu: AppMenu,
 ) {
     val index =
         remember(apps, values) {
@@ -159,7 +159,7 @@ internal fun Search(
                     if (entries.isNotEmpty()) {
                         item(title) { SearchHeading(title) }
                         items(entries, key = { it.key }) {
-                            AppRow(it, catalog, launch, manage, Modifier.animateItem(null, resultPlacement, null))
+                            AppRow(it, catalog, launch, menu, Modifier.animateItem(null, resultPlacement, null))
                         }
                     }
                 }
@@ -169,7 +169,7 @@ internal fun Search(
                 when (provider) {
                     Provider.Apps -> {
                         items(results, key = { it.key }) { app ->
-                            AppRow(app, catalog, launch, manage, Modifier.animateItem(null, resultPlacement, null), query)
+                            AppRow(app, catalog, launch, menu, Modifier.animateItem(null, resultPlacement, null), query)
                         }
                     }
 

@@ -1,82 +1,59 @@
 package io.github.vimlinuz.kyro
 
 import android.content.pm.ShortcutInfo
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 
-internal fun aliases(key: String) = stringSetPreferencesKey("aliases:$key")
+internal class AppMenu(
+    val launch: (App, ShortcutInfo) -> Unit,
+) {
+    var selected by mutableStateOf<App?>(null)
+}
 
 @Composable
 internal fun AppActions(
     app: App,
     catalog: AppCatalog,
-    names: Set<String>,
-    save: (Set<String>) -> Unit,
-    shortcut: (ShortcutInfo) -> Unit,
-    hide: () -> Unit,
-    dismiss: () -> Unit,
+    menu: AppMenu,
 ) {
-    val shortcuts by produceState<List<ShortcutInfo>?>(emptyList(), app) { value = catalog.shortcuts(app) }
-    var editing by remember(app) { mutableStateOf(false) }
-    if (editing) {
-        var text by remember { mutableStateOf(names.joinToString(", ")) }
-        AlertDialog(
-            onDismissRequest = dismiss,
-            title = { Text(app.name) },
-            text = {
-                OutlinedTextField(
-                    text,
-                    { text = it },
-                    singleLine = true,
-                    label = { Text("Search aliases") },
-                    supportingText = { Text("Separate names with commas. Clear to remove all.") },
-                )
+    val shortcuts by produceState<List<ShortcutInfo>>(emptyList(), app) { value = catalog.shortcuts(app).orEmpty() }
+    DropdownMenu(
+        expanded = true,
+        onDismissRequest = { menu.selected = null },
+        modifier = Modifier.widthIn(min = 192.dp, max = 300.dp),
+        offset = DpOffset(20.dp, 0.dp),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        shortcuts.forEach { shortcut ->
+            DropdownMenuItem(
+                text = { Text(shortcut.shortLabel.toString()) },
+                onClick = {
+                    menu.selected = null
+                    menu.launch(app, shortcut)
+                },
+            )
+        }
+        DropdownMenuItem(
+            text = { Text("App info") },
+            leadingIcon = { Icon(Icons.Outlined.Info, null) },
+            onClick = {
+                menu.selected = null
+                catalog.details(app)
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    save(
-                        text
-                            .split(",")
-                            .map { it.trim() }
-                            .filter { it.isNotEmpty() }
-                            .toSet(),
-                    )
-                }) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
         )
-        return
     }
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(app.name) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (shortcuts == null) Text("Choose Kyro as your default launcher to see app shortcuts.")
-                shortcuts.orEmpty().forEach { item ->
-                    TextButton(onClick = { shortcut(item) }) { Text(item.shortLabel.toString()) }
-                }
-                TextButton(onClick = {
-                    dismiss()
-                    catalog.details(app)
-                }) { Text("App info") }
-                TextButton(onClick = { editing = true }) { Text("Search aliases") }
-                TextButton(onClick = hide) { Text("Hide app") }
-            }
-        },
-        confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
-    )
 }

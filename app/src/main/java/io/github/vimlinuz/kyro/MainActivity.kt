@@ -161,25 +161,10 @@ class MainActivity : ComponentActivity() {
                         }
                     val players by sessions.collectAsStateWithLifecycle(emptyList())
                     val media = rememberPlayers(players, values.choice("pauseTimeout", "Never"))
-                    var selected by remember(page) { mutableStateOf<App?>(null) }
-                    val manage: (App) -> Unit = { selected = it }
-                    selected?.let { app ->
-                        AppActions(app, catalog, values[aliases(app.key)].orEmpty(), save = { names ->
-                            selected = null
-                            lifecycleScope.launch {
-                                saveOptions { prefs ->
-                                    val key = aliases(app.key)
-                                    if (names.isEmpty()) prefs.remove(key) else prefs[key] = names
-                                }
-                            }
-                        }, shortcut = {
-                            selected = null
-                            if (catalog.launch(app, it)) launched(app)
-                        }, hide = {
-                            selected = null
-                            setHidden(app, true)
-                        }, dismiss = { selected = null })
-                    }
+                    val menu =
+                        remember(page) {
+                            AppMenu { app, shortcut -> if (catalog.launch(app, shortcut)) launched(app) }
+                        }
                     BackHandler(page != Page.Home) { goHome() }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) launched(it) }
                     var setup by remember { mutableStateOf(false) }
@@ -238,7 +223,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Settings -> {
-                                    LauncherSettings(values, hidden, apps, catalog, widgets, { access = true }) { setHidden(it, false) }
+                                    LauncherSettings(values, hidden, apps, catalog, widgets, { access = true }, ::setHidden)
                                 }
 
                                 Page.Widgets -> {
@@ -246,11 +231,11 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Search -> {
-                                    Search(page == Page.Search, apps, catalog, values, launch, manage)
+                                    Search(page == Page.Search, apps, catalog, values, launch, menu)
                                 }
 
                                 Page.Drawer -> {
-                                    Drawer(apps, catalog, alphabet, launch, manage)
+                                    Drawer(apps, catalog, alphabet, launch, menu)
                                 }
                             }
                         }

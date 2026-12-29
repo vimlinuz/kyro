@@ -51,7 +51,7 @@ internal fun Drawer(
     catalog: AppCatalog,
     alphabet: Alphabet,
     launch: (App) -> Unit,
-    manage: (App) -> Unit,
+    menu: AppMenu?,
 ) {
     val groups = remember(apps) { apps.groupBy { it.letter } }
     val offsets = remember(groups) { groups.values.runningFold(0) { sum, group -> sum + group.size + 1 }.dropLast(1) }
@@ -99,7 +99,7 @@ internal fun Drawer(
                         fontSize = 12.sp,
                     )
                 }
-                items(entries, key = { it.key }) { AppRow(it, catalog, launch, manage) }
+                items(entries, key = { it.key }) { AppRow(it, catalog, launch, menu) }
             }
         }
         if (!alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
@@ -111,18 +111,27 @@ internal fun AppRow(
     app: App,
     catalog: AppCatalog,
     launch: (App) -> Unit,
-    manage: (App) -> Unit,
+    menu: AppMenu?,
     modifier: Modifier = Modifier,
     query: String = "",
 ) {
     val themed = LocalOptions.current[adaptive] != false
     val icon = catalog.cachedIcon(app, themed) ?: produceState<ImageBitmap?>(null, app, themed) { value = catalog.icon(app, themed) }.value
-    ResultRow(
-        if (app.work) "${app.name} · Work" else app.name,
-        query,
-        modifier.combinedClickable(onLongClickLabel = "App actions", onLongClick = { manage(app) }, onClick = { launch(app) }),
-    ) {
-        icon?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = grayscale) }
+    Box(modifier) {
+        val actions =
+            if (menu == null) {
+                Modifier
+            } else {
+                Modifier.combinedClickable(
+                    onLongClickLabel = "App actions",
+                    onLongClick = { menu.selected = app },
+                    onClick = { launch(app) },
+                )
+            }
+        ResultRow(if (app.work) "${app.name} · Work" else app.name, query, actions) {
+            icon?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = grayscale) }
+        }
+        if (menu != null && menu.selected == app) AppActions(app, catalog, menu)
     }
 }
 

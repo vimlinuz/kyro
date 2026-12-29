@@ -63,7 +63,7 @@ private enum class Section(
     Gestures("Gestures"),
     Music("Music"),
     Widgets("Widgets"),
-    Hidden("Hidden apps"),
+    Hidden("Manage apps"),
 }
 
 @Composable
@@ -74,7 +74,7 @@ internal fun LauncherSettings(
     catalog: AppCatalog,
     widgets: WidgetController,
     setup: () -> Unit,
-    restore: (App) -> Unit,
+    setHidden: (App, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -88,6 +88,10 @@ internal fun LauncherSettings(
                 Text(current?.title ?: "Kyro", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             }
             if (current == Section.Home) WallpaperContent { HomePreview(values) }
+            if (current == Section.Hidden) {
+                ManageApps(values, apps, hidden, setHidden)
+                return@Column
+            }
             Column(
                 Modifier
                     .fillMaxSize()
@@ -127,7 +131,7 @@ internal fun LauncherSettings(
                     )
                 }
                 if (current == Section.Search) SearchOptions(values)
-                if (current == Section.Drawer) apps.take(2).forEach { AppRow(it, catalog, {}, {}) }
+                if (current == Section.Drawer) apps.take(2).forEach { AppRow(it, catalog, {}, null) }
                 val options =
                     when (current) {
                         Section.Home -> {
@@ -231,12 +235,6 @@ internal fun LauncherSettings(
                         "If long press changes, tap an empty spot on Home for settings.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                if (current == Section.Hidden) {
-                    if (hidden.isEmpty()) Text("No hidden apps")
-                    hidden.forEach { app ->
-                        TextButton(onClick = { restore(app) }) { Text("Show ${app.name}") }
-                    }
                 }
             }
         }
