@@ -5,7 +5,12 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,25 +29,40 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 @Composable
-internal fun NativeWidgets(controller: WidgetController) {
+internal fun NativeWidgets(
+    controller: WidgetController,
+    scroll: ScrollState,
+) {
     val order = LocalOptions.current[widgetOrder]
     val list = remember(order) { slots(order) }
     var picker by remember { mutableStateOf(false) }
@@ -52,14 +72,101 @@ internal fun NativeWidgets(controller: WidgetController) {
             widgetOperation("Start listening") { controller.host.startListening() }
             onStopOrDispose { widgetOperation("Stop listening") { controller.host.stopListening() } }
         }
-        list.forEachIndexed { index, slot ->
-            key(slot.id) {
-                HostedView(controller, slot, edit)
-                if (edit) {
-                    Row {
-                        TextButton({ controller.change { it.move(slot.id, -1) } }, enabled = index > 0) { Text("Up") }
-                        TextButton({ controller.change { it.move(slot.id, 1) } }, enabled = index < list.lastIndex) { Text("Down") }
-                        TextButton({ controller.remove(slot.id) }) { Text("Remove") }
+        val groups = remember(list) { list.groups() }
+        val heights = remember { mutableMapOf<Int, Int>() }
+        val view = LocalView.current
+        var moving by remember(groups) { mutableIntStateOf(-1) }
+        var target by remember(groups) { mutableIntStateOf(-1) }
+        var offset by remember(groups) { mutableFloatStateOf(0f) }
+        groups.forEachIndexed { index, group ->
+            key(group.first().id) {
+                var selected by rememberSaveable { mutableIntStateOf(0) }
+                val shown = selected.coerceIn(group.indices)
+                val slot = group[shown]
+                val held = moving == index
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { heights[group.first().id] = it.height }
+                        .zIndex(if (held) 1f else 0f)
+                        .graphicsLayer {
+                            translationY =
+                                when {
+                                    held -> offset
+                                    moving < 0 -> 0f
+                                    index in (moving + 1)..target -> -(heights[groups[moving].first().id] ?: 0).toFloat()
+                                    index in target until moving -> (heights[groups[moving].first().id] ?: 0).toFloat()
+                                    else -> 0f
+                                }
+                            alpha = if (held) 0.85f else 1f
+                        },
+                ) {
+                    if (edit) {
+                        var handleTop by remember { mutableFloatStateOf(0f) }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "↕  Move",
+                                Modifier
+                                    .weight(1f)
+                                    .onGloballyPositioned { handleTop = it.positionInWindow().y }
+                                    .pointerInput(groups, index) {
+                                        var startY = 0f
+                                        detectDragGestures(onDragStart = {
+                                            moving = index
+                                            target = index
+                                            startY = handleTop + it.y
+                                        }, onDragCancel = {
+                                            moving = -1
+                                            offset = 0f
+                                        }, onDragEnd = {
+                                            val to = target
+                                            moving = -1
+                                            offset = 0f
+                                            if (to != index) controller.change { it.moveGroup(group.first().id, to) }
+                                        }) { change, delta ->
+                                            change.consume()
+                                            startY += delta.y
+                                            val edge = 96.dp.toPx()
+                                            val dy =
+                                                when {
+                                                    startY < edge -> -12.dp.toPx()
+                                                    startY > view.height - edge -> 12.dp.toPx()
+                                                    else -> 0f
+                                                }
+                                            offset += delta.y + scroll.dispatchRawDelta(dy)
+                                            val sizes = IntArray(groups.size) { heights[groups[it].first().id] ?: 0 }
+                                            target = dropIndex(sizes, index, offset)
+                                        }
+                                    }.padding(vertical = 16.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            TextButton({ controller.change { it.moveGroup(slot.id, index - 1) } }, enabled = index > 0) { Text("Up") }
+                            TextButton({ controller.change { it.moveGroup(slot.id, index + 1) } }, enabled = index < groups.lastIndex) {
+                                Text("Down")
+                            }
+                        }
+                    }
+                    key(slot.id) { HostedView(controller, slot, edit) }
+                    if (group.size > 1) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton({ selected = (shown + group.size - 1) % group.size }) { Text("Previous") }
+                            Text("${shown + 1} / ${group.size}", color = MaterialTheme.colorScheme.primary)
+                            TextButton({ selected = (shown + 1) % group.size }) { Text("Next") }
+                        }
+                    }
+                    if (edit) {
+                        Row {
+                            if (group.size > 1) {
+                                TextButton({ controller.change { it.detach(slot.id) } }) { Text("Unstack") }
+                            } else if (index > 0) {
+                                TextButton({ controller.change { it.stackAbove(slot.id) } }) { Text("Stack above") }
+                            }
+                            TextButton({ controller.remove(slot.id) }) { Text("Remove") }
+                        }
                     }
                 }
             }
@@ -107,18 +214,66 @@ private fun HostedView(
             }
         val width = if (slot.width == 0) maxWidthDp else slot.width.coerceIn(minWidthDp, maxWidthDp)
         Column {
-            AndroidView<View>(factory = { context ->
-                try {
-                    controller.host.createView(context, slot.id, info)
-                } catch (_: RuntimeException) {
-                    TextView(context).apply { setText(R.string.widget_unavailable) }
+            val horizontal = info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0 && minWidthDp < maxWidthDp
+            val vertical = info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0 && minimum < maximum
+            var delta by remember(slot, edit) { mutableStateOf(Offset.Zero) }
+
+            fun newWidth() = if (horizontal) (width + (delta.x / density).roundToInt()).coerceIn(minWidthDp, maxWidthDp) else width
+
+            fun newHeight() = if (vertical) (height + (delta.y / density).roundToInt()).coerceIn(minimum, maximum) else height
+            Box(Modifier.width(newWidth().dp).height(newHeight().dp)) {
+                AndroidView<View>(factory = { context ->
+                    try {
+                        controller.host.createView(context, slot.id, info)
+                    } catch (_: RuntimeException) {
+                        TextView(context).apply { setText(R.string.widget_unavailable) }
+                    }
+                }, modifier = Modifier.matchParentSize(), update = { view ->
+                    if (view is android.appwidget.AppWidgetHostView && view.tag != (width to height)) {
+                        view.tag = width to height
+                        widgetOperation("Resize") { view.updateAppWidgetSize(Bundle(), width, height, width, height) }
+                    }
+                })
+                if (edit && (horizontal || vertical)) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(48.dp)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .pointerInput(slot, available) {
+                                detectDragGestures(onDragCancel = { delta = Offset.Zero }, onDragEnd = {
+                                    val newWidth = newWidth()
+                                    val newHeight = newHeight()
+                                    controller.change { list ->
+                                        list.map {
+                                            if (it.id == slot.id) {
+                                                it.copy(width = if (newWidth == maxWidthDp) 0 else newWidth, height = newHeight)
+                                            } else {
+                                                it
+                                            }
+                                        }
+                                    }
+                                    delta = Offset.Zero
+                                }) { change, drag ->
+                                    change.consume()
+                                    delta += drag
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            if (horizontal && vertical) {
+                                "↘"
+                            } else if (vertical) {
+                                "↕"
+                            } else {
+                                "↔"
+                            },
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
-            }, modifier = Modifier.width(width.dp).height(height.dp), update = { view ->
-                if (view is android.appwidget.AppWidgetHostView && view.tag != (width to height)) {
-                    view.tag = width to height
-                    widgetOperation("Resize") { view.updateAppWidgetSize(Bundle(), width, height, width, height) }
-                }
-            })
+            }
             if (edit && info.configure != null && android.os.Build.VERSION.SDK_INT >= 28 &&
                 info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
             ) {

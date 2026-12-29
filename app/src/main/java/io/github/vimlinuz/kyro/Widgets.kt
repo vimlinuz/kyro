@@ -67,7 +67,8 @@ internal fun Widgets(
         onStopOrDispose { context.unregisterReceiver(receiver) }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp)) {
         Clock(0.55f, use24, stacked = false)
         Music(media, values[hideMusic] == true, active)
         if (values[showAlarm] !=
@@ -88,7 +89,7 @@ internal fun Widgets(
         if (values[widgetsPaused] !=
             true
         ) {
-            NativeWidgets(controller)
+            NativeWidgets(controller, scroll)
         } else {
             Text("Android widgets paused", Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.primary)
         }

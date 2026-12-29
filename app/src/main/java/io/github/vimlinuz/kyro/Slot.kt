@@ -4,6 +4,7 @@ internal data class Slot(
     val id: Int,
     val height: Int,
     val width: Int = 0,
+    val stack: Int = 0,
 )
 
 internal fun slots(raw: String?): List<Slot> =
@@ -13,11 +14,13 @@ internal fun slots(raw: String?): List<Slot> =
         .mapNotNull {
             val id = it.substringBefore(':').toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
             val height = it.substringAfter(':', "").substringBefore(':').toIntOrNull() ?: return@mapNotNull null
-            val width = it.substringAfter(':', "").substringAfter(':', "").toIntOrNull() ?: 0
-            Slot(id, height.coerceIn(48, 900), width.coerceAtLeast(0))
+            val parts = it.split(':')
+            val width = parts.getOrNull(2)?.toIntOrNull() ?: 0
+            val stack = parts.getOrNull(3)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+            Slot(id, height.coerceIn(48, 900), width.coerceAtLeast(0), stack)
         }.distinctBy { it.id }
 
-internal fun List<Slot>.encodeSlots() = joinToString(",") { "${it.id}:${it.height}:${it.width}" }
+internal fun List<Slot>.encodeSlots() = joinToString(",") { "${it.id}:${it.height}:${it.width}:${it.stack}" }
 
 internal fun List<Slot>.move(
     id: Int,
@@ -26,4 +29,60 @@ internal fun List<Slot>.move(
     val from = indexOfFirst { it.id == id }
     if (from < 0 || from + by !in indices) return this
     return toMutableList().apply { add(from + by, removeAt(from)) }
+}
+
+internal fun List<Slot>.groups() = groupBy { if (it.stack == 0) -it.id else it.stack }.values.toList()
+
+private fun List<List<Slot>>.normalized() =
+    flatMap { group ->
+        val key = if (group.size > 1) group.first().id else 0
+        group.map { it.copy(stack = key) }
+    }
+
+internal fun List<Slot>.moveGroup(
+    id: Int,
+    target: Int,
+): List<Slot> {
+    val groups = groups().toMutableList()
+    val index = groups.indexOfFirst { group -> group.any { it.id == id } }
+    if (index < 0 || target !in groups.indices) return this
+    groups.add(target, groups.removeAt(index))
+    return groups.normalized()
+}
+
+internal fun List<Slot>.stackAbove(id: Int): List<Slot> {
+    val groups = groups().toMutableList()
+    val index = groups.indexOfFirst { it.singleOrNull()?.id == id }
+    if (index <= 0) return this
+    groups[index - 1] = groups[index - 1] + groups.removeAt(index)
+    return groups.normalized()
+}
+
+internal fun List<Slot>.detach(id: Int): List<Slot> =
+    groups()
+        .flatMap { group ->
+            if (group.size > 1 &&
+                group.any { it.id == id }
+            ) {
+                listOf(group.filterNot { it.id == id }, group.filter { it.id == id })
+            } else {
+                listOf(group)
+            }
+        }.normalized()
+
+internal fun dropIndex(
+    heights: IntArray,
+    start: Int,
+    offset: Float,
+): Int {
+    val step = if (offset > 0) 1 else -1
+    var index = start
+    var remaining = kotlin.math.abs(offset)
+    while (index + step in heights.indices) {
+        val next = heights[index + step]
+        if (next <= 0 || remaining < next / 2f) break
+        index += step
+        remaining -= next
+    }
+    return index
 }
