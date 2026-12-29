@@ -6,18 +6,32 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -58,20 +72,42 @@ internal fun Widgets(
     }
 
     val scroll = rememberScrollState()
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp)) {
-        Clock(0.55f, use24, stacked = false)
-        Music(media, values[hideMusic] == true, active)
-        if (values[showAlarm] !=
-            false
-        ) {
-            alarm?.let { Text("Next alarm    $it", Modifier.padding(top = 36.dp), color = MaterialTheme.colorScheme.primary) }
+
+    val paused = values[widgetsPaused] == true
+    var edit by rememberSaveable(paused) { mutableStateOf(false) }
+    var picker by rememberSaveable(paused) { mutableStateOf(false) }
+    BackHandler(active && edit) { edit = false }
+    Column(Modifier.fillMaxSize()) {
+        AnimatedVisibility(edit, enter = expandVertically(kyroSpring()), exit = shrinkVertically(kyroSpring())) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton({ picker = true }) {
+                    Icon(Icons.Outlined.Add, null)
+                    Text("Add widget", Modifier.padding(start = 8.dp))
+                }
+                TextButton({ edit = false }) { Text("Done") }
+            }
         }
-        if (values[widgetsPaused] !=
-            true
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(scroll)
+                .padding(pageInset),
         ) {
-            NativeWidgets(controller, scroll)
-        } else {
-            Text("Android widgets paused", Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.primary)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Clock(0.55f, use24, stacked = false) }
+                if (!paused && !edit) TextButton({ edit = true }) { Text("Edit") }
+            }
+            Music(media, values[hideMusic] == true, active)
+            if (values[showAlarm] != false) {
+                alarm?.let { Text("Next alarm    $it", Modifier.padding(top = pageInset), color = MaterialTheme.colorScheme.primary) }
+            }
+            if (paused) {
+                Text("Android widgets paused", Modifier.padding(top = pageInset))
+            } else {
+                NativeWidgets(controller, scroll, edit)
+            }
         }
     }
+    if (picker) WidgetPicker(controller) { picker = false }
 }

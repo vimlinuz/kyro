@@ -32,6 +32,7 @@ internal inline fun widgetOperation(
 internal class WidgetController(
     private val activity: MainActivity,
 ) {
+    val added = mutableIntStateOf(0)
     val revision = mutableIntStateOf(0)
     val host: AppWidgetHost by lazy {
         object : AppWidgetHost(activity, WIDGET_HOST_ID) {
@@ -118,7 +119,7 @@ internal class WidgetController(
             return
         }
         val height = (info.minHeight / activity.resources.displayMetrics.density).toInt().coerceIn(80, 900)
-        change(onFailure = { release(id) }) { it + Slot(id, height) }
+        change(after = { added.intValue = id }, onFailure = { release(id) }) { it + Slot(id, height) }
     }
 
     private fun release(id: Int) {

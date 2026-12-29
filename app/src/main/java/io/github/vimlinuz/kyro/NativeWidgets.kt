@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -29,12 +31,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,10 +64,10 @@ import kotlin.math.roundToInt
 internal fun NativeWidgets(
     controller: WidgetController,
     scroll: ScrollState,
+    edit: Boolean,
 ) {
     val order = LocalOptions.current[widgetOrder]
     val list = remember(order) { slots(order) }
-    var edit by remember { mutableStateOf(false) }
     if (list.isNotEmpty()) {
         LifecycleStartEffect(controller) {
             controller.revision.intValue++
@@ -100,6 +104,18 @@ internal fun NativeWidgets(
                 var selected by rememberSaveable { mutableIntStateOf(0) }
                 val shown = selected.coerceIn(group.indices)
                 val slot = group[shown]
+                val reveal = remember { BringIntoViewRequester() }
+                val added = controller.added.intValue
+                LaunchedEffect(added, slot.id) {
+                    if (added == slot.id) {
+                        androidx.compose.runtime.withFrameNanos {}
+                        try {
+                            reveal.bringIntoView()
+                        } finally {
+                            if (controller.added.intValue == added) controller.added.intValue = 0
+                        }
+                    }
+                }
                 val held = moving == index
                 val distance = if (moving < 0) 0f else (heights[groups[moving].first().id] ?: 0).toFloat()
                 val shifted =
@@ -113,6 +129,7 @@ internal fun NativeWidgets(
                 Column(
                     Modifier
                         .fillMaxWidth()
+                        .bringIntoViewRequester(reveal)
                         .onSizeChanged { heights[group.first().id] = it.height }
                         .zIndex(if (held) 1f else 0f)
                         .graphicsLayer {
@@ -211,9 +228,6 @@ internal fun NativeWidgets(
                     }
                 }
             }
-        }
-        TextButton({ edit = !edit }, Modifier.padding(top = 16.dp)) {
-            Text(if (edit) "Done" else "Edit widgets")
         }
     }
 }

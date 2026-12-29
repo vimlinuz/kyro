@@ -165,6 +165,10 @@ class MainActivity : ComponentActivity() {
                         remember(page) {
                             AppMenu { app, shortcut -> if (catalog.launch(app, shortcut)) launched(app) }
                         }
+                    val added = widgets.added.intValue
+                    LaunchedEffect(added) {
+                        if (added != 0) page = Page.Widgets
+                    }
                     BackHandler(page != Page.Home) { goHome() }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) launched(it) }
                     var setup by remember { mutableStateOf(false) }
