@@ -34,6 +34,8 @@ class WidgetLayoutTest {
         assertEquals(listOf(Slot(7, 160, 100, 7), Slot(8, 240, 0, 7), Slot(3, 96)), layout.restoreIds(intArrayOf(1, 2), intArrayOf(7, 8)))
         assertEquals(layout, layout.restoreIds(intArrayOf(1), intArrayOf(3)))
         assertEquals(layout, layout.restoreIds(intArrayOf(1), intArrayOf()))
+        assertEquals(layout, layout.restoreIds(intArrayOf(1, 1), intArrayOf(7, 8)))
+        assertEquals(layout, layout.restoreIds(intArrayOf(1, 2), intArrayOf(7, 7)))
     }
 
     @Test fun stackRoundTripMoveAndSplit() {

@@ -42,6 +42,14 @@ internal class WidgetController(
                 appWidget: AppWidgetProviderInfo,
             ) = WidgetSurface(context)
 
+            override fun onProviderChanged(
+                appWidgetId: Int,
+                appWidget: AppWidgetProviderInfo,
+            ) {
+                super.onProviderChanged(appWidgetId, appWidget)
+                revision.intValue++
+            }
+
             override fun onProvidersChanged() {
                 revision.intValue++
             }
