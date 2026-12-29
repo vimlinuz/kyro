@@ -30,6 +30,27 @@ your current launcher to try it before choosing it as your default home app.
 
 Use Back to return home. To switch launchers, open Android’s default home app settings.
 
+## Personalization and access
+
+Open **Setup and permissions** from Kyro settings to revisit first-run setup.
+All access is optional. Change the six home gestures in settings. If you
+reassign long press, a single tap on empty space opens settings. The alphabet
+rail supports either edge, both, or neither. Swipe up and hold from the system
+navigation area for Android Recents.
+
+- Change clock size, typeface and alignment, wallpaper dimming, status bar,
+  list size and spacing, and gesture feedback. System colors require Android 12. Android 13 can use themed icon masks. Other icons use grayscale.
+- Search includes common Android settings screens after two characters.
+  Enable contact search to include local contact names. Results are never
+  stored. Disable it in setup or revoke Contacts access in Android settings.
+- Tap **Add widget** on Widgets and follow Android's prompts. **Edit widgets**
+  moves widgets up or down, removes them and adjusts height if the provider
+  supports it. Widgets fill the column width. You can pause them in settings
+  without losing the layout. On Android 11 and newer, Kyro offers this option
+  after a crash or unresponsive session when widgets are configured.
+- Drag playback progress to seek if the player supports it. Auto-hide removes
+  the idle note and keeps paused sessions available.
+
 ## Development
 
 With Nix flakes enabled, run `nix develop` to enter the development shell.
