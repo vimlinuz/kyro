@@ -7,6 +7,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -22,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,40 +63,62 @@ class MainActivity : ComponentActivity() {
                     val values by preferences.data.collectAsStateWithLifecycle(emptyPreferences())
                     BackHandler(page != Page.Home) { page = Page.Home }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) page = Page.Home }
-                    when (page) {
-                        Page.Home -> {
-                            Box(
-                                Modifier
-                                    .fillMaxSize()
-                                    .pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
-                                    .pointerInput(Unit) {
-                                        var delta = Offset.Zero
-                                        detectDragGestures(onDragStart = { delta = Offset.Zero }, onDragEnd = {
-                                            if (-delta.y > maxOf(48.dp.toPx(), abs(delta.x))) page = Page.Drawer
-                                            if (-delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Search
-                                            if (delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Widgets
-                                        }) { change, amount ->
-                                            change.consume()
-                                            delta += amount
-                                        }
-                                    },
-                            ) { Home(values[twentyFour] ?: true) }
-                        }
+                    Crossfade(page, animationSpec = tween(220), label = "Launcher page") { screen ->
+                        when (screen) {
+                            Page.Home -> {
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .semantics {
+                                            customActions =
+                                                listOf(
+                                                    CustomAccessibilityAction("Open apps") {
+                                                        page = Page.Drawer
+                                                        true
+                                                    },
+                                                    CustomAccessibilityAction("Search apps") {
+                                                        page = Page.Search
+                                                        true
+                                                    },
+                                                    CustomAccessibilityAction("Show widgets") {
+                                                        page = Page.Widgets
+                                                        true
+                                                    },
+                                                    CustomAccessibilityAction("Launcher settings") {
+                                                        page = Page.Settings
+                                                        true
+                                                    },
+                                                )
+                                        }.pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
+                                        .pointerInput(Unit) {
+                                            var delta = Offset.Zero
+                                            detectDragGestures(onDragStart = { delta = Offset.Zero }, onDragEnd = {
+                                                if (-delta.y > maxOf(48.dp.toPx(), abs(delta.x))) page = Page.Drawer
+                                                if (-delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Search
+                                                if (delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Widgets
+                                            }) { change, amount ->
+                                                change.consume()
+                                                delta += amount
+                                            }
+                                        },
+                                ) { Home(values[twentyFour] ?: true) }
+                            }
 
-                        Page.Settings -> {
-                            LauncherSettings(values)
-                        }
+                            Page.Settings -> {
+                                LauncherSettings(values)
+                            }
 
-                        Page.Widgets -> {
-                            Widgets(values)
-                        }
+                            Page.Widgets -> {
+                                Widgets(values)
+                            }
 
-                        Page.Search -> {
-                            Search(apps, catalog, launch)
-                        }
+                            Page.Search -> {
+                                Search(apps, catalog, launch)
+                            }
 
-                        Page.Drawer -> {
-                            Drawer(apps, catalog, launch)
+                            Page.Drawer -> {
+                                Drawer(apps, catalog, launch)
+                            }
                         }
                     }
                 }
