@@ -5,6 +5,16 @@ import org.junit.Test
 
 class SearchIndexTest {
     @Test
+    fun repeatedQueriesKeepFrequencyTiesStableAndBlankInputAlphabetical() {
+        val apps = listOf("Map", "Map A", "Map B", "Map C", "My Map")
+        val search = SearchIndex(apps, frequency = { if (it == "Map C" || it == "My Map") 8L else 0L }) { it }
+        repeat(2) {
+            assertEquals(listOf("Map", "Map C", "Map A", "Map B", "My Map"), search.find("map"))
+            assertEquals(apps, search.find(""))
+        }
+    }
+
+    @Test
     fun aliasPrefixesFollowWordMatchesAndBeatPartialMatches() {
         val names = listOf("Player", "Music", "My Mix", "Remix", "Mix")
         val index = SearchIndex(names, aliases = { if (it == "Player") setOf("MIXER", "songs") else emptySet() }) { it }

@@ -14,33 +14,36 @@ internal class SearchIndex<T>(
         val words: List<String>,
     )
 
+    private val original = entries.toList()
     private val names =
-        entries.map {
-            val label = name(it).lowercase()
-            val names = aliases(it).map(String::lowercase)
-            Entry(it, label, names, frequency(it), label.split(' ', '-', '.') + names)
-        }
+        entries
+            .map {
+                val label = name(it).lowercase()
+                val names = aliases(it).map(String::lowercase)
+                Entry(it, label, names, frequency(it), label.split(' ', '-', '.') + names)
+            }.sortedByDescending { it.count }
 
     fun find(input: String): List<T> {
         val query = input.trim().lowercase()
-        if (query.isEmpty()) return names.map { it.app }
-        return names
-            .mapNotNull { entry ->
-                val label = entry.label
-                val rank =
-                    when {
-                        label == query -> 0
-                        label.startsWith(query) -> 1
-                        label.indices.any { it > 0 && !label[it - 1].isLetterOrDigit() && label.startsWith(query, it) } -> 2
-                        entry.names.any { it.startsWith(query) } -> 3
-                        query in label -> 4
-                        query.length > 1 && label.containsInOrder(query) -> 5
-                        query.length >= 4 && entry.words.any { it.oneEditFrom(query) } -> 6
-                        else -> return@mapNotNull null
-                    }
-                entry to rank
-            }.sortedWith(compareBy<Pair<Entry<T>, Int>> { it.second }.thenByDescending { it.first.count })
-            .map { it.first.app }
+        if (query.isEmpty()) return original
+        // Frequency order is stable within each tier. Avoid sorting and boxing every match per key.
+        val tiers = List(7) { mutableListOf<T>() }
+        for (entry in names) {
+            val label = entry.label
+            val rank =
+                when {
+                    label == query -> 0
+                    label.startsWith(query) -> 1
+                    label.indices.any { it > 0 && !label[it - 1].isLetterOrDigit() && label.startsWith(query, it) } -> 2
+                    entry.names.any { it.startsWith(query) } -> 3
+                    query in label -> 4
+                    query.length > 1 && label.containsInOrder(query) -> 5
+                    query.length >= 4 && entry.words.any { it.oneEditFrom(query) } -> 6
+                    else -> continue
+                }
+            tiers[rank].add(entry.app)
+        }
+        return tiers.flatten()
     }
 
     private fun String.containsInOrder(query: String): Boolean {
