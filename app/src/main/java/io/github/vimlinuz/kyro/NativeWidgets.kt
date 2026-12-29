@@ -7,11 +7,9 @@ import android.widget.TextView
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,32 +21,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -62,11 +52,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleStartEffect
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 @Composable
@@ -413,99 +400,5 @@ private fun HostedView(
             TextButton({ resize(-40) }, enabled = height > minimum) { Text("Shorter") }
             TextButton({ resize(40) }, enabled = height < maximum) { Text("Taller") }
         }
-    }
-}
-
-@Composable
-internal fun WidgetPicker(
-    controller: WidgetController,
-    dismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
-    val providers by produceState<List<WidgetOption>?>(null) {
-        value =
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    controller.manager.installedProviders
-                        .filter { it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }
-                        .filter {
-                            android.os.Build.VERSION.SDK_INT < 28 ||
-                                it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0
-                        }.mapNotNull { info ->
-                            runCatching {
-                                val pm = context.packageManager
-                                WidgetOption(
-                                    info,
-                                    runCatching { pm.getApplicationInfo(info.provider.packageName, 0).loadLabel(pm).toString() }
-                                        .getOrDefault(info.provider.packageName),
-                                    info.loadLabel(pm).toString(),
-                                )
-                            }.getOrNull()
-                        }.sortedBy { it.app.lowercase() }
-                }.getOrDefault(emptyList())
-            }
-    }
-    AlertDialog(onDismissRequest = dismiss, title = { Text("Add widget") }, text = {
-        Column {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Find a widget") }, singleLine = true)
-            val results = providers.orEmpty().filter { (it.app + " " + it.label).contains(query.trim(), ignoreCase = true) }
-            LazyColumn {
-                if (results.isEmpty()) item { Text(if (providers == null) "Loading…" else "No matching widgets", Modifier.padding(16.dp)) }
-                items(results, key = { it.info.provider.flattenToString() }) { option ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                dismiss()
-                                controller.add(option.info)
-                            }.padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PreviewImage(option.info)
-                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(option.app, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                option.label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }, confirmButton = { TextButton(dismiss) { Text("Cancel") } })
-}
-
-private data class WidgetOption(
-    val info: AppWidgetProviderInfo,
-    val app: String,
-    val label: String,
-)
-
-@Composable
-private fun PreviewImage(info: AppWidgetProviderInfo) {
-    val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(null, info) {
-        value =
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val image = info.loadPreviewImage(context, 0) ?: info.loadIcon(context, 0) ?: return@runCatching null
-                    val w = image.intrinsicWidth.coerceAtLeast(1)
-                    val h = image.intrinsicHeight.coerceAtLeast(1)
-                    val scale = minOf(1f, 320f / maxOf(w, h))
-                    image.toBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1)).asImageBitmap()
-                }.getOrNull()
-            }
-    }
-    val image = bitmap
-    if (image !=
-        null
-    ) {
-        Image(image, null, Modifier.size(84.dp, 68.dp))
-    } else {
-        androidx.compose.foundation.layout
-            .Spacer(Modifier.size(84.dp, 68.dp))
     }
 }
