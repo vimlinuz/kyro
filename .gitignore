@@ -3,3 +3,9 @@
 /.agents/skills/no-ai-slop-ui/
 /.agents/skills/enhance-prompt/
 /.agents/skills/mobile-android-design/
+
+.gradle/
+build/
+local.properties
+.idea/
+.kotlin/
