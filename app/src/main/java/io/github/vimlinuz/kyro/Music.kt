@@ -112,6 +112,7 @@ private fun NowPlaying(media: Media) {
             )
         }
     }
+    Progress(media)
     val controls = media.controller.transportControls
     val toggle = if (media.playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
