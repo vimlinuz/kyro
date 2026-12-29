@@ -9,3 +9,4 @@ build/
 local.properties
 .idea/
 .kotlin/
+/stitch_kyro_minimal_android_launcher.zip
