@@ -6,6 +6,14 @@ import org.junit.Test
 
 class PageMotionTest {
     @Test
+    fun notificationsRequireDominantDownwardDrag() {
+        assertEquals(true, isSwipeDown(-60f, 80f, 48f))
+        assertEquals(false, isSwipeDown(80f, 80f, 48f))
+        assertEquals(false, isSwipeDown(0f, 48f, 48f))
+        assertEquals(false, isSwipeDown(0f, -80f, 48f))
+    }
+
+    @Test
     fun horizontalPagesReturnWithTheOppositeSwipe() {
         assertEquals(-1, swipePage(80f, 0f, 48f)?.homeSwipeDirection)
         assertEquals(1, swipePage(-80f, 0f, 48f)?.homeSwipeDirection)

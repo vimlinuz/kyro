@@ -74,6 +74,7 @@ internal fun swipePage(
 @Composable
 internal fun Modifier.pageSwipe(
     page: Page,
+    onDown: () -> Unit = {},
     open: (Page) -> Unit,
 ): Modifier {
     var drag by remember { mutableStateOf(Offset.Zero) }
@@ -107,7 +108,9 @@ internal fun Modifier.pageSwipe(
                     onDragStart = { start() },
                     onDragCancel = { settle() },
                     onDragEnd = {
-                        swipePage(drag.x, drag.y, 48.dp.toPx())?.let(open) ?: settle()
+                        val threshold = 48.dp.toPx()
+                        if (isSwipeDown(drag.x, drag.y, threshold)) onDown()
+                        swipePage(drag.x, drag.y, threshold)?.let(open) ?: settle()
                     },
                 ) { change, amount ->
                     change.consume()
@@ -122,3 +125,9 @@ internal fun Modifier.pageSwipe(
         translationY = delta.y.coerceAtMost(0f) * factor
     }
 }
+
+internal fun isSwipeDown(
+    x: Float,
+    y: Float,
+    threshold: Float,
+) = y > maxOf(threshold, abs(x))

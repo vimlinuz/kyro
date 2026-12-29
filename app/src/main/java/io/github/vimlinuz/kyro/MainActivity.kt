@@ -1,6 +1,7 @@
 package io.github.vimlinuz.kyro
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity() {
                     val media by remember { applicationContext.mediaSessions() }.collectAsStateWithLifecycle(null)
                     BackHandler(page != Page.Home) { goHome() }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) goHome() }
+                    var setup by remember { mutableStateOf(false) }
+                    if (setup) GestureSetup { setup = false }
                     val alphabet = remember { Alphabet() }
                     AnimatedContent(
                         page,
@@ -113,8 +116,16 @@ class MainActivity : ComponentActivity() {
                                                             true
                                                         },
                                                     )
-                                            }.pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
-                                            .pageSwipe(Page.Home) { page = it },
+                                            }.pointerInput(Unit) {
+                                                detectTapGestures(
+                                                    onLongPress = { page = Page.Settings },
+                                                    onDoubleTap = {
+                                                        if (Build.VERSION.SDK_INT >= 28 && !HomeGestures.lock()) setup = true
+                                                    },
+                                                )
+                                            }.pageSwipe(Page.Home, onDown = { if (!HomeGestures.notifications()) setup = true }) {
+                                                page = it
+                                            },
                                     ) { Home(values[twentyFour] ?: true, media) }
                                 }
 
