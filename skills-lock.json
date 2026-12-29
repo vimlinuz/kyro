@@ -13,6 +13,13 @@
       "skillPath": "skills/git-commit/SKILL.md",
       "source": "github/awesome-copilot",
       "sourceType": "github"
+    },
+    "no-ai-slop-ui": {
+      "commit": "49f4ba6c9db291a087de129d4331e706072d557a",
+      "computedHash": "98a35c92662e9c892e3a5b66e4c38c849930dce391c9dda78948be7ae44b613c",
+      "skillPath": "no-ai-slop-ui/SKILL.md",
+      "source": "12valor/LLM-SKills",
+      "sourceType": "github"
     }
   },
   "version": 2

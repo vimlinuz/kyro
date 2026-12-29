@@ -7,6 +7,7 @@
     "skills-lock.json"
     ".agents/skills/find-skills/*"
     ".agents/skills/git-commit/*"
+    ".agents/skills/no-ai-slop-ui/*"
     "vendor/*"
     "build/*"
     "*/build/*"
