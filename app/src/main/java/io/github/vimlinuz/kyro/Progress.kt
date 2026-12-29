@@ -3,17 +3,25 @@ package io.github.vimlinuz.kyro
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import android.os.SystemClock
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,15 +29,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Progress(media: Media) {
     val duration = media.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: return
@@ -50,11 +60,19 @@ internal fun Progress(media: Media) {
         }
     val position by ticks.collectAsStateWithLifecycle(state.position)
     val foreground = MaterialTheme.colorScheme.primary
-    Column(Modifier.width(240.dp).padding(top = 12.dp)) {
+    val fraction = (position.toFloat() / duration).coerceIn(0f, 1f)
+    Box(Modifier.width(240.dp).padding(top = 4.dp)) {
         var scrub by remember(media.controller, media.metadata, duration) { mutableStateOf<Float?>(null) }
         if (state.actions and PlaybackState.ACTION_SEEK_TO != 0L) {
+            val interactions = remember { MutableInteractionSource() }
+            val pressed by interactions.collectIsPressedAsState()
+            val dragged by interactions.collectIsDraggedAsState()
+            val radius = animateFloatAsState(if (pressed || dragged) 6f else 3f, tween(120), label = "Seek handle")
             Slider(
-                value = scrub ?: (position.toFloat() / duration).coerceIn(0f, 1f),
+                state = rememberSliderState(value = scrub ?: fraction),
+                interactionSource = interactions,
+                thumb = { Box(Modifier.size(8.dp)) },
+                track = { SeekTrack(scrub ?: fraction) { radius.value } },
                 onValueChange = { scrub = it },
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Playback position" },
                 onValueChangeFinished = {
@@ -63,18 +81,29 @@ internal fun Progress(media: Media) {
                 },
             )
         } else {
-            Canvas(Modifier.fillMaxWidth().height(10.dp)) {
-                val start = Offset(0f, center.y)
-                val head = Offset(size.width * (position.toFloat() / duration).coerceIn(0f, 1f), center.y)
-                drawLine(Color(0xFF343940), start, Offset(size.width, center.y), 2.dp.toPx())
-                drawLine(foreground, start, head, 2.dp.toPx())
-                drawCircle(foreground, 3.dp.toPx(), head)
-            }
+            Box(Modifier.padding(horizontal = 4.dp, vertical = 23.dp)) { SeekTrack(fraction) }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().padding(top = 36.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Timestamp(scrub?.let { (duration.toDouble() * it).toLong() } ?: position)
             Timestamp(duration)
         }
+    }
+}
+
+@Composable
+private fun SeekTrack(
+    fraction: Float,
+    handleRadius: (() -> Float)? = null,
+) {
+    val color = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+        val start = if (layoutDirection == LayoutDirection.Rtl) size.width else 0f
+        val end = size.width - start
+        val origin = Offset(start, center.y)
+        val head = Offset(start + (end - start) * fraction, center.y)
+        drawLine(color.copy(alpha = 0.25f), origin, Offset(end, center.y), size.height, StrokeCap.Round)
+        drawLine(color, origin, head, size.height, StrokeCap.Round)
+        handleRadius?.let { drawCircle(color, it().dp.toPx(), head) }
     }
 }
 
