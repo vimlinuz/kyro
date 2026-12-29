@@ -1,5 +1,7 @@
 package io.github.vimlinuz.kyro
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -22,19 +24,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @Composable
 internal fun Drawer(
@@ -64,32 +70,51 @@ internal fun Drawer(
             }
         }
         if (letters.isNotEmpty()) {
+            var touched by remember(letters) { mutableIntStateOf(-1) }
             Column(
                 Modifier.width(48.dp).fillMaxHeight().pointerInput(letters, offsets) {
                     awaitEachGesture {
                         var pointer = awaitFirstDown()
-                        var last = -1
-                        while (pointer.pressed) {
-                            val index = (pointer.position.y * letters.size / size.height).toInt().coerceIn(letters.indices)
-                            if (last != index) {
-                                scope.launch { state.scrollToItem(offsets[index]) }
-                                last = index
+                        try {
+                            while (pointer.pressed) {
+                                val index = (pointer.position.y * letters.size / size.height).toInt().coerceIn(letters.indices)
+                                if (touched != index) {
+                                    scope.launch { state.scrollToItem(offsets[index]) }
+                                    touched = index
+                                }
+                                pointer.consume()
+                                pointer = awaitPointerEvent().changes.firstOrNull { it.id == pointer.id } ?: break
                             }
-                            pointer.consume()
-                            pointer = awaitPointerEvent().changes.first()
+                        } finally {
+                            touched = -1
                         }
                     }
                 },
-                verticalArrangement = Arrangement.SpaceEvenly,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 letters.forEachIndexed { index, letter ->
-                    Text(
-                        letter.toString(),
-                        fontFamily = mono,
-                        fontSize = if (index == current) 18.sp else 11.sp,
-                        color = if (index == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    val selected = index == if (touched >= 0) touched else current
+                    val emphasis by animateFloatAsState(if (selected) 1f else 0f, tween(100), label = "Selected letter")
+                    val distance = abs(index - touched)
+                    val wave by animateFloatAsState(
+                        if (touched < 0) 0f else (1f - distance / 3f).coerceAtLeast(0f),
+                        tween(100),
+                        label = "Alphabet wave",
                     )
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(
+                            letter.toString(),
+                            Modifier.graphicsLayer {
+                                translationX = -20.dp.toPx() * wave * wave
+                                scaleX = 1f + 0.5f * emphasis + 0.3f * wave
+                                scaleY = scaleX
+                            },
+                            fontFamily = mono,
+                            fontSize = 11.sp,
+                            lineHeight = 12.sp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
