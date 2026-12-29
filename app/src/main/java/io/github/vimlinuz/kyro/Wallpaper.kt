@@ -45,7 +45,7 @@ internal fun wallpaperColor(): Color? {
                     color = colors?.primaryColor?.toArgb()?.let { Color(it) }
                 }
             }
-        runCatching { manager.addOnColorsChangedListener(listener, android.os.Handler(context.mainLooper)) }
+        val registered = runCatching { manager.addOnColorsChangedListener(listener, android.os.Handler(context.mainLooper)) }.isSuccess
         scope.launch {
             val initial =
                 withContext(Dispatchers.IO) {
@@ -55,7 +55,7 @@ internal fun wallpaperColor(): Color? {
         }
         onStopOrDispose {
             scope.cancel()
-            runCatching { manager.removeOnColorsChangedListener(listener) }
+            if (registered) manager.removeOnColorsChangedListener(listener)
         }
     }
     return color
