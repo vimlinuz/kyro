@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                         transitionSpec = { pageTransition(swipeBack) },
                         label = "Page",
                     ) { screen ->
-                        val gestures = if (screen == Page.Home) Modifier else Modifier.pageSwipe(false) { goHome(true) }
+                        val gestures = if (screen == Page.Home) Modifier else Modifier.pageSwipe(screen) { goHome(true) }
                         Box(Modifier.fillMaxSize().then(gestures)) {
                             when (screen) {
                                 Page.Home -> {
@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
                                                         },
                                                     )
                                             }.pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
-                                            .pageSwipe(true) { page = it },
+                                            .pageSwipe(Page.Home) { page = it },
                                     ) { Home(values[twentyFour] ?: true, media) }
                                 }
 

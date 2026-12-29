@@ -30,13 +30,16 @@ import kotlin.math.abs
 
 internal enum class Page { Home, Drawer, Search, Widgets, Settings }
 
+internal val Page.homeSwipeDirection: Int
+    get() = if (this == Page.Widgets) -1 else 1
+
 private val reveal = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 internal fun AnimatedContentTransitionScope<Page>.pageTransition(swipeBack: Boolean): ContentTransform {
     val returning = targetState == Page.Home
     val direction =
         if (returning && swipeBack) {
-            IntOffset(1, 0)
+            IntOffset(initialState.homeSwipeDirection, 0)
         } else {
             when (if (returning) initialState else targetState) {
                 Page.Drawer -> IntOffset(0, 1)
@@ -70,11 +73,11 @@ internal fun swipePage(
 
 @Composable
 internal fun Modifier.pageSwipe(
-    home: Boolean,
+    page: Page,
     open: (Page) -> Unit,
 ): Modifier {
     var drag by remember { mutableStateOf(Offset.Zero) }
-    return pointerInput(home) {
+    return pointerInput(page) {
         coroutineScope {
             var recovery: Job? = null
 
@@ -90,12 +93,12 @@ internal fun Modifier.pageSwipe(
                 recovery?.cancel()
                 drag = Offset.Zero
             }
-            if (!home) {
+            if (page != Page.Home) {
                 detectHorizontalDragGestures(
                     onDragStart = { start() },
                     onDragCancel = { settle() },
                     onDragEnd = {
-                        if (drag.x > 48.dp.toPx()) open(Page.Home)
+                        if (drag.x * page.homeSwipeDirection > 48.dp.toPx()) open(Page.Home)
                         settle()
                     },
                 ) { _, amount -> drag += Offset(amount, 0f) }
@@ -116,7 +119,7 @@ internal fun Modifier.pageSwipe(
     }.graphicsLayer {
         val delta = drag
         val factor = 0.35f / (1f + delta.getDistance() / 120.dp.toPx())
-        translationX = (if (home) delta.x else delta.x.coerceAtLeast(0f)) * factor
+        translationX = if (page == Page.Home || delta.x * page.homeSwipeDirection > 0f) delta.x * factor else 0f
         translationY = delta.y.coerceAtMost(0f) * factor
     }
 }

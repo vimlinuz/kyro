@@ -11,7 +11,7 @@ your current launcher to try it before choosing it as your default home app.
 
 - Swipe up for the app drawer. Drag along the letters to jump between groups.
 - Swipe left to search. Press Go to launch the first match.
-- Swipe right for the clock, music, next alarm and battery.
+- Swipe right to open Widgets. Swipe left from Widgets to return home.
 - Long-press home to choose a default launcher or change clock and widget settings.
 - Tap the music note to review notification access. Android requires this access
   for media session discovery. Playback stays in your music app.

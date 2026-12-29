@@ -6,6 +6,14 @@ import org.junit.Test
 
 class PageMotionTest {
     @Test
+    fun horizontalPagesReturnWithTheOppositeSwipe() {
+        assertEquals(-1, swipePage(80f, 0f, 48f)?.homeSwipeDirection)
+        assertEquals(1, swipePage(-80f, 0f, 48f)?.homeSwipeDirection)
+        assertEquals(1, Page.Drawer.homeSwipeDirection)
+        assertEquals(1, Page.Settings.homeSwipeDirection)
+    }
+
+    @Test
     fun dominantAxisChoosesDestination() {
         assertEquals(Page.Drawer, swipePage(60f, -80f, 48f))
         assertEquals(Page.Search, swipePage(-80f, -60f, 48f))
