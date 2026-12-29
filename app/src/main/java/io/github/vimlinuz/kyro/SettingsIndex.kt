@@ -20,6 +20,7 @@ internal enum class Section(
     Music("Music", "Components", R.drawable.settings_music),
     Widgets("Widgets", "Components", R.drawable.settings_widgets),
     Manage("Manage apps", "General", R.drawable.settings_apps, "hide hidden show restore search aliases"),
+    Backup("Backup and restore", "General", R.drawable.settings_backup, "export import settings file"),
     Setup("Setup and permissions", "General", R.drawable.settings_access, "default launcher notification access accessibility permissions"),
 }
 
