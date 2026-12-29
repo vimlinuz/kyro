@@ -76,7 +76,7 @@ internal fun SettingToggle(
                 scope.launch { context.saveOptions { it.remove(setting.key) } }
             }
         } else {
-            Spacer(Modifier.width(48.dp))
+            Spacer(Modifier.width(touchTarget))
         }
     }
 }
@@ -110,7 +110,7 @@ internal fun OptionPicker(
                 .weight(1f)
                 .clickable { open = true }
                 .heightIn(min = 64.dp)
-                .padding(vertical = 10.dp),
+                .padding(vertical = 12.dp),
         ) {
             Text(setting.title, style = MaterialTheme.typography.bodyLarge)
             Text(
@@ -136,7 +136,7 @@ internal fun OptionPicker(
                         Modifier
                             .fillMaxWidth()
                             .selectable(current == value, role = Role.RadioButton, onClick = { select(value) })
-                            .heightIn(min = 54.dp)
+                            .heightIn(min = 56.dp)
                             .padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -170,10 +170,10 @@ internal fun SettingSlider(
         }
     }
     Column(Modifier.padding(top = 4.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = touchTarget), verticalAlignment = Alignment.CenterVertically) {
             Text(setting.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text("$value ${setting.unit}", style = MaterialTheme.typography.labelLarge, fontFamily = mono)
-            if (value != setting.default) ResetSetting(setting.title) { save(setting.default) } else Spacer(Modifier.width(48.dp))
+            if (value != setting.default) ResetSetting(setting.title) { save(setting.default) } else Spacer(Modifier.width(touchTarget))
         }
         Slider(
             state = rememberSliderState(value.toFloat(), 0, setting.range.first.toFloat()..setting.range.last.toFloat()),

@@ -36,7 +36,8 @@ internal fun AppActions(
         onDismissRequest = { menu.selected = null },
         modifier = Modifier.widthIn(min = 192.dp, max = 300.dp),
         offset = DpOffset(20.dp, 0.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 0.dp,
     ) {
         shortcuts.forEach { shortcut ->
             DropdownMenuItem(

@@ -4,7 +4,6 @@ import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -71,7 +70,7 @@ internal fun Progress(
             val interactions = remember { MutableInteractionSource() }
             val pressed by interactions.collectIsPressedAsState()
             val dragged by interactions.collectIsDraggedAsState()
-            val radius = animateFloatAsState(if (pressed || dragged) 6f else 3f, tween(120), label = "Seek handle")
+            val radius = animateFloatAsState(if (pressed || dragged) 6f else 3f, kyroSpring(1800f), label = "Seek handle")
             Slider(
                 state = rememberSliderState(value = scrub ?: fraction),
                 interactionSource = interactions,

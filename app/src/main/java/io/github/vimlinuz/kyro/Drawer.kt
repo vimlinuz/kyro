@@ -145,7 +145,7 @@ internal fun ResultRow(
     val options = LocalOptions.current
     val iconSize = (options.choice("icons", "32").toIntOrNull() ?: 32).dp
     val windowHeight = LocalWindowInfo.current.containerSize.height / LocalDensity.current.density
-    val rowHeight = options.choice("spacing", "Auto").toIntOrNull() ?: (windowHeight / 14).toInt().coerceIn(48, 64)
+    val rowHeight = options.choice("spacing", "Auto").toIntOrNull() ?: ((windowHeight / 56).toInt() * 4).coerceIn(48, 64)
     val color = MaterialTheme.colorScheme.primary
     val label =
         remember(name, query, color) {
@@ -160,8 +160,8 @@ internal fun ResultRow(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = maxOf(rowHeight.dp, iconSize + 12.dp))
-            .padding(horizontal = 24.dp),
+            .heightIn(min = maxOf(touchTarget, rowHeight.dp, iconSize + 12.dp))
+            .padding(horizontal = pageInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

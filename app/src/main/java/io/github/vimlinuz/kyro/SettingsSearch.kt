@@ -3,8 +3,8 @@ package io.github.vimlinuz.kyro
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -27,9 +27,9 @@ internal fun SettingsSearch(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         singleLine = true,
         placeholder = { Text(hint) },
-        leadingIcon = { Icon(Icons.Default.Search, null) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
         trailingIcon = {
-            if (query.isNotEmpty()) IconButton({ update("") }) { Icon(Icons.Default.Close, "Clear search") }
+            if (query.isNotEmpty()) IconButton({ update("") }) { Icon(Icons.Outlined.Close, "Clear search") }
         },
         colors =
             TextFieldDefaults.colors(

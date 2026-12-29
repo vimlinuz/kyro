@@ -1,6 +1,7 @@
 package io.github.vimlinuz.kyro
 
 import android.os.Build
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -23,6 +25,11 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+
+internal val pageInset = 24.dp
+internal val touchTarget = 48.dp
+
+internal fun <T> kyroSpring(stiffness: Float = 900f) = spring<T>(dampingRatio = 1f, stiffness = stiffness)
 
 internal val accent = booleanPreferencesKey("accent")
 internal val immersive = booleanPreferencesKey("immersive")
@@ -81,6 +88,22 @@ internal fun MainActivity.Appearance(
             val white = Color(0xFFF2F4F7)
             val primary = if (dynamic && Build.VERSION.SDK_INT >= 31) dynamicDarkColorScheme(this).primary else white
             darkColorScheme(
+                background = Color.Black,
+                surface = Color.Black,
+                onSurface = white,
+                surfaceTint = Color.Transparent,
+                surfaceContainerLowest = Color.Black,
+                surfaceContainerLow = Color(0xFF0C0D0F),
+                surfaceContainer = Color(0xFF131518),
+                surfaceContainerHigh = Color(0xFF1B1D20),
+                surfaceContainerHighest = Color(0xFF26292E),
+                primaryContainer = Color(0xFF343940),
+                onPrimaryContainer = white,
+                secondaryContainer = Color(0xFF343940),
+                onSecondaryContainer = white,
+                onSecondary = Color.Black,
+                outline = Color(0xFF858C95),
+                outlineVariant = Color(0xFF343940),
                 onBackground = white,
                 onSurfaceVariant = Color(0xFFA7AEB7),
                 primary = primary,
@@ -94,9 +117,20 @@ internal fun MainActivity.Appearance(
             if (!dark) {
                 scheme
             } else {
+                val whiteSurface = Color(0xFFF2F4F7)
                 val ink = Color(0xFF090B0F)
                 val primary = if (dynamic && Build.VERSION.SDK_INT >= 31) dynamicLightColorScheme(this).primary else ink
-                lightColorScheme(primary = primary, secondary = primary, onBackground = ink, onSurfaceVariant = Color(0xFF242831))
+                lightColorScheme(
+                    primary = primary,
+                    secondary = primary,
+                    onBackground = ink,
+                    onSurface = ink,
+                    onSurfaceVariant = Color(0xFF242831),
+                    surfaceTint = Color.Transparent,
+                    surfaceContainer = whiteSurface,
+                    surfaceContainerHigh = whiteSurface,
+                    surfaceVariant = whiteSurface,
+                )
             }
         }
     val clock = importedFont(values, "clockFont")

@@ -7,7 +7,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -195,7 +194,7 @@ private fun NowPlaying(
                     }
                 },
         ) {
-            Crossfade(displayed, animationSpec = tween(300), label = "Artwork") { art ->
+            Crossfade(displayed, animationSpec = kyroSpring(480f), label = "Artwork") { art ->
                 if (art != null) {
                     Image(art.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                 } else {
@@ -205,7 +204,7 @@ private fun NowPlaying(
         }
         Column(Modifier.weight(1f, fill = false)) {
             val song = description?.title?.toString() ?: media.controller.packageName
-            Crossfade(song, animationSpec = tween(180), label = "Track title") { title ->
+            Crossfade(song, animationSpec = kyroSpring(), label = "Track title") { title ->
                 Text(
                     title,
                     fontWeight = FontWeight.Medium,
@@ -251,7 +250,7 @@ private fun Transport(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
-    val pressure by animateFloatAsState(if (pressed) 1f else 0f, tween(100), label = "Transport press")
+    val pressure by animateFloatAsState(if (pressed) 1f else 0f, kyroSpring(1800f), label = "Transport press")
     IconButton(click, enabled = media.playback.actions and actions != 0L, interactionSource = interactions) {
         Icon(
             painterResource(icon),

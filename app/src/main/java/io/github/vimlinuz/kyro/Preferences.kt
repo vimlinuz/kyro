@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -25,7 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -87,8 +86,8 @@ internal fun LauncherSettings(
         targetState = section,
         transitionSpec = {
             val sign = if (targetState == null) -1 else 1
-            (slideInHorizontally(tween(210)) { sign * it / 6 } + fadeIn(tween(160))) togetherWith
-                (slideOutHorizontally(tween(180)) { -sign * it / 8 } + fadeOut(tween(110)))
+            (slideInHorizontally(kyroSpring()) { sign * it / 6 } + fadeIn(kyroSpring())) togetherWith
+                (slideOutHorizontally(kyroSpring()) { -sign * it / 8 } + fadeOut(kyroSpring(1800f)))
         },
         label = "Settings navigation",
     ) { current ->
@@ -101,7 +100,7 @@ internal fun LauncherSettings(
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (current != null) IconButton({ section = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                if (current != null) IconButton({ section = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
                 Text(
                     current?.title ?: "Kyro",
                     Modifier.padding(start = if (current == null) 16.dp else 4.dp).semantics { heading() },
@@ -121,7 +120,7 @@ internal fun LauncherSettings(
                             item(group) {
                                 Text(
                                     group,
-                                    Modifier.padding(start = 24.dp, top = 22.dp, bottom = 6.dp).semantics { heading() },
+                                    Modifier.padding(start = pageInset, top = 24.dp, bottom = 8.dp).semantics { heading() },
                                     style = MaterialTheme.typography.labelMedium,
                                     fontFamily = mono,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -142,11 +141,11 @@ internal fun LauncherSettings(
                                                 section = page
                                             }
                                         }.heightIn(min = 56.dp)
-                                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                                        .padding(horizontal = pageInset, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(painterResource(page.icon), null, Modifier.size(22.dp))
-                                    Column(Modifier.weight(1f).padding(horizontal = 18.dp)) {
+                                    Icon(painterResource(page.icon), null, Modifier.size(24.dp))
+                                    Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                                         Text(setting?.title ?: page.title, style = MaterialTheme.typography.titleMedium)
                                         if (setting !=
                                             null

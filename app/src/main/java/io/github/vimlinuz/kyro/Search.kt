@@ -15,10 +15,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -120,7 +120,7 @@ internal fun Search(
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
             placeholder = { Text("Search", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant) },
-            leadingIcon = { Icon(Icons.Default.Search, null) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton({
@@ -128,7 +128,7 @@ internal fun Search(
                         list.requestScrollToItem(0)
                         focus.requestFocus()
                         keyboard?.show()
-                    }) { Icon(Icons.Default.Close, "Clear search") }
+                    }) { Icon(Icons.Outlined.Close, "Clear search") }
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
@@ -182,7 +182,7 @@ internal fun Search(
                                     query,
                                     Modifier.animateItem(null, resultPlacement, null).clickable { context.openExternal(Intent(action)) },
                                 ) {
-                                    Icon(Icons.Default.Settings, null, tint = colors.onSurfaceVariant)
+                                    Icon(Icons.Outlined.Settings, null, tint = colors.onSurfaceVariant)
                                 }
                             }
                         }
@@ -199,7 +199,7 @@ internal fun Search(
                                         context.openExternal(Intent(Intent.ACTION_VIEW, uri))
                                     },
                                 ) {
-                                    Icon(Icons.Default.Person, null, tint = colors.onSurfaceVariant)
+                                    Icon(Icons.Outlined.Person, null, tint = colors.onSurfaceVariant)
                                 }
                             }
                         }
