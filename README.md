@@ -67,11 +67,13 @@ rail supports either edge, both, or neither. Change **Settings → Gestures → 
 - Search includes common Android settings screens after two characters.
   Enable contact search to include local contact names. Results are never
   stored. Disable it in setup or revoke Contacts access in Android settings.
-- Go to **Settings → Widgets → Add widget** to find widgets supplied by installed apps. The picker uses
-  provider preview images or app icons. Android may ask you to approve binding
-  and complete the provider's configuration.
-- In **Edit widgets**, drag Move or use Up and Down. Drag the corner to resize
-  along supported axes. Configure reopens settings for providers that allow it.
+- On the widget page, tap **Edit → Add widget** or use **Settings → Widgets → Add widget**.
+  Search by app or widget name, then tap a preview row. Android may ask for
+  approval or open the app's configuration screen. Kyro reveals the saved widget.
+- In **Edit**, drag a widget's heading to move it. Drag the corner grip to resize
+  along supported axes. Use the three-dot menu for step-by-step sizing, moving,
+  placement of narrow widgets, provider settings, stacking and removal.
+  Tap **Done** or press Back to finish editing.
   Stack above groups a widget with its neighbor. Use Previous and Next to switch
   widgets and Unstack to separate the visible one. Settings → Widgets controls
   spacing, corner radius and opacity for widgets with separate backgrounds.
