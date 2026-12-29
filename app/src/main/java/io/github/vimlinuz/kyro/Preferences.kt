@@ -87,7 +87,7 @@ internal fun LauncherSettings(
                 if (current != null) TextButton({ section = null }) { Text("Back") }
                 Text(current?.title ?: "Kyro", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             }
-            if (current == Section.Home) HomePreview(values)
+            if (current == Section.Home) WallpaperContent { HomePreview(values) }
             Column(
                 Modifier
                     .fillMaxSize()
@@ -131,7 +131,12 @@ internal fun LauncherSettings(
                 val options =
                     when (current) {
                         Section.Home -> {
-                            listOf(twentyFour to "24-hour clock", status to "Show status bar", accent to "System accent color")
+                            listOf(
+                                twentyFour to "24-hour clock",
+                                status to "Show status bar",
+                                immersive to "Immersive home",
+                                accent to "System accent color",
+                            )
                         }
 
                         Section.Gestures -> {
@@ -163,7 +168,9 @@ internal fun LauncherSettings(
                     ) {
                         return@forEach
                     }
-                    val checked = values[key] ?: (key != hideMusic && key != accent && key != widgetsPaused && key != artworkColor)
+                    val checked =
+                        values[key]
+                            ?: (key != hideMusic && key != accent && key != immersive && key != widgetsPaused && key != artworkColor)
                     Row(
                         Modifier
                             .fillMaxWidth()

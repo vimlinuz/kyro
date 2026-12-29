@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.core.graphics.get
 import androidx.core.graphics.scale
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -78,7 +79,7 @@ internal fun coverTint(cover: Bitmap?): Color {
                         if (score > best && android.graphics.Color.alpha(color) > 180) {
                             best = score
                             hsv[1] = minOf(hsv[1], 0.38f)
-                            hsv[2] = 1f
+                            hsv[2] = if (fallback.luminance() < 0.5f) 0.24f else 1f
                             tint = Color(android.graphics.Color.HSVToColor(hsv))
                         }
                     }

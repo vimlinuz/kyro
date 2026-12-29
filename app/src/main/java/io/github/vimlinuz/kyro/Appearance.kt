@@ -5,6 +5,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -14,12 +16,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 internal val accent = booleanPreferencesKey("accent")
+internal val immersive = booleanPreferencesKey("immersive")
+internal val LocalWallpaperScheme = staticCompositionLocalOf { darkColorScheme() }
 internal val status = booleanPreferencesKey("status")
 internal val adaptive = booleanPreferencesKey("adaptive")
 internal val quickRecents = booleanPreferencesKey("quickRecents")
@@ -46,12 +51,26 @@ internal fun Preferences.font(key: String) =
 @Composable
 internal fun MainActivity.Appearance(
     values: Preferences,
-    content: @Composable () -> Unit,
+    home: Boolean,
+    content: @Composable (Float) -> Unit,
 ) {
     val visible = values[status] != false
-    LaunchedEffect(visible) {
+    val fullscreen = home && values[immersive] == true
+    val background = wallpaperColor()
+    val dim = (values.choice("dim", "64").toIntOrNull() ?: 64).coerceIn(0, 100) / 100f
+    val dark = background != null && darkInk(background, dim)
+    LaunchedEffect(visible, fullscreen, dark) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
-        if (visible) bars.show(WindowInsetsCompat.Type.statusBars()) else bars.hide(WindowInsetsCompat.Type.statusBars())
+        bars.isAppearanceLightStatusBars = dark
+        bars.isAppearanceLightNavigationBars = dark
+        if (fullscreen) {
+            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            bars.show(WindowInsetsCompat.Type.navigationBars())
+            if (visible) bars.show(WindowInsetsCompat.Type.statusBars()) else bars.hide(WindowInsetsCompat.Type.statusBars())
+        }
     }
     val dynamic = values[accent] == true
     val scheme =
@@ -67,11 +86,34 @@ internal fun MainActivity.Appearance(
                 surfaceVariant = Color(0xFF343940),
             )
         }
+    val wallpaperScheme =
+        remember(dark, dynamic, scheme) {
+            if (!dark) {
+                scheme
+            } else {
+                val ink = Color(0xFF090B0F)
+                val primary = if (dynamic && Build.VERSION.SDK_INT >= 31) dynamicLightColorScheme(this).primary else ink
+                lightColorScheme(primary = primary, secondary = primary, onBackground = ink, onSurfaceVariant = Color(0xFF242831))
+            }
+        }
     val clock = importedFont(values, "clockFont")
     val apps = importedFont(values, "font")
     CompositionLocalProvider(LocalOptions provides values, LocalClockFont provides clock, LocalAppFont provides apps) {
         MaterialTheme(colorScheme = scheme) {
-            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, LocalWallpaperScheme provides wallpaperScheme) {
+                content(dim)
+            }
         }
+    }
+}
+
+@Composable
+internal fun WallpaperContent(
+    settings: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val colors = if (settings) MaterialTheme.colorScheme else LocalWallpaperScheme.current
+    MaterialTheme(colorScheme = colors) {
+        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
     }
 }

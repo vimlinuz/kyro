@@ -130,11 +130,11 @@ class MainActivity : ComponentActivity() {
                 }
             val stored by options.collectAsStateWithLifecycle(null)
             val values = stored ?: emptyPreferences()
-            Appearance(values) {
+            Appearance(values, page == Page.Home) { dim ->
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = (values.choice("dim", "64").toIntOrNull() ?: 64).coerceIn(0, 100) / 100f))
+                        .background(Color.Black.copy(alpha = dim))
                         .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
                         .windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
                 ) {
@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {
                         perform,
                         { goHome() },
                     ) { screen ->
-                        Box(Modifier.fillMaxSize()) {
+                        WallpaperContent(settings = screen == Page.Settings) {
                             when (screen) {
                                 Page.Home -> {
                                     Box(

@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.provider.AlarmClock
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -60,8 +62,10 @@ internal fun Home(
                 .coerceIn(0.45f, (prefs.choice("clockSize", "80").toIntOrNull() ?: 80).coerceIn(56, 112) / 80f)
         if (maxWidth > maxHeight && maxWidth >= 480.dp) {
             Row(
-                Modifier.fillMaxSize(),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+                Modifier.animateContentSize(spring(dampingRatio = 1f, stiffness = 480f)),
+                horizontalArrangement =
+                    androidx.compose.foundation.layout.Arrangement
+                        .spacedBy(32.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Clock(scale, use24) }
@@ -72,6 +76,7 @@ internal fun Home(
         Column(
             Modifier
                 .fillMaxWidth()
+                .animateContentSize(spring(dampingRatio = 1f, stiffness = 480f))
                 .padding(horizontal = 28.dp, vertical = 12.dp),
             horizontalAlignment = alignment,
         ) {
