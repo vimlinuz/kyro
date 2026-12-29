@@ -11,11 +11,21 @@ android {
                 minorApiLevel = 1
             }
     }
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            // Kyro ships one ARM64 phone APK.
+            //noinspection ChromeOsAbiSupport
+            include("arm64-v8a")
+            isUniversalApk = false
+        }
+    }
     defaultConfig {
-        minSdk = 26
+        minSdk = 29
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1"
+        versionName = "0.1.0"
     }
     buildTypes {
         getByName("release") {

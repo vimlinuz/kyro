@@ -1,6 +1,6 @@
 # Kyro
 
-A minimal Android launcher for Android 8.0 (API 26) and newer. Kyro uses the
+A minimal Android launcher for ARM64 devices running Android 10 (API 29) and newer. Kyro uses the
 system wallpaper and searches installed apps locally.
 
 ## Try Kyro
@@ -20,8 +20,8 @@ your current launcher to try it before choosing it as your default home app.
 - Under **Settings → Manage apps**, search by name and tap **Hide** or **Show**.
   Hidden apps appear first here. Hiding only affects Kyro. Tap an app name to
   edit comma-separated search aliases. Clear the field to remove aliases.
-- Swipe down on home for notifications or double-tap empty space to lock
-  (Android 9+). These gestures and Recents offer setup for the optional Kyro gestures
+- Swipe down on home for notifications or double-tap empty space to lock the screen.
+  These gestures and Recents offer setup for the optional Kyro gestures
   service in Android Accessibility settings. It requests no screen content or
   accessibility events. Disable it there to revoke access.
 - Swipe right to open Widgets. Swipe left from Widgets to return home.
@@ -33,7 +33,7 @@ Use Back to return home. To switch launchers, open Android’s default home app 
 
 ## Personalization and access
 
-On Android 8.1 and newer, Kyro uses the system wallpaper’s primary color and
+Kyro uses the system wallpaper’s primary color and
 wallpaper dimming to choose light or dark text. If Android supplies no color,
 Kyro keeps light text. **Home and clock → Immersive home** hides both system
 bars on Home. Swipe from the screen edge to reveal them temporarily.

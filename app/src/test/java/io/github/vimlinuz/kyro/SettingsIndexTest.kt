@@ -17,12 +17,12 @@ class SettingsIndexTest {
     }
 
     @Test fun respectsPlatformAndGestureDefaults() {
-        val older = settingsIndex(26)
+        val older = settingsIndex(29)
         assertTrue(older.findSettings("themed icon").isEmpty())
         assertTrue(older.findSettings("accent").isEmpty())
         val up = older.getValue(Section.Gestures).filterIsInstance<Pick>().first { it.key == "Up" }
         assertEquals("Recents", up.default)
-        assertTrue("Lock" !in up.options)
+        assertTrue("Lock" in up.options)
     }
 
     @Test fun everyControlHasAUniqueRowAndValidDefault() {

@@ -1,7 +1,6 @@
 package io.github.vimlinuz.kyro
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -179,7 +178,7 @@ class MainActivity : ComponentActivity() {
                         when (action) {
                             Action.Notifications -> if (!HomeGestures.notifications()) setup = true
                             Action.Recents -> if (!HomeGestures.recents()) setup = true
-                            Action.Lock -> if (Build.VERSION.SDK_INT >= 28 && !HomeGestures.lock()) setup = true
+                            Action.Lock -> if (!HomeGestures.lock()) setup = true
                             else -> action.destination?.let { page = it }
                         }
                     }

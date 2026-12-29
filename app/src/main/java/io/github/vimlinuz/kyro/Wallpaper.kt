@@ -1,7 +1,6 @@
 package io.github.vimlinuz.kyro
 
 import android.app.WallpaperManager
-import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +29,6 @@ internal fun darkInk(
 
 @Composable
 internal fun wallpaperColor(): Color? {
-    if (Build.VERSION.SDK_INT < 27) return null
     val context = LocalContext.current
     var color by remember { mutableStateOf<Color?>(null) }
     LifecycleStartEffect(context) {

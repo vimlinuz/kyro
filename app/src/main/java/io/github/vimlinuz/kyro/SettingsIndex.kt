@@ -60,7 +60,7 @@ internal class FontImport(
 
 internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
     val fonts = listOf("System", "Mono", "Serif")
-    val actions = Action.entries.filter { it != Action.Lock || sdk >= 28 }.map { it.name }
+    val actions = Action.entries.map { it.name }
     return mapOf(
         Section.Home to
             buildList {

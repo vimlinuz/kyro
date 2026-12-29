@@ -386,7 +386,7 @@ private fun HostedView(
             val actions =
                 remember(slot, info, available, width, height, minimum, maximum, minWidthDp, maxWidthDp) {
                     buildList<WidgetAction> {
-                        if (info.configure != null && android.os.Build.VERSION.SDK_INT >= 28 &&
+                        if (info.configure != null &&
                             info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
                         ) {
                             add("Widget settings" to { controller.configureAgain(slot.id) })

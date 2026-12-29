@@ -2,7 +2,6 @@ package io.github.vimlinuz.kyro
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.material3.AlertDialog
@@ -33,7 +32,7 @@ class HomeGestures : AccessibilityService() {
 
         fun recents() = connected?.performGlobalAction(GLOBAL_ACTION_RECENTS) == true
 
-        fun lock() = Build.VERSION.SDK_INT >= 28 && connected?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
+        fun lock() = connected?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
     }
 }
 
