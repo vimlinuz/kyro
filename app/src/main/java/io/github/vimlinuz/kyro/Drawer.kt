@@ -1,7 +1,7 @@
 package io.github.vimlinuz.kyro
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,6 +38,7 @@ internal fun Drawer(
     catalog: AppCatalog,
     alphabet: Alphabet,
     launch: (App) -> Unit,
+    manage: (App) -> Unit,
 ) {
     val groups = remember(apps) { apps.groupBy { it.letter } }
     val offsets = remember(groups) { groups.values.runningFold(0) { sum, group -> sum + group.size + 1 }.dropLast(1) }
@@ -69,7 +70,7 @@ internal fun Drawer(
                         fontSize = 12.sp,
                     )
                 }
-                items(entries, key = { it.key }) { AppRow(it, catalog, launch) }
+                items(entries, key = { it.key }) { AppRow(it, catalog, launch, manage) }
             }
         }
         if (!alphabet.left && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
@@ -81,12 +82,13 @@ internal fun AppRow(
     app: App,
     catalog: AppCatalog,
     launch: (App) -> Unit,
+    manage: (App) -> Unit,
 ) {
     val icon = catalog.cachedIcon(app) ?: produceState<ImageBitmap?>(null, app) { value = catalog.icon(app) }.value
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { launch(app) }
+            .combinedClickable(onLongClickLabel = "App actions", onLongClick = { manage(app) }, onClick = { launch(app) })
             .heightIn(min = 56.dp)
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,

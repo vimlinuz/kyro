@@ -32,11 +32,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var page by mutableStateOf(Page.Home)
@@ -58,6 +60,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         val catalog = AppCatalog(applicationContext)
         val contents = catalog.apps.stateIn(lifecycleScope, SharingStarted.Eagerly, emptyList())
+
+        fun setHidden(
+            app: App,
+            hide: Boolean,
+        ) {
+            lifecycleScope.launch {
+                preferences.edit { prefs ->
+                    val current = prefs[hiddenApps].orEmpty()
+                    prefs[hiddenApps] = if (hide) current + app.key else current - app.key
+                }
+            }
+        }
         setContent {
             MaterialTheme(
                 colorScheme =
@@ -74,10 +88,27 @@ class MainActivity : ComponentActivity() {
                         .safeDrawingPadding()
                         .windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
                 ) {
-                    val apps by contents.collectAsStateWithLifecycle()
+                    val installed by contents.collectAsStateWithLifecycle()
+                    val stored by preferences.data.collectAsStateWithLifecycle(null)
+                    val values = stored ?: emptyPreferences()
+                    val hiddenKeys = values[hiddenApps].orEmpty()
+                    val (hidden, apps) =
+                        remember(installed, hiddenKeys, stored == null) {
+                            if (stored == null) emptyList<App>() to emptyList() else installed.partition { it.key in hiddenKeys }
+                        }
                     LaunchedEffect(apps) { apps.take(14).forEach { catalog.icon(it) } }
-                    val values by preferences.data.collectAsStateWithLifecycle(emptyPreferences())
                     val media by remember { applicationContext.mediaSessions() }.collectAsStateWithLifecycle(null)
+                    var selected by remember(page) { mutableStateOf<App?>(null) }
+                    val manage: (App) -> Unit = { selected = it }
+                    selected?.let { app ->
+                        AppActions(app, catalog, shortcut = {
+                            selected = null
+                            if (catalog.launch(app, it)) goHome()
+                        }, hide = {
+                            selected = null
+                            setHidden(app, true)
+                        }, dismiss = { selected = null })
+                    }
                     BackHandler(page != Page.Home) { goHome() }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) goHome() }
                     var setup by remember { mutableStateOf(false) }
@@ -130,7 +161,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Settings -> {
-                                    LauncherSettings(values)
+                                    LauncherSettings(values, hidden) { setHidden(it, false) }
                                 }
 
                                 Page.Widgets -> {
@@ -138,11 +169,11 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Search -> {
-                                    Search(apps, catalog, launch)
+                                    Search(apps, catalog, launch, manage)
                                 }
 
                                 Page.Drawer -> {
-                                    Drawer(apps, catalog, alphabet, launch)
+                                    Drawer(apps, catalog, alphabet, launch, manage)
                                 }
                             }
                         }

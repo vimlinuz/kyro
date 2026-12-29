@@ -36,6 +36,7 @@ internal fun Search(
     apps: List<App>,
     catalog: AppCatalog,
     launch: (App) -> Unit,
+    manage: (App) -> Unit,
 ) {
     val index = remember(apps) { SearchIndex(apps, App::name) }
     var query by remember { mutableStateOf("") }
@@ -69,7 +70,7 @@ internal fun Search(
             items(results, key = { it.key }) { app ->
                 val tint = if (results.first() == app) Color.White.copy(alpha = 0.06f) else Color.Transparent
                 Column(Modifier.background(tint, RoundedCornerShape(14.dp))) {
-                    AppRow(app, catalog, launch)
+                    AppRow(app, catalog, launch, manage)
                 }
             }
         }

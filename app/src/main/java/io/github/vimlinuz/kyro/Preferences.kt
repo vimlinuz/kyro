@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.launch
 
@@ -32,9 +33,14 @@ internal val Context.preferences by preferencesDataStore("kyro")
 internal val twentyFour = booleanPreferencesKey("clock24")
 internal val showAlarm = booleanPreferencesKey("showAlarm")
 internal val showBattery = booleanPreferencesKey("showBattery")
+internal val hiddenApps = stringSetPreferencesKey("hidden")
 
 @Composable
-internal fun LauncherSettings(values: Preferences) {
+internal fun LauncherSettings(
+    values: Preferences,
+    hidden: List<App>,
+    restore: (App) -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
@@ -64,6 +70,12 @@ internal fun LauncherSettings(values: Preferences) {
             ) {
                 Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
                 Switch(checked, onCheckedChange = null)
+            }
+        }
+        if (hidden.isNotEmpty()) {
+            Text("Hidden apps", Modifier.padding(top = 20.dp), color = MaterialTheme.colorScheme.primary)
+            hidden.forEach { app ->
+                TextButton(onClick = { restore(app) }) { Text("Show ${app.name}") }
             }
         }
     }

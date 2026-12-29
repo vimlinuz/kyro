@@ -3,6 +3,7 @@ package io.github.vimlinuz.kyro
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.os.UserHandle
 import android.util.LruCache
 import android.widget.Toast
@@ -106,9 +107,50 @@ internal class AppCatalog(
             }.getOrNull()
         }
 
-    fun launch(app: App): Boolean =
-        try {
+    suspend fun shortcuts(app: App): List<ShortcutInfo>? =
+        withContext(Dispatchers.IO) {
+            try {
+                if (!launcher.hasShortcutHostPermission()) return@withContext null
+                val query =
+                    LauncherApps
+                        .ShortcutQuery()
+                        .setPackage(app.info.componentName.packageName)
+                        .setActivity(app.info.componentName)
+                        .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC)
+                launcher
+                    .getShortcuts(query, app.info.user)
+                    .orEmpty()
+                    .filter { it.isEnabled }
+                    .sortedBy { it.rank }
+            } catch (_: SecurityException) {
+                null
+            } catch (_: IllegalStateException) {
+                emptyList()
+            }
+        }
+
+    fun details(app: App) =
+        start(app) {
+            launcher.startAppDetailsActivity(app.info.componentName, app.info.user, null, null)
+        }
+
+    fun launch(
+        app: App,
+        shortcut: ShortcutInfo? = null,
+    ) = start(app) {
+        if (shortcut == null) {
             launcher.startMainActivity(app.info.componentName, app.info.user, null, null)
+        } else {
+            launcher.startShortcut(shortcut, null, null)
+        }
+    }
+
+    private fun start(
+        app: App,
+        action: () -> Unit,
+    ): Boolean =
+        try {
+            action()
             true
         } catch (_: RuntimeException) {
             Toast.makeText(context, "Unable to open ${app.name}", Toast.LENGTH_SHORT).show()
