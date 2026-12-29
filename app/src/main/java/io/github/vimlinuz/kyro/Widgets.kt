@@ -28,7 +28,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LifecycleStartEffect
 
 @Composable
-internal fun Widgets(values: Preferences) {
+internal fun Widgets(
+    values: Preferences,
+    media: Media?,
+) {
     val use24 = values[twentyFour] ?: true
     val context = LocalContext.current
     var battery by remember { mutableStateOf<Int?>(null) }
@@ -64,7 +67,7 @@ internal fun Widgets(values: Preferences) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Clock(0.55f, use24, stacked = false)
-        Music()
+        Music(media)
         if (values[showAlarm] !=
             false
         ) {

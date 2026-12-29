@@ -35,7 +35,10 @@ import java.time.format.DateTimeFormatter
 internal val mono = FontFamily(Font(R.font.jetbrains_mono))
 
 @Composable
-internal fun Home(use24: Boolean) {
+internal fun Home(
+    use24: Boolean,
+    media: Media?,
+) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val scale = (maxHeight.value / 620f / LocalDensity.current.fontScale).coerceIn(0.45f, 1f)
         if (maxWidth > maxHeight && maxWidth >= 480.dp) {
@@ -45,7 +48,7 @@ internal fun Home(use24: Boolean) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Clock(scale, use24) }
-                Music()
+                Music(media)
             }
             return@BoxWithConstraints
         }
@@ -54,7 +57,7 @@ internal fun Home(use24: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Clock(scale, use24)
-            Music()
+            Music(media)
         }
     }
 }

@@ -41,12 +41,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-internal fun Music() {
-    val context = LocalContext.current
-    val media by remember(context) { context.mediaSessions() }.collectAsStateWithLifecycle(null)
+internal fun Music(media: Media?) {
     Column(Modifier.padding(top = 36.dp).widthIn(max = 280.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         media?.let { NowPlaying(it) } ?: IdleNote()
     }

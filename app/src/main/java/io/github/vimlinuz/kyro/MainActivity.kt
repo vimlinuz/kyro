@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val apps by contents.collectAsStateWithLifecycle()
                     val values by preferences.data.collectAsStateWithLifecycle(emptyPreferences())
+                    val media by remember { applicationContext.mediaSessions() }.collectAsStateWithLifecycle(null)
                     BackHandler(page != Page.Home) { goHome() }
                     val launch: (App) -> Unit = { if (catalog.launch(it)) goHome() }
                     val alphabet = remember { Alphabet() }
@@ -112,7 +113,7 @@ class MainActivity : ComponentActivity() {
                                                     )
                                             }.pointerInput(Unit) { detectTapGestures(onLongPress = { page = Page.Settings }) }
                                             .pageSwipe(true) { page = it },
-                                    ) { Home(values[twentyFour] ?: true) }
+                                    ) { Home(values[twentyFour] ?: true, media) }
                                 }
 
                                 Page.Settings -> {
@@ -120,7 +121,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Widgets -> {
-                                    Widgets(values)
+                                    Widgets(values, media)
                                 }
 
                                 Page.Search -> {
