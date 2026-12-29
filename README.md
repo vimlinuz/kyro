@@ -101,6 +101,8 @@ nix develop -c skills install --frozen-lockfile
 
 ### Performance checks
 
+See the [benchmark history](benchmarks/README.md) for device results and recording instructions.
+
 Build the optimized, debug-signed APK with
 `nix develop -c ./gradlew testDebugUnitTest lintDebug assembleBenchmark`.
 The hand-authored baseline and startup profiles live in `app/src/main`.
