@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.core.graphics.withTranslation
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -61,6 +62,7 @@ internal fun Modifier.browseEdges(
             if (alphabet.side == "Off" || (alphabet.side == "Left" && !left) || (alphabet.side == "Right" && left)) return@awaitEachGesture
             val onRail = !home && left == alphabet.left
             if (onRail) down.consume()
+            var released = false
             try {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -77,9 +79,13 @@ internal fun Modifier.browseEdges(
                     alphabet.fraction = alphabet.last
                     if (!alphabet.held && home) open()
                     alphabet.held = true
-                    if (!pointer.pressed) break
+                    if (!pointer.pressed) {
+                        released = true
+                        break
+                    }
                 }
             } finally {
+                if (!released && alphabet.held) alphabet.fraction = null
                 alphabet.held = false
             }
         }
@@ -131,19 +137,26 @@ internal fun AlphabetRail(
         val normal = minOf(11.sp.toPx(), step * 0.8f)
         val magnify = minOf(step * 0.52f, 13.dp.toPx())
         val reach = 40.dp.toPx()
+        // Scale cached glyphs around the moving center instead of rasterizing new sizes.
+        paint.textSize = normal
+        val baseline = -(paint.ascent() + paint.descent()) / 2
+        val half = (paint.descent() - paint.ascent()) / 2
+        val canvas = drawContext.canvas.nativeCanvas
         labels.forEachIndexed { i, label ->
             val t = (1f - abs(i - touch) / 3.8f).coerceAtLeast(0f)
             val wave = t * t * (3f - 2f * t) * strength
             paint.color = if (i == selected) foreground else muted
             paint.alpha = if (i == selected) 255 else (255 * (1f - strength * 0.48f + wave * 0.32f)).roundToInt().coerceIn(0, 255)
-            // Quantize only glyph sizes so a drag can reuse Android's glyph cache.
             val emphasis = if (i == selected) 1.3f else 1f
-            paint.textSize = (normal * emphasis + magnify * wave).roundToInt().coerceAtLeast(1).toFloat()
+            val scale = emphasis + magnify * wave / normal.coerceAtLeast(1f)
             val x = center.x + direction * reach * wave
-            val displacement = ((i - touch) * wave * 0.32f) * minOf(step, 40.dp.toPx())
-            val baseline = (i + 0.5f) * step + displacement - (paint.ascent() + paint.descent()) / 2
-            val y = baseline.coerceIn(-paint.ascent(), maxOf(-paint.ascent(), size.height - paint.descent()))
-            drawContext.canvas.nativeCanvas.drawText(label, x, y, paint)
+            val displacement = (i - touch) * wave * 0.32f * minOf(step, reach)
+            val margin = minOf(half * scale, center.y)
+            val y = ((i + 0.5f) * step + displacement).coerceIn(margin, size.height - margin)
+            canvas.withTranslation(x, y) {
+                this.scale(scale, scale)
+                drawText(label, 0f, baseline, paint)
+            }
         }
     }
 }

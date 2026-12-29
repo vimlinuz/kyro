@@ -4,6 +4,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WidgetLayoutTest {
+    @Test fun resizeStopsAtBoundsAndReversesWithoutDeadSpace() {
+        val drag =
+            androidx.compose.ui.geometry
+                .Offset(800f, -800f)
+        val clamped = boundedDrag(drag, 100, 150, 48..200, 100..300, Placement.Center, false, 2f, true, true)
+        assertEquals(100f, clamped.x)
+        assertEquals(-100f, clamped.y)
+        assertEquals(198, resizeWidth(100, (clamped.x - 2f) / 2f, Placement.Center, false, 48..200))
+        assertEquals(0f, boundedDrag(drag, 100, 150, 48..200, 100..300, Placement.End, true, 2f, false, true).x)
+    }
+
     @Test
     fun placementSurvivesReorderAndRestore() {
         val layout = listOf(Slot(1, 100, 80, placement = Placement.End), Slot(2, 140))

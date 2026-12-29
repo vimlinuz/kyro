@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -167,6 +168,7 @@ internal fun NativeWidgets(
                                 .onGloballyPositioned { handleTop = it.positionInWindow().y }
                                 .pointerInput(groups, index, settling) {
                                     if (settling) return@pointerInput
+                                    val sizes = IntArray(groups.size)
                                     var startY = 0f
                                     detectDragGestures(onDragStart = {
                                         offset = 0f
@@ -189,7 +191,7 @@ internal fun NativeWidgets(
                                                 else -> 0f
                                             }
                                         offset += delta.y + scroll.dispatchRawDelta(dy)
-                                        val sizes = IntArray(groups.size) { heights[groups[it].first().id] ?: 0 }
+                                        groups.forEachIndexed { i, entry -> sizes[i] = heights[entry.first().id] ?: 0 }
                                         val next = dropIndex(sizes, index, offset)
                                         if (next != target && feedback) {
                                             view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
@@ -410,13 +412,25 @@ private fun HostedView(
                 }
             val dimensions = "${newWidth()} × ${newHeight()} dp" + if (!horizontal && !vertical) " · Fixed size" else ""
             header(label, dimensions, actions)
-            val align =
-                when (slot.placement) {
-                    Placement.Start -> Alignment.Start
-                    Placement.Center -> Alignment.CenterHorizontally
-                    Placement.End -> Alignment.End
-                }
-            Box(Modifier.align(align).width(newWidth().dp).height(newHeight().dp)) {
+            val moving = delta != Offset.Zero
+            val targetWidth = newWidth()
+            val targetHeight = newHeight()
+            val placement =
+                androidx.compose.animation.core.animateFloatAsState(
+                    when (slot.placement) {
+                        Placement.Start -> 0f
+                        Placement.Center -> 0.5f
+                        Placement.End -> 1f
+                    },
+                    kyroSpring(),
+                    label = "Widget alignment",
+                )
+            Box(
+                Modifier.width(targetWidth.dp).height(targetHeight.dp).offset {
+                    androidx.compose.ui.unit
+                        .IntOffset(((available - targetWidth).dp.toPx() * placement.value).roundToInt(), 0)
+                },
+            ) {
                 AndroidView<View>(
                     factory = { context ->
                         try {
@@ -451,7 +465,7 @@ private fun HostedView(
                     )
                 }
                 if (edit && (horizontal || vertical)) {
-                    val active = delta != Offset.Zero
+                    val active = moving
                     val ink = MaterialTheme.colorScheme.primary
                     val emphasis = animateFloatAsState(if (active) 1f else 0.35f, kyroSpring(), label = "Resize emphasis")
                     Box(Modifier.matchParentSize().border(1.dp, ink.copy(alpha = emphasis.value), RoundedCornerShape(radius.dp)))
@@ -470,7 +484,20 @@ private fun HostedView(
                                     }
                                 }) { change, drag ->
                                     change.consume()
-                                    delta += drag
+                                    // Discard overshoot so reversing at a size limit responds immediately.
+                                    delta =
+                                        boundedDrag(
+                                            delta + drag,
+                                            width,
+                                            height,
+                                            minWidthDp..maxWidthDp,
+                                            minimum..maximum,
+                                            slot.placement,
+                                            rtl,
+                                            density,
+                                            horizontal,
+                                            vertical,
+                                        )
                                 }
                             },
                         contentAlignment = Alignment.Center,

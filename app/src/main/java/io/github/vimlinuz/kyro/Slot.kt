@@ -129,3 +129,22 @@ internal fun resizeWidth(
         }
     return (width + (drag * scale * (if (rtl) -1 else 1)).roundToInt()).coerceIn(bounds)
 }
+
+internal fun boundedDrag(
+    drag: androidx.compose.ui.geometry.Offset,
+    width: Int,
+    height: Int,
+    widths: IntRange,
+    heights: IntRange,
+    placement: Placement,
+    rtl: Boolean,
+    density: Float,
+    horizontal: Boolean,
+    vertical: Boolean,
+): androidx.compose.ui.geometry.Offset {
+    val factor = (if (placement == Placement.Center) 2 else 1) * (if ((placement == Placement.End) != rtl) -1 else 1)
+    val x = (drag.x * factor).coerceIn((widths.first - width) * density, (widths.last - width) * density) / factor
+    val y = drag.y.coerceIn((heights.first - height) * density, (heights.last - height) * density)
+    return androidx.compose.ui.geometry
+        .Offset(if (horizontal) x else 0f, if (vertical) y else 0f)
+}

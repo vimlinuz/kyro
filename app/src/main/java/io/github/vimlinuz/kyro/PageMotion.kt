@@ -80,7 +80,8 @@ internal fun opensShadeImmediately(
 internal fun commits(
     distance: Float,
     speed: Float,
-): Boolean = distance >= 16f && speed > -640f && (distance >= 64f || speed >= 640f)
+    remaining: Float = 1f,
+): Boolean = distance >= 16f && speed > -640f && (distance >= 64f * remaining.coerceIn(0f, 1f) || speed >= 640f)
 
 private val Gesture.axis get() =
     when (this) {
@@ -161,6 +162,7 @@ internal fun Pages(
                     val tracker = VelocityTracker()
                     tracker.addPosition(down.uptimeMillis, down.position)
                     var gesture: Gesture? = null
+                    var released = false
                     var destination = Action.None
                     var start = amount
                     try {
@@ -175,7 +177,8 @@ internal fun Pages(
                                 gesture = swipeGesture(delta.x, delta.y, viewConfiguration.touchSlop) ?: continue
                                 if (returning) {
                                     if (gesture.axis.x != source.homeSwipeDirection.toFloat()) break
-                                    if (settled) axis = -gesture.axis
+                                    // Preserve the axis during an interrupted entrance.
+                                    if (settled || amount == 1f) axis = -gesture.axis
                                     other = source
                                 } else {
                                     destination = mapping(gesture)
@@ -201,15 +204,19 @@ internal fun Pages(
                                 break
                             }
                             val distance = delta.project(gesture.axis)
-                            val span = if (axis.x == 0f) size.height else size.width
+                            val span = if (gesture.axis.x == 0f) size.height else size.width
                             if (other != null) {
                                 amount = (start + (if (returning) -distance else distance) / span.coerceAtLeast(1)).coerceIn(0f, 1f)
                             }
                             if (!change.pressed) {
+                                released = true
+                                tracker.addPosition(change.uptimeMillis, change.position)
                                 val velocity = tracker.calculateVelocity()
                                 val release = Offset(velocity.x, velocity.y).project(gesture.axis) / density
                                 speed = (release * density / span.coerceAtLeast(1) * (if (returning) -1 else 1)).coerceIn(-6f, 6f)
-                                if (commits(distance / density, release)) {
+                                // An interrupted spring needs only the remaining distance.
+                                val remaining = if (returning) start else 1f - start
+                                if (commits(distance / density, release, remaining)) {
                                     if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                     if (returning) home() else invokeAction(destination)
                                 }
@@ -218,6 +225,8 @@ internal fun Pages(
                             tracker.addPosition(change.uptimeMillis, change.position)
                         }
                     } finally {
+                        // Cancellation, a second pointer or a child taking over must not fling.
+                        if (!released) speed = 0f
                         if (dragging) releaseId++
                         dragging = false
                     }

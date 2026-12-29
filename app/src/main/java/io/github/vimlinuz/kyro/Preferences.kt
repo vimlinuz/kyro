@@ -82,12 +82,13 @@ internal fun LauncherSettings(
     BackHandler(section != null || query.isNotEmpty()) {
         if (section != null) section = null else query = ""
     }
+    val direction = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -1 else 1
     AnimatedContent(
         targetState = section,
         transitionSpec = {
-            val sign = if (targetState == null) -1 else 1
-            (slideInHorizontally(kyroSpring()) { sign * it / 6 } + fadeIn(kyroSpring())) togetherWith
-                (slideOutHorizontally(kyroSpring()) { -sign * it / 8 } + fadeOut(kyroSpring(1800f)))
+            val sign = if (targetState == null) -direction else direction
+            (slideInHorizontally(kyroSpring()) { sign * it / 8 } + fadeIn(kyroSpring())) togetherWith
+                (slideOutHorizontally(kyroSpring()) { -sign * it / 8 } + fadeOut(kyroSpring()))
         },
         label = "Settings navigation",
     ) { current ->
