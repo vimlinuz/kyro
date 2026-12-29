@@ -1,10 +1,18 @@
 package io.github.vimlinuz.kyro
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import android.os.Process
 import android.os.UserHandle
+import android.os.UserManager
 import android.util.LruCache
 import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
@@ -22,6 +30,7 @@ import java.text.Collator
 internal class App(
     val info: LauncherActivityInfo,
 ) {
+    val work = info.user != Process.myUserHandle()
     val name =
         info.label
             .toString()
@@ -35,7 +44,18 @@ internal class AppCatalog(
     private val context: Context,
 ) {
     private val launcher = requireNotNull(context.getSystemService(LauncherApps::class.java))
-    private val icons = LruCache<App, ImageBitmap>(128)
+    private val icons =
+        object : LruCache<Pair<App, Boolean>, ImageBitmap>(6 * 1024 * 1024) {
+            override fun sizeOf(
+                key: Pair<App, Boolean>,
+                value: ImageBitmap,
+            ) = value.width * value.height * 4
+        }
+
+    fun trim() {
+        icons.trimToSize(1024 * 1024)
+    }
+
     private val iconLoader = Dispatchers.IO.limitedParallelism(2)
 
     val apps =
@@ -74,36 +94,77 @@ internal class AppCatalog(
                     ) = refresh()
                 }
             launcher.registerCallback(callback, android.os.Handler(android.os.Looper.getMainLooper()))
+            val profiles =
+                object : BroadcastReceiver() {
+                    override fun onReceive(
+                        context: Context,
+                        intent: Intent,
+                    ) {
+                        trySend(Unit)
+                    }
+                }
+            val filter =
+                IntentFilter(Intent.ACTION_MANAGED_PROFILE_AVAILABLE).apply {
+                    addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+                    addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
+                    addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+                    addAction(Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
+                }
+            context.registerReceiver(profiles, filter)
             trySend(Unit)
-            awaitClose { launcher.unregisterCallback(callback) }
+            awaitClose {
+                launcher.unregisterCallback(callback)
+                context.unregisterReceiver(profiles)
+            }
         }.conflate()
             .map {
                 val collator = Collator.getInstance()
+                val users = context.getSystemService(UserManager::class.java)
                 launcher.profiles
                     .flatMap { profile ->
                         try {
-                            launcher.getActivityList(null, profile)
-                        } catch (_: SecurityException) {
+                            if (users?.isQuietModeEnabled(profile) == true || users?.isUserUnlocked(profile) == false) {
+                                emptyList()
+                            } else {
+                                launcher
+                                    .getActivityList(null, profile)
+                                    .filter { it.componentName.packageName != context.packageName }
+                                    .mapNotNull { runCatching { App(it) }.getOrNull() }
+                            }
+                        } catch (_: RuntimeException) {
                             emptyList()
                         }
-                    }.filter { it.componentName.packageName != context.packageName }
-                    .map(::App)
-                    .sortedWith(compareBy(collator) { it.name })
+                    }.sortedWith(compareBy(collator) { it.name })
             }.flowOn(Dispatchers.IO)
 
-    fun cachedIcon(app: App): ImageBitmap? = icons.get(app)
+    fun cachedIcon(
+        app: App,
+        themed: Boolean = false,
+    ): ImageBitmap? = icons.get(app to themed)
 
-    suspend fun icon(app: App): ImageBitmap? =
-        cachedIcon(app) ?: withContext(iconLoader) {
-            cachedIcon(app)?.let { return@withContext it }
-            val size = (32 * context.resources.displayMetrics.density).toInt()
+    suspend fun icon(
+        app: App,
+        themed: Boolean = false,
+    ): ImageBitmap? =
+        cachedIcon(app, themed) ?: withContext(iconLoader) {
+            cachedIcon(app, themed)?.let { return@withContext it }
+            val size = (40 * context.resources.displayMetrics.density).toInt()
             runCatching {
-                app.info
-                    .getBadgedIcon(0)
+                val raw = app.info.getIcon(0)
+                val mask = if (themed && Build.VERSION.SDK_INT >= 33) (raw as? AdaptiveIconDrawable)?.monochrome else null
+                val drawable =
+                    if (mask != null) {
+                        mask.mutate().setTint(android.graphics.Color.WHITE)
+                        AdaptiveIconDrawable(ColorDrawable(0xff303337.toInt()), mask)
+                    } else {
+                        raw
+                    }
+                context.packageManager
+                    .getUserBadgedIcon(drawable, app.info.user)
                     .toBitmap(size, size)
                     .also { it.prepareToDraw() }
                     .asImageBitmap()
-                    .also { icons.put(app, it) }
+                    .also { icons.put(app to themed, it) }
             }.getOrNull()
         }
 
