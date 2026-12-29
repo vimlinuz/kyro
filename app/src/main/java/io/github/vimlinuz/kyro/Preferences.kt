@@ -169,6 +169,10 @@ internal fun LauncherSettings(
                     }
                 }
 
+                Section.Backup -> {
+                    BackupSettings(values)
+                }
+
                 Section.Manage -> {
                     ManageApps(values, apps, hidden, setHidden)
                 }

@@ -200,7 +200,7 @@ internal fun NativeWidgets(
                                     }
                                 }
                         }
-                    key(slot.id) {
+                    key(slot.id, controller.revision.intValue) {
                         HostedView(controller, slot, edit) { label, dimensions, extra ->
                             AnimatedVisibility(edit, enter = expandVertically(kyroSpring()), exit = shrinkVertically(kyroSpring())) {
                                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
