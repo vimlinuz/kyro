@@ -31,6 +31,10 @@ class HomeGestures : AccessibilityService() {
 
         fun notifications() = connected?.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS) == true
 
+        val available get() = connected != null
+
+        fun quickSettings() = connected?.performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS) == true
+
         fun recents() = connected?.performGlobalAction(GLOBAL_ACTION_RECENTS) == true
 
         fun lock() = Build.VERSION.SDK_INT >= 28 && connected?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
