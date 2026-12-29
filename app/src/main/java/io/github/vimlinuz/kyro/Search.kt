@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -30,17 +31,21 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
 
 @Composable
 internal fun Search(
     apps: List<App>,
     catalog: AppCatalog,
+    values: Preferences,
     launch: (App) -> Unit,
     manage: (App) -> Unit,
 ) {
-    val index = remember(apps) { SearchIndex(apps, App::name) }
+    val index = remember(apps, values) { SearchIndex(apps, { values.frequency(it.key) }, App::name) }
+    val (recent, frequent) = remember(apps, values) { values.suggestions(apps, App::key) }
     var query by remember { mutableStateOf("") }
-    val results = remember(index, query) { index.find(query) }
+    val suggest = query.isBlank() && recent.isNotEmpty()
+    val results = remember(index, query) { if (suggest) recent + frequent else index.find(query) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Column(Modifier.padding(24.dp)) {
@@ -67,6 +72,15 @@ internal fun Search(
         )
         if (results.isEmpty()) Text("No matching apps", Modifier.padding(20.dp), color = Color.White)
         LazyColumn(Modifier.padding(top = 12.dp)) {
+            if (suggest) {
+                listOf("Recent" to recent, "Frequent" to frequent).forEach { (title, entries) ->
+                    if (entries.isNotEmpty()) {
+                        item(title) { Text(title, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        items(entries, key = { it.key }) { AppRow(it, catalog, launch, manage) }
+                    }
+                }
+                return@LazyColumn
+            }
             items(results, key = { it.key }) { app ->
                 val tint = if (results.first() == app) Color.White.copy(alpha = 0.06f) else Color.Transparent
                 Column(Modifier.background(tint, RoundedCornerShape(14.dp))) {

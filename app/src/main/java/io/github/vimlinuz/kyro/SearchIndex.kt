@@ -2,6 +2,7 @@ package io.github.vimlinuz.kyro
 
 internal class SearchIndex<T>(
     entries: List<T>,
+    private val frequency: (T) -> Long = { 0L },
     name: (T) -> String,
 ) {
     private val names = entries.map { it to name(it).lowercase() }
@@ -21,7 +22,7 @@ internal class SearchIndex<T>(
                         else -> return@mapNotNull null
                     }
                 app to rank
-            }.sortedBy { it.second }
+            }.sortedWith(compareBy<Pair<T, Int>> { it.second }.thenByDescending { frequency(it.first) })
             .map { it.first }
     }
 

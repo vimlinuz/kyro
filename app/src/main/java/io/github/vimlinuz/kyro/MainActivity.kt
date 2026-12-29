@@ -61,6 +61,11 @@ class MainActivity : ComponentActivity() {
         val catalog = AppCatalog(applicationContext)
         val contents = catalog.apps.stateIn(lifecycleScope, SharingStarted.Eagerly, emptyList())
 
+        fun launched(app: App) {
+            lifecycleScope.launch { preferences.edit { it.recordLaunch(app.key, System.currentTimeMillis()) } }
+            goHome()
+        }
+
         fun setHidden(
             app: App,
             hide: Boolean,
@@ -103,14 +108,14 @@ class MainActivity : ComponentActivity() {
                     selected?.let { app ->
                         AppActions(app, catalog, shortcut = {
                             selected = null
-                            if (catalog.launch(app, it)) goHome()
+                            if (catalog.launch(app, it)) launched(app)
                         }, hide = {
                             selected = null
                             setHidden(app, true)
                         }, dismiss = { selected = null })
                     }
                     BackHandler(page != Page.Home) { goHome() }
-                    val launch: (App) -> Unit = { if (catalog.launch(it)) goHome() }
+                    val launch: (App) -> Unit = { if (catalog.launch(it)) launched(it) }
                     var setup by remember { mutableStateOf(false) }
                     if (setup) GestureSetup { setup = false }
                     val alphabet = remember { Alphabet() }
@@ -169,7 +174,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Search -> {
-                                    Search(apps, catalog, launch, manage)
+                                    Search(apps, catalog, values, launch, manage)
                                 }
 
                                 Page.Drawer -> {
