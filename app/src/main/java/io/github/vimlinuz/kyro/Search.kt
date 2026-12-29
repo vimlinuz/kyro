@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,6 +41,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -158,7 +158,9 @@ internal fun Search(
                 listOf("Recent" to recent, "Frequent" to frequent).forEach { (title, entries) ->
                     if (entries.isNotEmpty()) {
                         item(title) { SearchHeading(title) }
-                        items(entries, key = { it.key }) { AppRow(it, catalog, launch, manage, resultMotion()) }
+                        items(entries, key = { it.key }) {
+                            AppRow(it, catalog, launch, manage, Modifier.animateItem(null, resultPlacement, null))
+                        }
                     }
                 }
                 return@LazyColumn
@@ -167,7 +169,7 @@ internal fun Search(
                 when (provider) {
                     Provider.Apps -> {
                         items(results, key = { it.key }) { app ->
-                            AppRow(app, catalog, launch, manage, resultMotion(), query)
+                            AppRow(app, catalog, launch, manage, Modifier.animateItem(null, resultPlacement, null), query)
                         }
                     }
 
@@ -175,7 +177,11 @@ internal fun Search(
                         if (settings.isNotEmpty()) {
                             item("settings") { SearchHeading(provider.label) }
                             items(settings, key = { it.second }) { (name, action) ->
-                                ResultRow(name, query, resultMotion().clickable { context.openExternal(Intent(action)) }) {
+                                ResultRow(
+                                    name,
+                                    query,
+                                    Modifier.animateItem(null, resultPlacement, null).clickable { context.openExternal(Intent(action)) },
+                                ) {
                                     Icon(Icons.Default.Settings, null, tint = colors.onSurfaceVariant)
                                 }
                             }
@@ -186,7 +192,13 @@ internal fun Search(
                         if (contacts.isNotEmpty()) {
                             item("contacts") { SearchHeading(provider.label) }
                             items(contacts, key = { it.second.toString() }) { (name, uri) ->
-                                ResultRow(name, query, resultMotion().clickable { context.openExternal(Intent(Intent.ACTION_VIEW, uri)) }) {
+                                ResultRow(
+                                    name,
+                                    query,
+                                    Modifier.animateItem(null, resultPlacement, null).clickable {
+                                        context.openExternal(Intent(Intent.ACTION_VIEW, uri))
+                                    },
+                                ) {
                                     Icon(Icons.Default.Person, null, tint = colors.onSurfaceVariant)
                                 }
                             }
@@ -198,8 +210,7 @@ internal fun Search(
     }
 }
 
-private fun LazyItemScope.resultMotion() =
-    Modifier.animateItem(fadeInSpec = null, placementSpec = spring(dampingRatio = 1f, stiffness = 850f), fadeOutSpec = null)
+private val resultPlacement = spring<IntOffset>(dampingRatio = 1f, stiffness = 850f)
 
 @Composable
 private fun SearchHeading(title: String) {

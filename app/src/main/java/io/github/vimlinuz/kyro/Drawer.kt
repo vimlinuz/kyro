@@ -33,8 +33,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -134,8 +135,8 @@ internal fun ResultRow(
 ) {
     val options = LocalOptions.current
     val iconSize = (options.choice("icons", "32").toIntOrNull() ?: 32).dp
-    val screenHeight = LocalConfiguration.current.screenHeightDp
-    val rowHeight = options.choice("spacing", "Auto").toIntOrNull() ?: (screenHeight / 14).coerceIn(48, 64)
+    val windowHeight = LocalWindowInfo.current.containerSize.height / LocalDensity.current.density
+    val rowHeight = options.choice("spacing", "Auto").toIntOrNull() ?: (windowHeight / 14).toInt().coerceIn(48, 64)
     val color = MaterialTheme.colorScheme.primary
     val label =
         remember(name, query, color) {
