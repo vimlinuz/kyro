@@ -62,12 +62,17 @@ class MainActivity : ComponentActivity() {
                                     var delta = Offset.Zero
                                     detectDragGestures(onDragStart = { delta = Offset.Zero }, onDragEnd = {
                                         if (-delta.y > maxOf(48.dp.toPx(), abs(delta.x))) page = Page.Drawer
+                                        if (-delta.x > maxOf(48.dp.toPx(), abs(delta.y))) page = Page.Search
                                     }) { change, amount ->
                                         change.consume()
                                         delta += amount
                                     }
                                 },
                             ) { Home() }
+                        }
+
+                        Page.Search -> {
+                            Search(apps, catalog, launch)
                         }
 
                         Page.Drawer -> {
@@ -80,4 +85,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { Home, Drawer }
+private enum class Page { Home, Drawer, Search }
