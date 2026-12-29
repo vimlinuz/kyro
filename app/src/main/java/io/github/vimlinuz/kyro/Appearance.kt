@@ -1,6 +1,7 @@
 package io.github.vimlinuz.kyro
 
 import android.os.Build
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -68,6 +69,8 @@ internal fun MainActivity.Appearance(
     val clock = importedFont(values, "clockFont")
     val apps = importedFont(values, "font")
     CompositionLocalProvider(LocalOptions provides values, LocalClockFont provides clock, LocalAppFont provides apps) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme) {
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }
