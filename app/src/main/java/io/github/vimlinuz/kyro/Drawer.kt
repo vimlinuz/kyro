@@ -34,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 internal fun Drawer(
@@ -53,16 +53,16 @@ internal fun Drawer(
     val feedback = LocalOptions.current[vibrate] != false
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
-        snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.conflate().collect { (index, held) ->
-            if (index == null) return@collect
+        snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
+            if (index == null) return@collectLatest
+            // The rail draws every pointer sample. Skip intermediate list layouts during a flick.
+            if (held) delay(36)
             if (held && feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
                 state.requestScrollToItem(target)
             }
-            if (held) {
-                delay(48)
-            } else if (!alphabet.held) {
+            if (!held && !alphabet.held) {
                 alphabet.fraction = null
             }
         }
