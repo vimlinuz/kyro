@@ -7,11 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -78,13 +75,18 @@ internal fun Widgets(
     var picker by rememberSaveable(paused) { mutableStateOf(false) }
     BackHandler(active && edit) { edit = false }
     Column(Modifier.fillMaxSize()) {
-        AnimatedVisibility(edit, enter = expandVertically(kyroSpring()), exit = shrinkVertically(kyroSpring())) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton({ picker = true }) {
-                    Icon(Icons.Outlined.Add, null)
-                    Text("Add widget", Modifier.padding(start = 8.dp))
+        if (!paused) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = if (edit) Arrangement.SpaceBetween else Arrangement.End,
+            ) {
+                if (edit) {
+                    TextButton({ picker = true }) {
+                        Icon(Icons.Outlined.Add, null)
+                        Text("Add widget", Modifier.padding(start = 8.dp))
+                    }
                 }
-                TextButton({ edit = false }) { Text("Done") }
+                TextButton({ edit = !edit }) { Text(if (edit) "Done" else "Edit") }
             }
         }
         Column(
@@ -92,15 +94,20 @@ internal fun Widgets(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(scroll)
-                .padding(pageInset),
+                .padding(horizontal = pageInset, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Clock(0.55f, use24, stacked = false) }
-                if (!paused && !edit) TextButton({ edit = true }) { Text("Edit") }
-            }
+            Clock(0.55f, use24, stacked = false)
             Music(media, values[hideMusic] == true, active)
             if (values[showAlarm] != false) {
-                alarm?.let { Text("Next alarm    $it", Modifier.padding(top = pageInset), color = MaterialTheme.colorScheme.primary) }
+                alarm?.let {
+                    Text(
+                        "Next alarm    $it",
+                        Modifier.padding(top = pageInset),
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             if (paused) {
                 Text("Android widgets paused", Modifier.padding(top = pageInset))
