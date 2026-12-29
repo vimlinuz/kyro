@@ -21,6 +21,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
@@ -28,6 +33,7 @@ import kotlin.math.abs
 internal class Alphabet {
     var left by mutableStateOf(false)
     var held by mutableStateOf(false)
+    var last = 0f
     var fraction by mutableStateOf<Float?>(null)
 
     fun index(count: Int): Int? = fraction?.takeIf { count > 0 }?.let { (it * count).toInt().coerceIn(0, count - 1) }
@@ -53,7 +59,7 @@ internal fun Modifier.browseEdges(
             try {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
+                    val pointer = event.changes.singleOrNull()?.takeIf { it.id == down.id && !it.isConsumed } ?: break
                     val delta = pointer.position - down.position
                     if (!onRail && !alphabet.held) {
                         if (!pointer.pressed) break
@@ -62,7 +68,8 @@ internal fun Modifier.browseEdges(
                     }
                     pointer.consume()
                     alphabet.left = left
-                    alphabet.fraction = (pointer.position.y / size.height).coerceIn(0f, 1f)
+                    alphabet.last = (pointer.position.y / size.height).coerceIn(0f, 1f)
+                    alphabet.fraction = alphabet.last
                     if (!alphabet.held && home) open()
                     alphabet.held = true
                     if (!pointer.pressed) break
@@ -92,17 +99,33 @@ internal fun AlphabetRail(
     val foreground = MaterialTheme.colorScheme.primary.toArgb()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
     val strength by animateFloatAsState(if (alphabet.held) 1f else 0f, tween(100), label = "Alphabet wave")
-    Canvas(Modifier.width(48.dp).fillMaxHeight()) {
+    Canvas(
+        Modifier.width(48.dp).fillMaxHeight().semantics {
+            val last = letters.lastIndex
+            val index = current().coerceIn(0, last)
+            contentDescription = "Jump to letter ${letters[index]}"
+            if (last >
+                0
+            ) {
+                progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..last.toFloat(), last - 1)
+                setProgress {
+                    alphabet.fraction = (it.coerceIn(0f, last.toFloat()) + 0.5f) / letters.size
+                    true
+                }
+            }
+        },
+    ) {
         val step = size.height / letters.size
-        val touch = alphabet.fraction?.times(letters.size)?.minus(0.5f)
+        val touch = alphabet.last * letters.size - 0.5f
         val selected = alphabet.index(letters.size) ?: current()
         val direction = if (alphabet.left) 1f else -1f
         labels.forEachIndexed { i, label ->
-            val wave = if (touch == null) 0f else (1f - abs(i - touch) / 3f).coerceAtLeast(0f) * strength
+            val t = (1f - abs(i - touch) / 3.8f).coerceAtLeast(0f)
+            val wave = t * t * (3f - 2f * t) * strength
             paint.color = if (i == selected) foreground else muted
-            paint.textSize = minOf(11.sp.toPx(), step * 0.8f) * (if (i == selected) 1.5f else 1f) + 3.dp.toPx() * wave
-            val x = center.x + direction * 20.dp.toPx() * wave * wave
-            val y = (i + 0.5f) * step - (paint.ascent() + paint.descent()) / 2
+            paint.textSize = minOf(11.sp.toPx(), step * 0.8f) * (if (i == selected) 1.25f else 1f) + minOf(step * 0.38f, 9.dp.toPx()) * wave
+            val x = center.x + direction * 32.dp.toPx() * wave
+            val y = (i + 0.5f + (i - touch) * wave * 0.2f) * step - (paint.ascent() + paint.descent()) / 2
             drawContext.canvas.nativeCanvas.drawText(label, x, y, paint)
         }
     }
