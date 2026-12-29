@@ -31,6 +31,8 @@ class HomeGestures : AccessibilityService() {
 
         fun notifications() = connected?.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS) == true
 
+        fun recents() = connected?.performGlobalAction(GLOBAL_ACTION_RECENTS) == true
+
         fun lock() = Build.VERSION.SDK_INT >= 28 && connected?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
     }
 }

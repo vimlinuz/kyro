@@ -20,7 +20,7 @@ your current launcher to try it before choosing it as your default home app.
 - Restore hidden apps under **Settings → Hidden apps** by tapping Show beside an app.
   Hiding only affects Kyro. Android settings and other launchers still list the app.
 - Swipe down on home for notifications or double-tap empty space to lock
-  (Android 9+). Either gesture offers setup for the optional Kyro gestures
+  (Android 9+). These gestures and quick Recents offer setup for the optional Kyro gestures
   service in Android Accessibility settings. It requests no screen content or
   accessibility events. Disable it there to revoke access.
 - Swipe right to open Widgets. Swipe left from Widgets to return home.
@@ -48,8 +48,9 @@ apps. Search text is never written to disk.
 Open **Setup and permissions** from Kyro settings to revisit first-run setup.
 All access is optional. Change the six home gestures in settings. If you
 reassign long press, a single tap on empty space opens settings. The alphabet
-rail supports either edge, both, or neither. Swipe up and hold from the system
-navigation area for Android Recents.
+rail supports either edge, both, or neither. On Home, swipe up just above the center
+of the navigation bar for Recents without holding. Disable this shortcut in
+**Settings → Gestures**. Android still handles swipes starting on the bar itself.
 
 - Change clock size, typeface and alignment, wallpaper dimming, status bar,
   list size and spacing, and gesture feedback. System colors require Android 12. Android 13 can use themed icon masks. Other icons use grayscale.

@@ -126,7 +126,7 @@ internal fun LauncherSettings(
                         }
 
                         Section.Gestures -> {
-                            listOf(vibrate to "Gesture feedback")
+                            listOf(vibrate to "Gesture feedback", quickRecents to "Swipe up just above the navigation bar for Recents")
                         }
 
                         Section.Drawer -> {

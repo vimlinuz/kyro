@@ -189,6 +189,7 @@ class MainActivity : ComponentActivity() {
                     val perform: (Action) -> Unit = { action ->
                         when (action) {
                             Action.Notifications -> if (!HomeGestures.notifications()) setup = true
+                            Action.Recents -> if (!HomeGestures.recents()) setup = true
                             Action.Lock -> if (Build.VERSION.SDK_INT >= 28 && !HomeGestures.lock()) setup = true
                             else -> action.destination?.let { page = it }
                         }

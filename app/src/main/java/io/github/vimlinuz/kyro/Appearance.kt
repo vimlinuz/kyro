@@ -22,6 +22,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 internal val accent = booleanPreferencesKey("accent")
 internal val status = booleanPreferencesKey("status")
 internal val adaptive = booleanPreferencesKey("adaptive")
+internal val quickRecents = booleanPreferencesKey("quickRecents")
 internal val vibrate = booleanPreferencesKey("haptics")
 internal val LocalOptions = staticCompositionLocalOf { emptyPreferences() }
 

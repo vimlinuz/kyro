@@ -59,6 +59,7 @@ internal enum class Action(
     Widgets(Page.Widgets),
     Settings(Page.Settings),
     Notifications,
+    Recents,
     Lock,
     None,
 }
@@ -73,6 +74,12 @@ internal enum class Gesture(
     DoubleTap(Action.Lock),
     Hold(Action.Settings),
 }
+
+internal fun startsQuickRecents(
+    gesture: Gesture,
+    fromCenterDp: Float,
+    fromBottomDp: Float,
+) = gesture == Gesture.Up && abs(fromCenterDp) <= 80f && fromBottomDp in 0f..48f
 
 internal fun opensShadeImmediately(
     gesture: Gesture,
@@ -128,6 +135,7 @@ internal fun Pages(
     val mapping by rememberUpdatedState(action)
     val invokeAction by rememberUpdatedState(perform)
     val view = LocalView.current
+    val recentsEnabled by rememberUpdatedState(LocalOptions.current[quickRecents] != false)
     val feedback by rememberUpdatedState(LocalOptions.current[vibrate] != false)
     var other by remember { mutableStateOf<Page?>(null) }
     var axis by remember { mutableStateOf(Offset.Zero) }
@@ -201,7 +209,15 @@ internal fun Pages(
                                     if (settled) axis = -gesture.axis
                                     other = source
                                 } else {
-                                    destination = mapping(gesture)
+                                    // The parent already excludes Android's mandatory navigation insets.
+                                    val fromCenter = (down.position.x - size.width / 2f) / density
+                                    val fromBottom = (size.height - down.position.y) / density
+                                    destination =
+                                        if (recentsEnabled && startsQuickRecents(gesture, fromCenter, fromBottom)) {
+                                            Action.Recents
+                                        } else {
+                                            mapping(gesture)
+                                        }
                                     if (destination == Action.None) break
                                     if (destination.destination != other) amount = 0f
                                     other = destination.destination
@@ -212,7 +228,12 @@ internal fun Pages(
                                 dragging = true
                             }
                             change.consume()
-                            if (opensShadeImmediately(gesture, destination, delta.x / density, delta.y / density)) {
+                            if (opensShadeImmediately(gesture, destination, delta.x / density, delta.y / density) ||
+                                (
+                                    destination == Action.Recents && delta.project(gesture.axis) >= 32.dp.toPx() &&
+                                        direction(delta, viewConfiguration.touchSlop) == gesture
+                                )
+                            ) {
                                 invokeAction(destination)
                                 if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                 // awaitEachGesture waits for all pointers up, avoiding a second dispatch on release.

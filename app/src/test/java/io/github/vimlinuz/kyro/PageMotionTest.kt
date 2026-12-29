@@ -6,6 +6,15 @@ import org.junit.Test
 
 class PageMotionTest {
     @Test
+    fun quickRecentsOnlyStartsAboveTheCenterOfTheNavigationBar() {
+        assertEquals(true, startsQuickRecents(Gesture.Up, 0f, 1f))
+        assertEquals(true, startsQuickRecents(Gesture.Up, -80f, 48f))
+        assertEquals(false, startsQuickRecents(Gesture.Up, 81f, 12f))
+        assertEquals(false, startsQuickRecents(Gesture.Up, 0f, 49f))
+        assertEquals(false, startsQuickRecents(Gesture.Left, 0f, 20f))
+    }
+
+    @Test
     fun onlyDownwardNotificationSwipesTriggerEarly() {
         assertEquals(true, opensShadeImmediately(Gesture.Down, Action.Notifications, 4f, 24f))
         assertEquals(false, opensShadeImmediately(Gesture.Down, Action.Notifications, 0f, 23f))
