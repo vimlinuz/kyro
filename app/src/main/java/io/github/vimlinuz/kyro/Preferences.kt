@@ -72,6 +72,7 @@ internal fun LauncherSettings(
     hidden: List<App>,
     apps: List<App>,
     catalog: AppCatalog,
+    widgets: WidgetController,
     setup: () -> Unit,
     restore: (App) -> Unit,
 ) {
@@ -107,6 +108,9 @@ internal fun LauncherSettings(
                     TextButton(setup) { Text("Setup and permissions") }
                 }
                 if (current == Section.Widgets) {
+                    var picker by rememberSaveable { mutableStateOf(false) }
+                    TextButton({ picker = true }, enabled = values[widgetsPaused] != true) { Text("Add widget") }
+                    if (picker) WidgetPicker(widgets) { picker = false }
                     Choice(values, "widgetRadius", "Corner radius (dp)", "0", listOf("0", "8", "12", "16", "24", "32"))
                     Choice(values, "widgetOpacity", "Background opacity (%)", "100", listOf("0", "25", "50", "75", "100"))
                     Text(

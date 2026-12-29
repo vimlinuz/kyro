@@ -76,7 +76,6 @@ internal fun NativeWidgets(
 ) {
     val order = LocalOptions.current[widgetOrder]
     val list = remember(order) { slots(order) }
-    var picker by remember { mutableStateOf(false) }
     var edit by remember { mutableStateOf(false) }
     if (list.isNotEmpty()) {
         LifecycleStartEffect(controller) {
@@ -226,12 +225,10 @@ internal fun NativeWidgets(
                 }
             }
         }
+        TextButton({ edit = !edit }, Modifier.padding(top = 16.dp)) {
+            Text(if (edit) "Done" else "Edit widgets")
+        }
     }
-    Row(Modifier.padding(top = 16.dp)) {
-        TextButton({ picker = true }) { Text("Add widget") }
-        if (list.isNotEmpty()) TextButton({ edit = !edit }) { Text(if (edit) "Done" else "Edit widgets") }
-    }
-    if (picker) WidgetPicker(controller) { picker = false }
 }
 
 @Suppress("DEPRECATION")
@@ -420,7 +417,7 @@ private fun HostedView(
 }
 
 @Composable
-private fun WidgetPicker(
+internal fun WidgetPicker(
     controller: WidgetController,
     dismiss: () -> Unit,
 ) {

@@ -57,7 +57,7 @@ of the navigation bar for Recents without holding. Disable this shortcut in
 - Search includes common Android settings screens after two characters.
   Enable contact search to include local contact names. Results are never
   stored. Disable it in setup or revoke Contacts access in Android settings.
-- Tap **Add widget** to find widgets supplied by installed apps. The picker uses
+- Go to **Settings → Widgets → Add widget** to find widgets supplied by installed apps. The picker uses
   provider preview images or app icons. Android may ask you to approve binding
   and complete the provider's configuration.
 - In **Edit widgets**, drag Move or use Up and Down. Drag the corner to resize

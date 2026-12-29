@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Settings -> {
-                                    LauncherSettings(values, hidden, apps, catalog, { access = true }) { setHidden(it, false) }
+                                    LauncherSettings(values, hidden, apps, catalog, widgets, { access = true }) { setHidden(it, false) }
                                 }
 
                                 Page.Widgets -> {
