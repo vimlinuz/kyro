@@ -4,6 +4,8 @@
 
 ### Interaction and accessibility
 
+- Choose from seven optional music visualizers with per-page placement, size, intensity and color. The preview uses simulated motion. Audio-reactive mode requires separate consent.
+
 - Configure **Clock and date** and **Music** with separate Home and Widgets previews. Each component can follow Home while keeping visibility independent. Turning off sharing restores the previous Widgets choices.
 - Choose an inline or stacked Home clock and show or hide the time, date and next alarm separately. Find wallpaper and charging controls under **Home screen**.
 

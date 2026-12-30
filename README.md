@@ -56,13 +56,14 @@ Android handles gestures that start on the navigation bar. Customize swipes in *
 
 Read the [privacy policy](PRIVACY.md) and [changelog](CHANGELOG.md).
 
-Kyro works offline. It keeps launch counts and times locally for suggestions and does not save search queries. All three permissions below are optional.
+Kyro works offline. It keeps launch counts and times locally for suggestions and does not save search queries. The access options below are optional.
 
-| Access                              | What it enables                                                                                                      |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Notification access                 | Control music and optionally show [notification indicators and app menu previews](docs/guide.md#notifications)       |
-| Contacts                            | Match names from the device in search                                                                                |
-| Kyro gestures accessibility service | Open Recents, show notifications and lock the screen. The service requests no screen content or accessibility events |
+| Access                              | What it enables                                                                                                                           |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Notification access                 | Control music and optionally show [notification indicators and app menu previews](docs/guide.md#notifications)                            |
+| Contacts                            | Match names from the device in search                                                                                                     |
+| Microphone                          | Enable the [audio-reactive visualizer](docs/guide.md#music-visualizer) for device playback. Simulated styles require no audio permission. |
+| Kyro gestures accessibility service | Open Recents, show notifications and lock the screen. The service requests no screen content or accessibility events                      |
 
 Some clock apps, including Samsung Clock, require the install-time `SET_ALARM` permission to show alarms and timers. Kyro only opens these screens. It does not set alarms or start timers.
 

@@ -111,6 +111,12 @@ By default the widget disappears when there’s no session. **Hide after pause**
 
 The bar updates roughly once per pixel during playback. Dragging follows your finger directly. With only the times visible, the display updates once per playback second. Hiding both stops periodic progress updates without pausing your music.
 
+### Music visualizer
+
+Open **Settings → Music → Home** or **Widgets** and select **Visualizer**. It starts off. Choose Equalizer, Waveform, Spectrum, Circular, Dots, Mirror or Minimal. Automatic placement puts Circular around the artwork and Minimal beside the song text. Other styles appear above the controls. If the chosen artwork or text is missing, the visualizer uses a separate row. **Replace seek bar** temporarily hides the seek bar and preserves its setting. Adjust height, sensitivity, intensity and artwork color in the live preview.
+
+Motion is simulated by default. **Audio-reactive mode** uses the device output mix, including other apps, and requests microphone access. Previews always use simulated data. If Android denies access or cannot start the effect, simulated motion continues. Some players may supply silent data. Animation stops on pause, when hidden, in Battery Saver and with system animations disabled. The audio opt-in stays on this device.
+
 ## Widgets page
 
 In **Settings → Widgets**, turn off **Show Edit button** to remove the toolbar and reclaim its space. You can still add widgets from Settings. Turn the button back on to move, resize or remove widgets.
