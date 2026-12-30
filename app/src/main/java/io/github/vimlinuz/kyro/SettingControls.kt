@@ -64,16 +64,9 @@ internal fun SettingToggle(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val checked = values[setting.key] ?: setting.default
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).heightIn(min = 56.dp).toggleable(checked, role = Role.Switch) { enabled ->
-                scope.launch { context.saveOptions { it[setting.key] = enabled } }
-            },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(setting.title, Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
-            Switch(checked, onCheckedChange = null)
-        }
+    ToggleRow(setting.title, checked, { enabled ->
+        scope.launch { context.saveOptions { it[setting.key] = enabled } }
+    }) {
         if (checked != setting.default) {
             ResetSetting(setting.title) {
                 scope.launch { context.saveOptions { it.remove(setting.key) } }
@@ -81,6 +74,29 @@ internal fun SettingToggle(
         } else {
             Spacer(Modifier.width(touchTarget))
         }
+    }
+}
+
+@Composable
+internal fun ToggleRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange).heightIn(min = 60.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Switch(checked, onCheckedChange = null)
+            Text(
+                title,
+                Modifier.weight(1f).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        actions()
     }
 }
 

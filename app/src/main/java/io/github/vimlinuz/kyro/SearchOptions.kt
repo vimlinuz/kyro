@@ -3,11 +3,11 @@ package io.github.vimlinuz.kyro
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,8 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -77,27 +76,32 @@ internal fun SearchOptions(values: Preferences) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     order.forEachIndexed { index, provider ->
-        Row(Modifier.heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(provider.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            val default = provider.enabledByDefault
-            if ((values[provider.key] ?: default) != default) {
+        val enabled = values[provider.key] ?: provider.enabledByDefault
+        val needsPermission = provider == Provider.Contacts && !allowed
+        ToggleRow(provider.label, enabled && !needsPermission, { checked ->
+            if (checked && needsPermission) {
+                request.launch(android.Manifest.permission.READ_CONTACTS)
+            } else {
+                enable(provider, checked)
+            }
+        }) {
+            if (enabled != provider.enabledByDefault) {
                 ResetSetting(provider.label) {
                     scope.launch { context.saveOptions { it.remove(provider.key) } }
                 }
             }
             if (index > 0) {
-                TextButton({
+                IconButton({
                     val updated = order.toMutableList().apply { add(index - 1, removeAt(index)) }
                     scope.launch { context.saveOptions { it[orderKey] = updated.joinToString(",") { p -> p.name } } }
-                }) { Text("Move up") }
-            }
-            Switch(provider in values.providers() && (provider != Provider.Contacts || allowed), {
-                if (it && provider == Provider.Contacts && !allowed) {
-                    request.launch(android.Manifest.permission.READ_CONTACTS)
-                } else {
-                    enable(provider, it)
+                }) {
+                    Icon(
+                        painterResource(R.drawable.settings_move_up),
+                        "Move ${provider.label} up",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }, modifier = Modifier.semantics { contentDescription = provider.label })
+            }
         }
     }
     var confirm by remember { mutableStateOf(false) }
