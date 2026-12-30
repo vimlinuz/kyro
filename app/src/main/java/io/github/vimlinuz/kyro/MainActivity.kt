@@ -259,7 +259,7 @@ class MainActivity : ComponentActivity() {
                                                     onDoubleTap = { perform(values.action(Gesture.DoubleTap)) },
                                                 )
                                             },
-                                    ) { Home(values[twentyFour] ?: true, media, values[hideMusic] == true, page == Page.Home) }
+                                    ) { Home(values[twentyFour] ?: true, media, page == Page.Home) }
                                 }
 
                                 Page.Settings -> {

@@ -99,7 +99,7 @@ internal fun Widgets(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Clock(0.55f, use24, stacked = false)
-            if (values[widgetMusic] != false) Music(media, values[hideMusic] == true, active && !picker, widgets = true)
+            Music(media, active && !picker, widgets = true)
             if (values[showAlarm] != false) {
                 alarm?.let {
                     Text(

@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -56,14 +59,16 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun Music(
     players: Players,
-    hideIdle: Boolean,
     active: Boolean,
     widgets: Boolean = false,
 ) {
     val options = (if (widgets) MusicPage.Widgets else MusicPage.Home).read(LocalOptions.current)
     val media = players.current
-    if (players.expired || (media == null && hideIdle)) return
-    Column(Modifier.padding(top = 36.dp).widthIn(max = 280.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    if (!options.visible || players.expired || (media == null && options.hide)) return
+    Column(
+        Modifier.padding(top = 36.dp).widthIn(max = if (options.inline) 360.dp else 280.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         if (media == null) {
             IdleNote()
         } else {
@@ -158,72 +163,146 @@ private fun NowPlaying(
             }
         }, confirmButton = { TextButton({ switching = false }) { Text("Close") } })
     }
-    val description = media.metadata?.description
-    Row(
-        modifier =
-            if (!options.tap && players.sessions.size == 1) {
-                Modifier
-            } else {
-                Modifier.combinedClickable(
-                    onClickLabel = if (options.tap) "Open music app" else "Switch music player",
-                    onLongClickLabel = "Switch music player",
-                    onLongClick = if (options.tap && players.sessions.size > 1) ({ switching = true }) else null,
-                    onClick = {
-                        if (!options.tap) {
-                            switching = true
-                            return@combinedClickable
+    val headerModifier =
+        if (!options.tap && players.sessions.size == 1) {
+            Modifier
+        } else {
+            Modifier.combinedClickable(
+                onClickLabel = if (options.tap) "Open music app" else "Switch music player",
+                onLongClickLabel = "Switch music player",
+                onLongClick = if (options.tap && players.sessions.size > 1) ({ switching = true }) else null,
+                onClick = {
+                    if (!options.tap) {
+                        switching = true
+                        return@combinedClickable
+                    }
+                    val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
+                    if (!opened) {
+                        val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
+                        if (intent != null) {
+                            context.openExternal(intent)
+                        } else {
+                            Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
                         }
-                        val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
-                        if (!opened) {
-                            val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
-                            if (intent != null) {
-                                context.openExternal(intent)
-                            } else {
-                                Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    },
-                )
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (options.image != "None") PlayerImage(media, options)
-        Column(Modifier.weight(1f, fill = false)) {
-            val song = description?.title?.toString() ?: media.controller.packageName
-            Crossfade(song, animationSpec = kyroSpring(), label = "Track title") { title ->
-                Text(
-                    title,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 16.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Text(
-                media.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: description?.subtitle?.toString().orEmpty(),
-                fontSize = 13.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    }
+                },
             )
         }
-    }
-    if (options.bar || options.times) Progress(media, active && !switching, options.bar, options.times)
-    val controls = media.controller.transportControls
-    val toggle = if (media.playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY
-    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Transport(R.drawable.previous, "Previous", media, PlaybackState.ACTION_SKIP_TO_PREVIOUS, controls::skipToPrevious)
-        Transport(
-            if (media.playing) R.drawable.pause else R.drawable.play,
-            if (media.playing) "Pause" else "Play",
-            media,
-            toggle or PlaybackState.ACTION_PLAY_PAUSE,
-        ) {
-            if (media.playing) controls.pause() else controls.play()
+    MusicLayout(
+        options,
+        if (options.title) {
+            media.metadata
+                ?.description
+                ?.title
+                ?.toString() ?: media.controller.packageName
+        } else {
+            null
+        },
+        if (options.artist) {
+            media.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: media.metadata
+                    ?.description
+                    ?.subtitle
+                    ?.toString()
+        } else {
+            null
+        },
+        media,
+        headerModifier,
+        image = { PlayerImage(media, options) },
+        progress = { Progress(media, active && !switching, options.bar, options.times) },
+    )
+}
+
+@Composable
+internal fun MusicLayout(
+    options: MusicOptions,
+    song: String?,
+    artist: String?,
+    media: Media?,
+    headerModifier: Modifier,
+    image: @Composable () -> Unit,
+    progress: @Composable () -> Unit,
+) {
+    val showTitle = options.title && !song.isNullOrBlank()
+    val showArtist = options.artist && !artist.isNullOrBlank()
+    val header = options.image != "None" || showTitle || showArtist
+    val inline = options.inline && options.controls && header
+    if (header) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val weight = if (inline) Modifier.weight(1f, fill = false) else Modifier
+            Row(
+                weight.then(headerModifier).heightIn(min = touchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (inline) 8.dp else 12.dp),
+            ) {
+                if (options.image != "None") image()
+                if (showTitle || showArtist) {
+                    Column(Modifier.weight(1f, fill = false)) {
+                        if (showTitle) {
+                            Crossfade(song.orEmpty(), animationSpec = kyroSpring(), label = "Track title") { title ->
+                                Text(
+                                    title,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 16.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        if (showArtist) {
+                            Text(
+                                artist.orEmpty(),
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            if (inline) Controls(options, media, true)
         }
-        Transport(R.drawable.next, "Next", media, PlaybackState.ACTION_SKIP_TO_NEXT, controls::skipToNext)
+    }
+    if (options.bar || options.times) progress()
+    if (!inline && options.controls) {
+        if (header || options.bar || options.times) Spacer(Modifier.height(12.dp))
+        Controls(options, media, false)
+    }
+}
+
+@Composable
+private fun Controls(
+    options: MusicOptions,
+    media: Media?,
+    inline: Boolean,
+) {
+    val playing = media?.playing == true
+    val toggle = if (playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY
+    Row(horizontalArrangement = Arrangement.spacedBy(if (inline) 0.dp else 16.dp)) {
+        if (options.skip) {
+            Transport(R.drawable.previous, "Previous", media, PlaybackState.ACTION_SKIP_TO_PREVIOUS) {
+                media?.controller?.transportControls?.skipToPrevious()
+            }
+        }
+        if (options.play) {
+            Transport(
+                if (playing) R.drawable.pause else R.drawable.play,
+                if (playing) "Pause" else "Play",
+                media,
+                toggle or PlaybackState.ACTION_PLAY_PAUSE,
+            ) {
+                val controls = media?.controller?.transportControls
+                if (playing) controls?.pause() else controls?.play()
+            }
+        }
+        if (options.skip) {
+            Transport(R.drawable.next, "Next", media, PlaybackState.ACTION_SKIP_TO_NEXT) {
+                media?.controller?.transportControls?.skipToNext()
+            }
+        }
     }
 }
 
@@ -231,18 +310,19 @@ private fun NowPlaying(
 private fun Transport(
     icon: Int,
     label: String,
-    media: Media,
+    media: Media?,
     actions: Long,
     click: () -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
     val pressure by animateFloatAsState(if (pressed) 1f else 0f, kyroSpring(1800f), label = "Transport press")
-    IconButton(click, enabled = media.playback.actions and actions != 0L, interactionSource = interactions) {
+    val supported = media == null || media.playback.actions and actions != 0L
+    IconButton(click, enabled = media != null && supported, interactionSource = interactions) {
         Icon(
             painterResource(icon),
             label,
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = if (media.playback.actions and actions != 0L) 1f else 0.4f),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = if (supported) 1f else 0.4f),
             modifier =
                 Modifier.graphicsLayer {
                     scaleX = 1f - 0.12f * pressure
