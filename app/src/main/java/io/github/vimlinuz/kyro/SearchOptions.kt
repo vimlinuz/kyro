@@ -36,7 +36,7 @@ internal enum class Provider(
     Shortcuts("App actions", booleanPreferencesKey("searchShortcuts")),
     ;
 
-    val enabledByDefault get() = this == Apps || this == Settings
+    val enabledByDefault get() = this == Apps
 }
 
 private val orderKey = stringPreferencesKey("providerOrder")
