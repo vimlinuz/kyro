@@ -21,6 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,15 +55,30 @@ internal fun MusicSettings(
     val pinned = LocalWindowInfo.current.containerSize.height > with(LocalDensity.current) { 540.dp.roundToPx() }
     ComponentTabs(startOnWidgets) { widgets ->
         val current = if (widgets) MusicPage.Widgets else MusicPage.Home
-        val options = current.read(values)
+        var preview by remember(current) { mutableStateOf<Preferences?>(null) }
+        val shown = preview ?: values
+        val options = current.read(shown)
         val linked = widgets && values[linkMusic.key] == true
-        val first = if (widgets != startOnWidgets || start == 0 || linked) 0 else start + if (pinned) 0 else 1
+        val rows =
+            when {
+                linked -> current.visibility
+                options.visual.enabled -> current.settings
+                else -> current.settings.takeWhile { it != current.visual.style } + current.visual.style
+            }
+        val targetIndex =
+            if (!options.visual.enabled &&
+                current.settings.getOrNull(start) in current.visual.settings
+            ) {
+                rows.lastIndex
+            } else {
+                start.coerceAtMost(rows.size)
+            }
+        val first = if (widgets != startOnWidgets || start == 0 || linked) 0 else targetIndex + if (pinned) 0 else 1
         val list = rememberLazyListState(initialFirstVisibleItemIndex = first)
         Column(Modifier.fillMaxSize()) {
             if (pinned) MusicPreview(options)
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp)) {
                 if (!pinned) item("preview") { MusicPreview(options) }
-                val rows = if (linked) current.visibility else current.settings
                 items(rows, key = { it.title }, contentType = { it.javaClass }) { setting ->
                     if (setting == current.inline) {
                         ChoiceSheet(
@@ -80,6 +99,15 @@ internal fun MusicSettings(
                         )
                     }
                     when (setting) {
+                        is Scale -> {
+                            SettingSlider(setting, shown) { number ->
+                                preview =
+                                    number?.let {
+                                        values.toMutablePreferences().apply { this[stringPreferencesKey(setting.key)] = it.toString() }
+                                    }
+                            }
+                        }
+
                         is Pick -> {
                             if (setting in current.gestures) {
                                 val selected = current.action(setting, values).label
@@ -105,7 +133,7 @@ internal fun MusicSettings(
                 if (linked) {
                     item {
                         Text(
-                            "Layout, colors and gestures follow Home. Turn off sharing to restore your Widgets choices.",
+                            "Layout, visualizer, colors and gestures follow Home. Turn off sharing to restore your Widgets choices.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -151,6 +179,8 @@ private fun MusicPreview(options: MusicOptions) {
                     "Mira Vale",
                     null,
                     Modifier,
+                    active = true,
+                    accent = accent,
                     image = {
                         if (options.image == "App icon") {
                             Icon(painterResource(R.drawable.settings_music), null, Modifier.size(touchTarget).padding(8.dp))
@@ -162,10 +192,10 @@ private fun MusicPreview(options: MusicOptions) {
                     },
                     progress = {
                         Box(Modifier.width(240.dp).padding(top = 4.dp)) {
-                            if (options.bar) SeekTrack(Modifier.padding(horizontal = 4.dp, vertical = 23.dp), { 84f / 225 }) { 3f }
+                            if (options.seek) SeekTrack(Modifier.padding(horizontal = 4.dp, vertical = 23.dp), { 84f / 225 }) { 3f }
                             if (options.times) {
                                 Row(
-                                    Modifier.fillMaxWidth().padding(top = if (options.bar) 36.dp else 0.dp),
+                                    Modifier.fillMaxWidth().padding(top = if (options.seek) 36.dp else 0.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Timestamp(84000)

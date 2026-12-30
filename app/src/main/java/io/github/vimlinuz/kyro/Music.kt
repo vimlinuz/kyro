@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -66,7 +68,15 @@ internal fun Music(
             IdleNote()
         } else {
             val colors = MaterialTheme.colorScheme
-            val tint = if (options.tint) coverTint(media.metadata?.description?.iconBitmap) else colors.primary
+            val accent =
+                if (options.tint ||
+                    (options.visual.enabled && options.visual.artworkColor)
+                ) {
+                    coverTint(media.metadata?.description?.iconBitmap)
+                } else {
+                    colors.primary
+                }
+            val tint = if (options.tint) accent else colors.primary
             MaterialTheme(
                 colorScheme =
                     if (tint ==
@@ -76,7 +86,7 @@ internal fun Music(
                     } else {
                         colors.copy(primary = tint)
                     },
-            ) { NowPlaying(media, players, active, options) }
+            ) { NowPlaying(media, players, active, options, accent) }
         }
     }
 }
@@ -127,6 +137,7 @@ private fun NowPlaying(
     players: Players,
     active: Boolean,
     options: MusicOptions,
+    accent: Color,
 ) {
     val context = LocalContext.current
     var switching by remember { mutableStateOf(false) }
@@ -211,8 +222,10 @@ private fun NowPlaying(
         },
         media,
         headerModifier.musicSwipe(media, left, right, ::perform),
+        active = active && !switching && media.playing && !media.transitioning,
+        accent = accent,
         image = { PlayerImage(media, options) },
-        progress = { Progress(media, active && !switching, options.bar, options.times) },
+        progress = { Progress(media, active && !switching, options.seek, options.times) },
     )
 }
 
@@ -223,6 +236,8 @@ internal fun MusicLayout(
     artist: String?,
     media: Media?,
     modifier: Modifier,
+    active: Boolean,
+    accent: Color,
     image: @Composable () -> Unit,
     progress: @Composable () -> Unit,
 ) {
@@ -231,6 +246,10 @@ internal fun MusicLayout(
     val header = options.image != "None" || showTitle || showArtist
     val largeText = LocalDensity.current.fontScale >= 1.3f
     val inline = options.inline && options.controls && header && !largeText
+    val visual = options.visual
+    val position = if (visual.enabled) visual.position else null
+    val beside = position == VisualPosition.Beside && (showTitle || showArtist)
+    val strip = visual.enabled && position != VisualPosition.Ring && !beside
     if (header) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val weight = if (inline) Modifier.weight(1f, fill = false) else Modifier
@@ -239,7 +258,15 @@ internal fun MusicLayout(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (inline) 8.dp else 12.dp),
             ) {
-                if (options.image != "None") image()
+                if (position == VisualPosition.Ring) {
+                    Box(contentAlignment = Alignment.Center) {
+                        MusicVisualizer(visual, active, accent, Modifier.size((56 + visual.height / 2).dp))
+                        image()
+                    }
+                } else if (options.image != "None") {
+                    image()
+                }
+                if (beside) MusicVisualizer(visual, active, accent, Modifier.size(28.dp, visual.height.dp))
                 if (showTitle || showArtist) {
                     Column(Modifier.weight(1f, fill = false)) {
                         if (showTitle) {
@@ -269,9 +296,10 @@ internal fun MusicLayout(
             if (inline) Controls(options, media, true)
         }
     }
-    if (options.bar || options.times) progress()
+    if (strip) MusicVisualizer(visual, active, accent, Modifier.padding(top = 8.dp).width(240.dp).height(visual.height.dp))
+    if (options.seek || options.times) progress()
     if (!inline && options.controls) {
-        if (header || options.bar || options.times) Spacer(Modifier.height(12.dp))
+        if (header || strip || options.seek || options.times) Spacer(Modifier.height(12.dp))
         Controls(options, media, false)
     }
 }

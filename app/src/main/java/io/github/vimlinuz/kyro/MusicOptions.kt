@@ -84,7 +84,8 @@ internal enum class MusicPage(
     val right = Pick(prefix + "MusicRight", "Swipe right", MusicAction.Previous.label, actions, "gesture artwork")
     val gestures = listOf(tap, hold, left, right)
     val visibility = listOfNotNull(enabled, hide, linkMusic.takeIf { prefix == "widget" })
-    val settings = visibility + listOf(inline, image, title, artist, bar, times, skip, play, tint) + gestures
+    val visual = VisualSettings(prefix)
+    val settings = visibility + listOf(inline, image, title, artist, bar, times, skip, play, tint) + gestures + visual.settings
 
     fun action(
         setting: Pick,
@@ -121,12 +122,14 @@ internal enum class MusicPage(
             action(hold, values),
             action(left, values),
             action(right, values),
+            visual.read(values, values.choice(image.key, image.default) != "None", title.checked() || artist.checked()),
         )
     }
 
     fun reset(values: MutablePreferences) {
         settings.filterIsInstance<Toggle>().forEach { values.remove(it.key) }
         settings.filterIsInstance<Pick>().forEach { values.remove(stringPreferencesKey(it.key)) }
+        settings.filterIsInstance<Scale>().forEach { values.remove(stringPreferencesKey(it.key)) }
         values.remove(legacyTap)
         values.remove(legacySwipe)
     }
@@ -161,10 +164,12 @@ internal data class MusicOptions(
     val hold: MusicAction,
     val left: MusicAction,
     val right: MusicAction,
+    val visual: VisualOptions,
 ) {
     val header get() = image != "None" || title || artist
     val controls get() = play || skip
-    val visible get() = enabled && (header || controls || bar || times)
+    val seek get() = bar && !(visual.enabled && visual.position == VisualPosition.Replace)
+    val visible get() = enabled && (header || controls || bar || times || visual.enabled)
     val preset: MusicPreset?
         get() =
             when {

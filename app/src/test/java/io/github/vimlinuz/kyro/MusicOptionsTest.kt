@@ -105,4 +105,23 @@ class MusicOptionsTest {
         assertEquals(MusicPreset.Detailed, widgets.read(restored).preset)
         assertEquals(MusicAction.Next, widgets.read(restored).left)
     }
+
+    @Test fun visualizerRespectsLinkingPlacementAndReset() {
+        assertFalse(home.read(prefs).visual.enabled)
+        prefs[stringPreferencesKey(home.visual.style.key)] = "Circular"
+        prefs[stringPreferencesKey(home.visual.height.key)] = "40"
+        assertEquals(VisualPosition.Ring, home.read(prefs).visual.position)
+        assertFalse(widgets.read(prefs).visual.enabled)
+        prefs[stringPreferencesKey(home.image.key)] = "None"
+        assertEquals(VisualPosition.Above, home.read(prefs).visual.position)
+        prefs[linkMusic.key] = true
+        prefs[home.bar.key] = true
+        prefs[stringPreferencesKey(home.visual.placement.key)] = "Replace seek bar"
+        val copy = SettingsBackup.decode(SettingsBackup.encode(prefs).inputStream())
+        assertEquals(40, widgets.read(copy).visual.height)
+        assertFalse(widgets.read(copy).seek)
+        assertTrue(widgets.read(copy).bar)
+        home.reset(prefs)
+        assertEquals(mutablePreferencesOf(linkMusic.key to true), prefs)
+    }
 }
