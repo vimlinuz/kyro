@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -83,79 +84,8 @@ internal fun Search(
     index: Lazy<SearchIndex<App>>,
     suggestions: Pair<List<App>, List<App>>,
 ) {
-    val (recent, frequent) = suggestions
     val input = remember { TextFieldState() }
     var submitted by remember { mutableStateOf<String?>(null) }
-    val providers = remember(values) { values.providers() }
-    val showApps = Provider.Apps in providers
-    val enabled =
-        active && Provider.Shortcuts in providers &&
-            LocalLifecycleOwner.current.lifecycle
-                .currentStateAsState()
-                .value == Lifecycle.State.RESUMED
-    var actionIndex by remember(enabled, apps) { mutableStateOf<SearchIndex<AppAction>?>(null) }
-    LaunchedEffect(enabled, apps, catalog) {
-        if (enabled) actionIndex = catalog.actionIndex(apps)
-    }
-    val initial =
-        remember(index, providers, suggestions) {
-            Matches(
-                "",
-                if (!showApps) {
-                    emptyList()
-                } else if (recent.isEmpty()) {
-                    apps
-                } else {
-                    recent + frequent
-                },
-                emptyList(),
-            )
-        }
-    var matches by remember(initial, index, providers) { mutableStateOf(initial) }
-    val list = rememberLazyListState()
-    LaunchedEffect(index, providers, initial, actionIndex, enabled) {
-        snapshotFlow { input.text.toString() }.collectLatest { term ->
-            if (submitted != term) submitted = null
-            val next =
-                if (term.isBlank()) {
-                    initial.copy(query = term)
-                } else {
-                    withContext(Dispatchers.Default) {
-                        Matches(
-                            term,
-                            if (showApps) index.value.find(term) else emptyList(),
-                            if (Provider.Settings in providers && term.trim().length >= 2) destinations.find(term).take(4) else emptyList(),
-                            if (term.trim().length >= 2) actionIndex?.find(term).orEmpty().take(6) else emptyList(),
-                            actionIndex != null,
-                        )
-                    }
-                }
-            if (input.text.toString() == term) {
-                // A stable item key can otherwise anchor the old first app below a new top match.
-                if (list.canScrollBackward || list.isScrollInProgress || matches.apps.firstOrNull() != next.apps.firstOrNull()) {
-                    list.requestScrollToItem(0)
-                }
-                matches = next
-            }
-        }
-    }
-    val (query, results, settings, actions) = matches
-    val badge = if (active && showApps) values.badgeStyle(true) else "Off"
-    val counts = notificationCounts(badge)
-    val suggest = showApps && query.isBlank() && recent.isNotEmpty()
-    val context = LocalContext.current
-    val allowed = active && Provider.Contacts in providers && canReadContacts()
-    val contactResults = contactMatches(allowed, query)
-    val contacts = contactResults.orEmpty()
-    val first =
-        providers.firstOrNull {
-            when (it) {
-                Provider.Shortcuts -> enabled && actions.isNotEmpty()
-                Provider.Apps -> results.isNotEmpty()
-                Provider.Settings -> settings.isNotEmpty()
-                Provider.Contacts -> contacts.isNotEmpty()
-            }
-        }
     val focus = remember { FocusRequester() }
     val manager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -169,39 +99,133 @@ internal fun Search(
             }
         }
     }
-    LaunchedEffect(index, active, showApps) {
-        if (active && showApps) {
-            withContext(Dispatchers.Default) {
-                @Suppress("UNUSED_VARIABLE")
-                val warmed = index.value
+    val prefix by remember(input, values) {
+        androidx.compose.runtime.derivedStateOf { values.prefixFor(input.text) }
+    }
+    val viewport = Modifier.windowInsetsPadding(WindowInsets.imeAnimationTarget.union(WindowInsets.imeAnimationSource)).imeNestedScroll()
+    Column(Modifier.padding(top = 12.dp)) {
+        SearchField(input, focus, focused, prefix) { if (active) submitted = input.text.toString() }
+        val scope = prefix
+        if (scope != null) {
+            if (active && LocalLifecycleOwner.current.lifecycle
+                    .currentStateAsState()
+                    .value == Lifecycle.State.RESUMED
+            ) {
+                PrefixResults(scope, input, values, apps, catalog, launch, menu, viewport, submitted) { submitted = null }
+            } else {
+                LaunchedEffect(Unit) { submitted = null }
+            }
+            return@Column
+        }
+        val (recent, frequent) = suggestions
+        val providers = remember(values) { values.providers() }
+        val showApps = Provider.Apps in providers
+        val enabled =
+            active && Provider.Shortcuts in providers &&
+                LocalLifecycleOwner.current.lifecycle
+                    .currentStateAsState()
+                    .value == Lifecycle.State.RESUMED
+        var actionIndex by remember(enabled, apps) { mutableStateOf<SearchIndex<AppAction>?>(null) }
+        LaunchedEffect(enabled, apps, catalog) {
+            if (enabled) actionIndex = catalog.actionIndex(apps)
+        }
+        val initial =
+            remember(index, providers, suggestions) {
+                Matches(
+                    "",
+                    if (!showApps) {
+                        emptyList()
+                    } else if (recent.isEmpty()) {
+                        apps
+                    } else {
+                        recent + frequent
+                    },
+                    emptyList(),
+                )
+            }
+        var matches by remember(initial, index, providers) { mutableStateOf(initial) }
+        val list = rememberLazyListState()
+        LaunchedEffect(index, providers, initial, actionIndex, enabled, values) {
+            snapshotFlow { input.text.toString() }.collectLatest { term ->
+                if (values.prefixFor(term) != null) return@collectLatest
+                if (submitted != term) submitted = null
+                val next =
+                    if (term.isBlank()) {
+                        initial.copy(query = term)
+                    } else {
+                        withContext(Dispatchers.Default) {
+                            Matches(
+                                term,
+                                if (showApps) index.value.find(term) else emptyList(),
+                                if (Provider.Settings in providers &&
+                                    term.trim().length >= 2
+                                ) {
+                                    destinations.find(term).take(4)
+                                } else {
+                                    emptyList()
+                                },
+                                if (term.trim().length >= 2) actionIndex?.find(term).orEmpty().take(6) else emptyList(),
+                                actionIndex != null,
+                            )
+                        }
+                    }
+                if (input.text.toString() == term) {
+                    // A stable item key can otherwise anchor the old first app below a new top match.
+                    if (list.canScrollBackward || list.isScrollInProgress || matches.apps.firstOrNull() != next.apps.firstOrNull()) {
+                        list.requestScrollToItem(0)
+                    }
+                    matches = next
+                }
             }
         }
-    }
-    // Go can arrive before ranking finishes. Only launch from the submitted query.
-    LaunchedEffect(submitted, matches, active, first, actionIndex, contactResults) {
-        val term = submitted ?: return@LaunchedEffect
-        if (!active || input.text.toString() != term) {
+        val (query, results, settings, actions) = matches
+        val badge = if (active && showApps) values.badgeStyle(true) else "Off"
+        val counts = notificationCounts(badge)
+        val suggest = showApps && query.isBlank() && recent.isNotEmpty()
+        val context = LocalContext.current
+        val allowed = active && Provider.Contacts in providers && canReadContacts()
+        val contactResults = contactMatches(allowed, query)
+        val contacts = contactResults.orEmpty()
+        val first =
+            providers.firstOrNull {
+                when (it) {
+                    Provider.Shortcuts -> enabled && actions.isNotEmpty()
+                    Provider.Apps -> results.isNotEmpty()
+                    Provider.Settings -> settings.isNotEmpty()
+                    Provider.Contacts -> contacts.isNotEmpty()
+                }
+            }
+        LaunchedEffect(index, active, showApps) {
+            if (active && showApps) {
+                withContext(Dispatchers.Default) {
+                    @Suppress("UNUSED_VARIABLE")
+                    val warmed = index.value
+                }
+            }
+        }
+        // Go can arrive before ranking finishes. Only launch from the submitted query.
+        LaunchedEffect(submitted, matches, active, first, actionIndex, contactResults) {
+            val term = submitted ?: return@LaunchedEffect
+            if (!active || input.text.toString() != term) {
+                submitted = null
+                return@LaunchedEffect
+            }
+            if (term != query) return@LaunchedEffect
+            val firstPosition = first?.let(providers::indexOf) ?: providers.size
+            if (contactResults == null && providers.indexOf(Provider.Contacts) < firstPosition) return@LaunchedEffect
+            if (enabled && term.trim().length >= 2 && !matches.actionsReady && providers.indexOf(Provider.Shortcuts) < firstPosition) {
+                return@LaunchedEffect
+            }
             submitted = null
-            return@LaunchedEffect
+            when (first) {
+                Provider.Shortcuts -> actions.first().let { menu.launch(it.app, it.shortcut) }
+                Provider.Apps -> launch(results.first())
+                Provider.Settings -> context.openExternal(Intent(settings.first().second))
+                Provider.Contacts -> context.openExternal(Intent(Intent.ACTION_VIEW, contacts.first().second))
+                null -> Unit
+            }
         }
-        if (term != query) return@LaunchedEffect
-        val firstPosition = first?.let(providers::indexOf) ?: providers.size
-        if (contactResults == null && providers.indexOf(Provider.Contacts) < firstPosition) return@LaunchedEffect
-        if (enabled && term.trim().length >= 2 && !matches.actionsReady && providers.indexOf(Provider.Shortcuts) < firstPosition) {
-            return@LaunchedEffect
-        }
-        submitted = null
-        when (first) {
-            Provider.Shortcuts -> actions.first().let { menu.launch(it.app, it.shortcut) }
-            Provider.Apps -> launch(results.first())
-            Provider.Settings -> context.openExternal(Intent(settings.first().second))
-            Provider.Contacts -> context.openExternal(Intent(Intent.ACTION_VIEW, contacts.first().second))
-            null -> Unit
-        }
-    }
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.padding(top = 12.dp)) {
-        SearchField(input, focus, focused) { submitted = input.text.toString() }
+        val colors = MaterialTheme.colorScheme
         if (first == null && contactResults != null && active) {
             val message =
                 when {
@@ -215,7 +239,7 @@ internal fun Search(
         // Keep the top-anchored rows still while the keyboard slides over them.
         // Resize the viewport once at the destination, not on every IME frame.
         LazyColumn(
-            Modifier.windowInsetsPadding(WindowInsets.imeAnimationTarget.union(WindowInsets.imeAnimationSource)).imeNestedScroll(),
+            viewport,
             state = list,
         ) {
             if (suggest) {
@@ -304,13 +328,24 @@ private fun SearchField(
     input: TextFieldState,
     focus: FocusRequester,
     focused: androidx.compose.runtime.MutableState<Boolean>,
+    prefix: SearchPrefix?,
     onGo: () -> Unit,
 ) {
     val empty by remember(input) { androidx.compose.runtime.derivedStateOf { input.text.isEmpty() } }
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Search, null, tint = colors.onSurfaceVariant)
+        if (prefix == null) {
+            Icon(Icons.Outlined.Search, null, tint = colors.onSurfaceVariant)
+        } else {
+            Text(
+                prefix.label,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.widthIn(max = 100.dp),
+                maxLines = 2,
+            )
+        }
         val style = MaterialTheme.typography.titleLarge
         BasicTextField(
             input,
