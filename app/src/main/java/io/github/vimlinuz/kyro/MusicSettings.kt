@@ -1,5 +1,12 @@
 package io.github.vimlinuz.kyro
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,12 +40,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -56,48 +65,68 @@ internal fun MusicSettings(
     val context = LocalContext.current
     val scope = LocalLifecycleOwner.current.lifecycleScope
     var page by rememberSaveable { mutableStateOf(MusicPage.Home) }
-    val options = page.read(values)
     val pinned = LocalWindowInfo.current.containerSize.height > with(LocalDensity.current) { 540.dp.roundToPx() }
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = if (start == 0) 0 else start + if (pinned) 1 else 2)
+    val homeList = rememberLazyListState(initialFirstVisibleItemIndex = if (start == 0) 0 else start + if (pinned) 1 else 2)
+    val widgetsList = rememberLazyListState()
     Row(Modifier.selectableGroup().padding(horizontal = pageInset), verticalAlignment = Alignment.CenterVertically) {
         MusicPage.entries.forEach { tab ->
+            val labelColor by animateColorAsState(
+                if (page == tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                kyroSpring(),
+                label = "Music tab color",
+            )
             Text(
                 tab.label,
                 Modifier
                     .weight(1f)
                     .selectable(page == tab, role = Role.Tab) {
                         page = tab
-                        list.requestScrollToItem(0)
+                        (if (tab == MusicPage.Home) homeList else widgetsList).requestScrollToItem(0)
                     }.heightIn(min = touchTarget)
                     .padding(vertical = 12.dp),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (page == tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = labelColor,
             )
         }
     }
-    if (pinned) MusicPreview(options)
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp)) {
-        if (!pinned) item("preview") { MusicPreview(options) }
-        item {
-            ChoiceSheet("Layout", options.preset?.name ?: "Custom", MusicPreset.Compact.name, MusicPreset.entries.map { it.name }) {
-                val target = page
-                scope.launch { context.saveOptions { prefs -> target.applyPreset(prefs, MusicPreset.valueOf(it)) } }
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    AnimatedContent(
+        targetState = page,
+        transitionSpec = {
+            val sign = if (targetState == MusicPage.Widgets) direction else -direction
+            (slideInHorizontally(kyroSpring()) { sign * it / 8 } + fadeIn(kyroSpring())) togetherWith
+                (slideOutHorizontally(kyroSpring()) { -sign * it / 8 } + fadeOut(kyroSpring()))
+        },
+        label = "Music settings page",
+    ) { current ->
+        val options = current.read(values)
+        val list = if (current == MusicPage.Home) homeList else widgetsList
+        Column(Modifier.fillMaxSize()) {
+            if (pinned) MusicPreview(options)
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp)) {
+                if (!pinned) item("preview") { MusicPreview(options) }
+                item {
+                    ChoiceSheet("Layout", options.preset?.name ?: "Custom", MusicPreset.Compact.name, MusicPreset.entries.map { it.name }) {
+                        val target = current
+                        scope.launch { context.saveOptions { prefs -> target.applyPreset(prefs, MusicPreset.valueOf(it)) } }
+                    }
+                }
+                items(current.settings, key = { it.title }, contentType = { it.javaClass }) { setting ->
+                    when (setting) {
+                        is Pick -> OptionPicker(setting, values)
+                        is Toggle -> SettingToggle(setting, values)
+                        else -> error("Unsupported music setting")
+                    }
+                }
+                item { OptionPicker(pauseTimeout, values) }
+                item {
+                    TextButton({
+                        val target = current
+                        scope.launch { context.saveOptions(target::reset) }
+                    }) { Text("Reset ${current.label} music settings") }
+                }
             }
-        }
-        items(page.settings, key = { it.title }, contentType = { it.javaClass }) { setting ->
-            when (setting) {
-                is Pick -> OptionPicker(setting, values)
-                is Toggle -> SettingToggle(setting, values)
-                else -> error("Unsupported music setting")
-            }
-        }
-        item { OptionPicker(pauseTimeout, values) }
-        item {
-            TextButton({
-                val target = page
-                scope.launch { context.saveOptions(target::reset) }
-            }) { Text("Reset ${page.label} music settings") }
         }
     }
 }
