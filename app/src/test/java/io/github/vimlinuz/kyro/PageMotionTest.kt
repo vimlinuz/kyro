@@ -62,10 +62,14 @@ class PageMotionTest {
 
     @Test
     fun horizontalPagesReturnWithTheOppositeSwipe() {
-        assertEquals(-1, swipeGesture(80f, 0f, 48f)?.default?.destination?.homeSwipeDirection)
-        assertEquals(1, swipeGesture(-80f, 0f, 48f)?.default?.destination?.homeSwipeDirection)
-        assertEquals(1, Page.Drawer.homeSwipeDirection)
-        assertEquals(1, Page.Settings.homeSwipeDirection)
+        assertEquals(listOf(Gesture.Left), Gesture.entries.filter(Page.Widgets::canSwipeHome))
+        assertEquals(listOf(Gesture.Right), Gesture.entries.filter(Page.Search::canSwipeHome))
+        assertEquals(listOf(Gesture.Right), Gesture.entries.filter(Page.Drawer::canSwipeHome))
+    }
+
+    @Test
+    fun settingsAcceptsBothHorizontalDismissalsOnly() {
+        assertEquals(setOf(Gesture.Left, Gesture.Right), Gesture.entries.filter(Page.Settings::canSwipeHome).toSet())
     }
 
     @Test

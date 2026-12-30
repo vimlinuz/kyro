@@ -43,8 +43,13 @@ internal fun dragProgress(
 
 internal enum class Page { Home, Drawer, Search, Widgets, Settings }
 
-internal val Page.homeSwipeDirection: Int
-    get() = if (this == Page.Widgets) -1 else 1
+internal fun Page.canSwipeHome(gesture: Gesture): Boolean =
+    when (this) {
+        Page.Settings -> gesture == Gesture.Left || gesture == Gesture.Right
+        Page.Widgets -> gesture == Gesture.Left
+        Page.Drawer, Page.Search -> gesture == Gesture.Right
+        Page.Home -> false
+    }
 
 internal fun swipeGesture(
     x: Float,
@@ -139,6 +144,7 @@ internal fun Pages(
                 when (page) {
                     Page.Drawer -> Gesture.Up.axis
                     Page.Widgets -> Gesture.Right.axis
+                    Page.Settings -> Offset.Zero
                     else -> Gesture.Left.axis
                 }
             amount = 0f
@@ -188,8 +194,9 @@ internal fun Pages(
                                 if (abs(abs(delta.x) - abs(delta.y)) < viewConfiguration.touchSlop / 2) continue
                                 gesture = swipeGesture(delta.x, delta.y, viewConfiguration.touchSlop) ?: continue
                                 if (returning) {
-                                    if (gesture.axis.x != source.homeSwipeDirection.toFloat()) break
-                                    // Preserve the axis during an interrupted entrance.
+                                    if (!source.canSwipeHome(gesture)) break
+                                    // A fade or opposite slide has no offset to carry into this dismissal.
+                                    if (source == Page.Settings && axis != -gesture.axis) amount = 1f
                                     if (settled || amount == 1f) axis = -gesture.axis
                                     other = source
                                 } else {
@@ -281,6 +288,13 @@ internal fun Pages(
                             val offset = if (isHome) amount else amount - 1f
                             translationX = axis.x * offset * size.width
                             translationY = axis.y * offset * size.height
+                            // Settings opened without a swipe fades in from the center.
+                            if (axis == Offset.Zero && other == Page.Settings) {
+                                alpha = if (isHome) 1f - amount else amount
+                                val scale = if (isHome) 1f else 0.96f + 0.04f * amount
+                                scaleX = scale
+                                scaleY = scale
+                            }
                         }.then(shield),
                 ) { content(screen) }
             }

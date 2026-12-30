@@ -1,6 +1,6 @@
 # Kyro configuration guide
 
-**Long-press empty space on Home to open Kyro settings.** If you assigned long press to another action, tap empty space once instead. All paths below start in Kyro settings unless they mention Android.
+**Long-press empty space on Home to open Kyro settings.** If you assigned long press to another action, tap empty space once instead. Swipe left or right to close settings and return Home. All paths below start in Kyro settings unless they mention Android.
 
 This guide follows the current source tree. Check the [changelog](../CHANGELOG.md) for features marked **Unreleased** if your installed version looks different.
 
