@@ -85,7 +85,7 @@ internal fun ManageApps(
                     { text = it },
                     singleLine = true,
                     label = { Text("Search aliases") },
-                    supportingText = { Text("Separate aliases with commas. Share one across apps to group them with #tag.") },
+                    supportingText = { Text("Separate aliases with commas. Clear to remove all.") },
                 )
             },
             confirmButton = {

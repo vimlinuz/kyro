@@ -4,7 +4,7 @@
 
 ### Search
 
-- Choose individual search prefixes for contacts, shared aliases, files, calculations, Android settings and web search. System settings and web search start off.
+- Choose individual search prefixes for contacts, files, calculations, Android settings and web search. System settings and web search start off.
 
 ### Interaction and accessibility
 

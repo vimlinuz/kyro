@@ -18,13 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.Preferences
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 private data class Hit(
     val label: String,
-    val app: App? = null,
     val run: () -> Unit,
 )
 
@@ -33,10 +30,6 @@ internal fun PrefixResults(
     prefix: SearchPrefix,
     input: TextFieldState,
     values: Preferences,
-    apps: List<App>,
-    catalog: AppCatalog,
-    launch: (App) -> Unit,
-    menu: AppMenu,
     modifier: Modifier,
     submitted: String?,
     consume: () -> Unit,
@@ -74,14 +67,6 @@ internal fun PrefixResults(
 
             SearchPrefix.Settings -> {
                 destinations.find(term).map { (name, action) -> external(name, Intent(action)) }
-            }
-
-            SearchPrefix.Tags -> {
-                var tagged by remember(term, apps, values) { mutableStateOf<List<App>?>(null) }
-                LaunchedEffect(term, apps, values) {
-                    tagged = withContext(Dispatchers.Default) { apps.filter { values[aliases(it.key)].orEmpty().matchesTag(term) } }
-                }
-                tagged?.map { app -> Hit(app.name, app) { launch(app) } } ?: return
             }
 
             SearchPrefix.Files -> {
@@ -130,7 +115,7 @@ internal fun PrefixResults(
             }
         }
     if (hits.isEmpty()) {
-        EmptyState(if (prefix == SearchPrefix.Tags) "No matching tags. Add aliases in Manage apps." else "No matches")
+        EmptyState("No matches")
         return
     }
     LaunchedEffect(submitted) {
@@ -143,11 +128,7 @@ internal fun PrefixResults(
     androidx.compose.runtime.key(raw) {
         LazyColumn(modifier) {
             items(hits) { hit ->
-                if (hit.app != null) {
-                    AppRow(hit.app, catalog, launch, menu, "Off", 0)
-                } else {
-                    ResultRow(hit.label, Modifier.clickable { hit.run() }) { Text(prefix.symbol.toString(), fontFamily = mono) }
-                }
+                ResultRow(hit.label, Modifier.clickable { hit.run() }) { Text(prefix.symbol.toString(), fontFamily = mono) }
             }
         }
     }

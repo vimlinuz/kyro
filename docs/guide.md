@@ -73,7 +73,6 @@ Start a query with a symbol to search one category. Delete the symbol to return 
 | Example       | Behavior                                                                                                                                                         |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@alex`       | Find contacts by name after two characters. Enable Contacts and grant access first.                                                                              |
-| `#work`       | Find visible apps with aliases starting with `work`. Assign the same alias to several apps in **Manage apps**. Requires Apps.                                    |
 | `/report`     | Choose a folder under **Choose prefixes** first. After two characters, match up to 20 filenames directly in that folder. Use **Forget folder** to revoke access. |
 | `=1250 * 12%` | Calculate locally. Tap the answer or press Go to copy it. Supports arithmetic, parentheses and percentages.                                                      |
 | `:wifi`       | Search Android settings. Turn on **System settings** first.                                                                                                      |

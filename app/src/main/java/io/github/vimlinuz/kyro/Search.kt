@@ -111,7 +111,7 @@ internal fun Search(
                     .currentStateAsState()
                     .value == Lifecycle.State.RESUMED
             ) {
-                PrefixResults(scope, input, values, apps, catalog, launch, menu, viewport, submitted) { submitted = null }
+                PrefixResults(scope, input, values, viewport, submitted) { submitted = null }
             } else {
                 LaunchedEffect(Unit) { submitted = null }
             }

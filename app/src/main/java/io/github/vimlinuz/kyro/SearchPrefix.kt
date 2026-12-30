@@ -11,7 +11,6 @@ internal enum class SearchPrefix(
     val provider: Provider? = null,
 ) {
     Contacts('@', "Contacts", Provider.Contacts),
-    Tags('#', "Tags", Provider.Apps),
     Files('/', "Files"),
     Calculator('=', "Calculator"),
     Settings(':', "System settings", Provider.Settings),
@@ -27,5 +26,3 @@ internal fun Preferences.prefixFor(input: CharSequence): SearchPrefix? {
     if (this[searchPrefixes] == false || input.isEmpty()) return null
     return SearchPrefix.entries.firstOrNull { it.symbol == input[0] && it.enabled(this) }
 }
-
-internal fun Set<String>.matchesTag(term: String) = any { it.removePrefix("#").startsWith(term, ignoreCase = true) }
