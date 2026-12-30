@@ -45,6 +45,11 @@ internal class App(
     val letter = name.first().uppercaseChar().takeIf { it.isLetter() } ?: '#'
 }
 
+internal data class AppAction(
+    val app: App,
+    val shortcut: ShortcutInfo,
+)
+
 internal class AppCatalog(
     private val context: Context,
 ) {
@@ -202,6 +207,37 @@ internal class AppCatalog(
                         .asImageBitmap()
                         .also { icons.put(app.iconKey to themed, it) }
                 }.getOrNull()
+            }
+        }
+
+    suspend fun actionIndex(apps: List<App>): SearchIndex<AppAction> =
+        withContext(Dispatchers.IO) {
+            val actions =
+                apps.groupBy { it.info.user }.flatMap { (user, visible) ->
+                    val owners = visible.associateBy { it.info.componentName }
+                    val query =
+                        LauncherApps.ShortcutQuery().setQueryFlags(
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC,
+                        )
+                    try {
+                        if (!launcher.hasShortcutHostPermission()) return@flatMap emptyList()
+                        launcher.getShortcuts(query, user).orEmpty().mapNotNull { shortcut ->
+                            val owner = owners[shortcut.activity] ?: return@mapNotNull null
+                            if (!shortcut.isEnabled || shortcut.shortLabel.isNullOrBlank()) return@mapNotNull null
+                            AppAction(owner, shortcut)
+                        }
+                    } catch (_: SecurityException) {
+                        emptyList()
+                    } catch (_: IllegalStateException) {
+                        // A profile can lock while its shortcuts are being queried.
+                        emptyList()
+                    }
+                }
+            SearchIndex(
+                actions.sortedBy { it.shortcut.rank },
+                aliases = { setOf(it.app.name, "${it.app.name} ${it.shortcut.shortLabel}") },
+            ) {
+                it.shortcut.shortLabel.toString()
             }
         }
 

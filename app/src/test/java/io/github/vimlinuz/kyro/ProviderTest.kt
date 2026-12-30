@@ -16,4 +16,16 @@ class ProviderTest {
         values[Provider.Contacts.key] = true
         assertEquals(listOf(Provider.Contacts, Provider.Settings), values.providers())
     }
+
+    @Test fun actionsAreOptInAndOlderOrdersStillRestore() {
+        val order = stringPreferencesKey("providerOrder")
+        val values = mutablePreferencesOf(order to "Settings,Contacts,Apps")
+
+        fun restore() = SettingsBackup.decode(SettingsBackup.encode(values).inputStream()).providers()
+        assertEquals(listOf(Provider.Settings, Provider.Apps), restore())
+        values[Provider.Shortcuts.key] = true
+        assertEquals(Provider.Shortcuts, restore().last())
+        values[order] = "Shortcuts,Apps,Contacts,Settings"
+        assertEquals(Provider.Shortcuts, restore().first())
+    }
 }

@@ -109,7 +109,6 @@ internal fun AppRow(
     launch: (App) -> Unit,
     menu: AppMenu?,
 ) {
-    val themed = LocalOptions.current[adaptive] != false
     Box {
         val actions =
             if (menu == null) {
@@ -122,17 +121,26 @@ internal fun AppRow(
                 )
             }
         ResultRow(if (app.work) "${app.name} · Work" else app.name, actions) {
-            val icon =
-                catalog.cachedIcon(app, themed)
-                    ?: androidx.compose.runtime.key(app, themed) {
-                        produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) {
-                            if (value == null) value = catalog.icon(app, themed)
-                        }.value
-                    }
-            icon?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = grayscale) }
+            AppIcon(app, catalog)
         }
         if (menu != null && menu.selected == app) AppActions(app, catalog, menu)
     }
+}
+
+@Composable
+internal fun AppIcon(
+    app: App,
+    catalog: AppCatalog,
+) {
+    val themed = LocalOptions.current[adaptive] != false
+    val icon =
+        catalog.cachedIcon(app, themed)
+            ?: androidx.compose.runtime.key(app, themed) {
+                produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) {
+                    if (value == null) value = catalog.icon(app, themed)
+                }.value
+            }
+    icon?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = grayscale) }
 }
 
 @Composable

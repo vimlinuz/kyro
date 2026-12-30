@@ -48,6 +48,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
@@ -56,6 +59,8 @@ private data class Matches(
     val query: String,
     val apps: List<App>,
     val settings: List<Pair<String, String>>,
+    val actions: List<AppAction> = emptyList(),
+    val actionsReady: Boolean = false,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -74,6 +79,15 @@ internal fun Search(
     val input = remember { mutableStateOf("") }
     val providers = remember(values) { values.providers() }
     val showApps = Provider.Apps in providers
+    val enabled =
+        active && Provider.Shortcuts in providers &&
+            LocalLifecycleOwner.current.lifecycle
+                .currentStateAsState()
+                .value == Lifecycle.State.RESUMED
+    var actionIndex by remember(enabled, apps) { mutableStateOf<SearchIndex<AppAction>?>(null) }
+    LaunchedEffect(enabled, apps, catalog) {
+        if (enabled) actionIndex = catalog.actionIndex(apps)
+    }
     val initial =
         remember(index, providers, suggestions) {
             Matches(
@@ -90,7 +104,7 @@ internal fun Search(
         }
     var matches by remember(initial, index, providers) { mutableStateOf(initial) }
     val list = rememberLazyListState()
-    LaunchedEffect(index, providers, initial) {
+    LaunchedEffect(index, providers, initial, actionIndex) {
         snapshotFlow { input.value }.collectLatest { term ->
             val next =
                 if (term.isBlank()) {
@@ -101,6 +115,8 @@ internal fun Search(
                             term,
                             if (showApps) index.value.find(term) else emptyList(),
                             if (Provider.Settings in providers && term.trim().length >= 2) destinations.find(term).take(4) else emptyList(),
+                            if (term.trim().length >= 2) actionIndex?.find(term).orEmpty().take(6) else emptyList(),
+                            actionIndex != null,
                         )
                     }
                 }
@@ -115,7 +131,7 @@ internal fun Search(
             }
         }
     }
-    val (query, results, settings) = matches
+    val (query, results, settings, actions) = matches
     val suggest = showApps && query.isBlank() && recent.isNotEmpty()
     val context = LocalContext.current
     val allowed = canReadContacts()
@@ -123,6 +139,7 @@ internal fun Search(
     val first =
         providers.firstOrNull {
             when (it) {
+                Provider.Shortcuts -> enabled && actions.isNotEmpty()
                 Provider.Apps -> results.isNotEmpty()
                 Provider.Settings -> settings.isNotEmpty()
                 Provider.Contacts -> contacts.isNotEmpty()
@@ -146,15 +163,20 @@ internal fun Search(
     }
     var submitted by remember { mutableStateOf<String?>(null) }
     // Go can arrive before ranking finishes. Only launch from the submitted query.
-    LaunchedEffect(submitted, matches, active) {
+    LaunchedEffect(submitted, matches, active, first, actionIndex) {
         val term = submitted ?: return@LaunchedEffect
         if (!active || input.value != term) {
             submitted = null
             return@LaunchedEffect
         }
         if (term != query) return@LaunchedEffect
+        val firstPosition = first?.let(providers::indexOf) ?: providers.size
+        if (enabled && term.trim().length >= 2 && !matches.actionsReady && providers.indexOf(Provider.Shortcuts) < firstPosition) {
+            return@LaunchedEffect
+        }
         submitted = null
         when (first) {
+            Provider.Shortcuts -> actions.first().let { menu.launch(it.app, it.shortcut) }
             Provider.Apps -> launch(results.first())
             Provider.Settings -> context.openExternal(Intent(settings.first().second))
             Provider.Contacts -> context.openExternal(Intent(Intent.ACTION_VIEW, contacts.first().second))
@@ -195,6 +217,22 @@ internal fun Search(
                     Provider.Apps -> {
                         items(results, key = { it.key }, contentType = { "app" }) { app ->
                             AppRow(app, catalog, launch, menu)
+                        }
+                    }
+
+                    Provider.Shortcuts -> {
+                        if (enabled && actions.isNotEmpty()) {
+                            item("actions", contentType = "heading") { SearchHeading(provider.label) }
+                            items(
+                                actions,
+                                key = { "action:${it.app.key}:${it.shortcut.id}" },
+                                contentType = { "action" },
+                            ) { (app, shortcut) ->
+                                val owner = if (app.work) "${app.name} · Work" else app.name
+                                ResultRow("${shortcut.shortLabel} · $owner", Modifier.clickable { menu.launch(app, shortcut) }) {
+                                    AppIcon(app, catalog)
+                                }
+                            }
                         }
                     }
 

@@ -15,7 +15,7 @@ internal enum class Section(
         "Search and history",
         "Interaction",
         R.drawable.settings_search,
-        "contacts providers order system settings clear usage history recent frequent apps",
+        "contacts providers app actions shortcuts order system settings clear usage history recent frequent apps",
     ),
     Music("Music", "Components", R.drawable.settings_music, "layout presets compact minimal standard detailed progress widgets"),
     Widgets("Widgets", "Components", R.drawable.settings_widgets),

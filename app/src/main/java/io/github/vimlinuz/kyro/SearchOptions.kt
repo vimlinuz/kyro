@@ -34,6 +34,10 @@ internal enum class Provider(
     Apps("Apps", booleanPreferencesKey("searchApps")),
     Settings("System settings", booleanPreferencesKey("searchSettings")),
     Contacts("Contacts", searchContacts),
+    Shortcuts("App actions", booleanPreferencesKey("searchShortcuts")),
+    ;
+
+    val enabledByDefault get() = this == Apps || this == Settings
 }
 
 private val orderKey = stringPreferencesKey("providerOrder")
@@ -43,7 +47,7 @@ private fun Preferences.order(): List<Provider> {
     return Provider.entries.sortedBy { saved.indexOf(it.name).takeIf { index -> index >= 0 } ?: Int.MAX_VALUE }
 }
 
-internal fun Preferences.providers() = order().filter { this[it.key] ?: (it != Provider.Contacts) }
+internal fun Preferences.providers() = order().filter { this[it.key] ?: it.enabledByDefault }
 
 @Composable
 internal fun SearchOptions(values: Preferences) {
@@ -68,14 +72,14 @@ internal fun SearchOptions(values: Preferences) {
         }
     }
     Text(
-        "Go opens the first result in this order.",
+        "Go opens the first result in this order. App actions require Kyro as your default launcher and may include people or chats.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     order.forEachIndexed { index, provider ->
         Row(Modifier.heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(provider.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            val default = provider != Provider.Contacts
+            val default = provider.enabledByDefault
             if ((values[provider.key] ?: default) != default) {
                 ResetSetting(provider.label) {
                     scope.launch { context.saveOptions { it.remove(provider.key) } }

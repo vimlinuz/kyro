@@ -45,7 +45,9 @@ internal object SettingsBackup {
             }
 
             "providerOrder" -> {
-                value.split(',').sorted() == Provider.entries.map { it.name }.sorted()
+                val names = value.split(',').sorted()
+                val current = Provider.entries.map { it.name }.sorted()
+                names == current || names == current - Provider.Shortcuts.name
             }
 
             in choices -> {
