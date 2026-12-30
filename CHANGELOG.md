@@ -10,4 +10,4 @@ Kyro’s first public release is available for Android 10 and newer on ARM64 dev
 - **Music and widgets** — Control playback on Home and arrange Android widgets on a separate page. Customize the clock and music controls for each page.
 - **Privacy** — Kyro works offline. Choose which optional permissions to grant and export settings without hidden apps, aliases or access choices.
 
-[Installation and screenshots](README.md) · [User guide](docs/guide.md) · [Privacy policy](PRIVACY.md)
+[Installation](README.md#install) · [User guide](docs/guide.md) · [Privacy policy](PRIVACY.md)

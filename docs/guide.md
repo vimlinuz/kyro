@@ -116,11 +116,6 @@ Type a prefix or tap the icon at the start of the search bar to choose an enable
 
 Try typing `=12+34` to see the result. Tap **46 · Copy** to copy it.
 
-<p>
-  <img src="screenshots/modes.webp" width="32%" alt="Search mode picker showing the prefix for each mode">
-  <img src="screenshots/search.webp" width="32%" alt="Calculator showing 46 below the query =12+34">
-</p>
-
 Under **Search and history**, turn off **Search prefixes** or expand **Choose prefixes** to change individual switches. Disabled symbols are ordinary text. The master switch remembers your choices.
 
 | Example       | Behavior                                                                                                                                                         |

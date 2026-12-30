@@ -21,12 +21,6 @@
 
 Kyro keeps your wallpaper, clock and music controls on Home. Slide a finger along the edge to jump to a letter, or swipe left and type a few characters. Press **Go** to open the first match.
 
-<p align="center">
-  <img src="docs/screenshots/home.webp" width="30%" alt="Home with a stacked clock and date over a dark wallpaper">
-  <img src="docs/screenshots/modes.webp" width="30%" alt="Search mode picker with contacts, files, calculator, system settings and web search">
-  <img src="docs/screenshots/music.webp" width="30%" alt="Music settings with a compact player preview and separate Home and Widgets tabs">
-</p>
-
 ## Install
 
 Kyro supports **Android 10 and newer on ARM64 devices**.
