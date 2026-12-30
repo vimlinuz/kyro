@@ -1,0 +1,23 @@
+"""Validate R8 outputs, launcher entry points and the packaged ART profile."""
+
+import re
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+apk = Path(sys.argv[1])
+mapping = apk.parents[2] / "mapping" / "release"
+rules = (mapping / "configuration.txt").read_text()
+names = (mapping / "mapping.txt").read_text()
+if re.search(r"(?m)^-(dontoptimize|dontobfuscate|dontshrink)\b", rules):
+    sys.exit("Release disables an R8 optimization stage")
+if not (mapping / "usage.txt").stat().st_size:
+    sys.exit("No shrinking report")
+for entry in ("MainActivity", "MediaAccess", "HomeGestures", "WidgetRestore"):
+    name = "io.github.vimlinuz.kyro." + entry
+    if f"{name} -> {name}:" not in names:
+        sys.exit(f"Missing or renamed manifest component {name}")
+with ZipFile(apk) as archive:
+    for suffix in ("prof", "profm"):
+        if not archive.getinfo("assets/dexopt/baseline." + suffix).file_size:
+            sys.exit("Empty Baseline Profile")
