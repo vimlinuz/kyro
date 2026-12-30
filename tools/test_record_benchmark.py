@@ -20,6 +20,9 @@ class RecordTest(unittest.TestCase):
         self.assertEqual(result["typeQuery"]["overrun_ms_p95"], -1.235)
         self.assertNotIn("private", str(result))
 
+    def test_single_key_experiment(self):
+        self.assertIn("singleKey", parse(self.log.replace("typeQuery", "singleKey")))
+
     def test_rejects_incomplete_or_duplicate_runs(self):
         for log in (
             self.log.replace("iter002", "iter001"),

@@ -19,6 +19,13 @@ class PerformanceTest(unittest.TestCase):
         self.run["results"]["openSearch"]["overrun_ms_p95"] += 50
         self.assertIn("openSearch", next(compare(self.base, self.run)))
 
+    def test_optional_single_key_when_both_builds_measure_it(self):
+        self.run["results"]["singleKey"] = deepcopy(self.run["results"]["typeQuery"])
+        self.assertEqual([], list(compare(self.base, self.run)))
+        self.base["results"]["singleKey"] = self.base["results"]["typeQuery"]
+        self.run["results"]["singleKey"]["cpu_ms_p95"] += 50
+        self.assertIn("singleKey", next(compare(self.base, self.run)))
+
     def test_incomplete_or_different_device(self):
         self.run["device"] = "another phone"
         with self.assertRaises(ValueError):

@@ -21,3 +21,25 @@ Each scenario stores CPU frame duration and deadline overrun in milliseconds at 
 CI compares newly added or changed full reports with the [A32 control](history/2026-12-30-46f6a38.json). A CPU or deadline overrun p95 increase exceeding both 20% and 5 ms fails the check. These are initial noise tolerances. Repeat a flagged run under the same conditions and inspect traces before attributing the change to code. CI checks submitted measurements and does not operate a phone. The checker reports regressions in full experiments without failing CI. It skips partial experiments.
 
 Run locally with `nix develop -c python3 -B tools/check_performance.py benchmarks/history/2026-12-30-46f6a38.json path/to/new.json`.
+
+## Trace search latency
+
+Run the optimized benchmark build on an unlocked phone with the Apps provider enabled and a soft keyboard. Use the default search mode. For a focused comparison, pass the following class filter to the instrumentation command above.
+
+```sh
+class=io.github.vimlinuz.benchmark.LauncherBenchmark
+nix develop -c adb shell am instrument -w -e class "$class#openSearch,$class#singleKey,$class#typeQuery" io.github.vimlinuz.benchmark/androidx.test.runner.AndroidJUnitRunner > benchmarks/raw/search.log
+```
+
+Use `--experiment` when recording this partial suite. Full runs include `singleKey`. The regression checker compares that scenario when both reports have it, so older controls still work.
+
+Pull each iteration from its `additionalTestOutputFile` path in the log and run the following query with Perfetto Trace Processor.
+
+```sh
+nix develop -c adb pull "$TRACE_PATH" benchmarks/raw/search.perfetto-trace
+trace_processor query benchmarks/raw/search.perfetto-trace -f tools/search-latency.sql
+```
+
+Compare `singleKey` (c) with `typeQuery` (calc). The clock starts when the field receives a user edit, excluding the keyboard's own processing. Each row follows one edit through background ranking across enabled local indexes, publication, drawing the result viewport and the corresponding SurfaceFlinger display frame. Times are elapsed milliseconds. Ranking excludes dispatch and may include cancelled work. Composition counts cover successful Search compositions for that edit. Icon counts are cache lookups during composition, including retries after loading.
+
+An edit can be superseded before ranking, publication or drawing. A missing presentation time can also mean a dropped frame or missing FrameTimeline data. Inspect the last edit and count intermediate draws separately. The first draw does not guarantee that asynchronous contacts, shortcuts or icons have finished loading. The markers cover regular search only and contain no query text. Check capture errors before comparing runs. Keep traces local.

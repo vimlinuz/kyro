@@ -138,8 +138,13 @@ internal fun AppIcon(
     catalog: AppCatalog,
 ) {
     val themed = LocalOptions.current[adaptive] != false
+    val cached = catalog.cachedIcon(app, themed)
+    if (BuildConfig.BUILD_TYPE == "benchmark") {
+        android.os.Trace.beginSection(if (cached == null) "Kyro.icon.miss" else "Kyro.icon.hit")
+        android.os.Trace.endSection()
+    }
     val icon =
-        catalog.cachedIcon(app, themed)
+        cached
             ?: androidx.compose.runtime.key(app, themed) {
                 produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) {
                     if (value == null) value = catalog.icon(app, themed)

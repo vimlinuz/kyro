@@ -21,6 +21,13 @@ class LauncherBenchmark {
     fun openSearch() = frames { search() }
 
     @Test
+    fun singleKey() =
+        frames(setup = { search() }) {
+            device.executeShellCommand("input text c")
+            check(device.wait(Until.hasObject(By.text("c").clazz("android.widget.EditText")), 2000))
+        }
+
+    @Test
     fun typeQuery() =
         frames(setup = { search() }) {
             device.executeShellCommand("input text calc")

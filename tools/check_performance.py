@@ -4,18 +4,20 @@ import json
 import sys
 from pathlib import Path
 
-from record_benchmark import SCENARIOS
+from record_benchmark import OPTIONAL_SCENARIOS, SCENARIOS
 
 
 def compare(reference, candidate):
     if reference["device"] != candidate["device"]:
         raise ValueError("Benchmark devices or Android versions differ")
     for run in (reference, candidate):
-        if set(run["results"]) != SCENARIOS or any(
+        if not SCENARIOS <= set(
+            run["results"]
+        ) <= SCENARIOS | OPTIONAL_SCENARIOS or any(
             row["iterations"] != 5 for row in run["results"].values()
         ):
             raise ValueError("Expected four complete five-iteration scenarios")
-    for scenario in sorted(SCENARIOS):
+    for scenario in sorted(reference["results"].keys() & candidate["results"].keys()):
         for metric in ("cpu_ms_p95", "overrun_ms_p95"):
             before = reference["results"][scenario][metric]
             after = candidate["results"][scenario][metric]
@@ -29,7 +31,7 @@ if __name__ == "__main__":
     failed = False
     for path in paths:
         candidate = json.loads(Path(path).read_text())
-        if "experiment" in candidate and set(candidate["results"]) != SCENARIOS:
+        if "experiment" in candidate and not SCENARIOS.issubset(candidate["results"]):
             continue
         for finding in compare(reference, candidate):
             print(f"{path} {finding}")

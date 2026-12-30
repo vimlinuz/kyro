@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "benchmarks"
 SCENARIOS = {"openSearch", "dismissKeyboard", "typeQuery", "scrubAlphabet"}
+OPTIONAL_SCENARIOS = {"singleKey"}
 
 
 def parse(log):
@@ -30,7 +31,7 @@ def parse(log):
             rf"additionalTestOutputFile_LauncherBenchmark_{name}_iter(\d+)_", block
         )
         if (
-            name not in SCENARIOS
+            name not in SCENARIOS | OPTIONAL_SCENARIOS
             or name in results
             or list(map(int, iterations)) != list(range(5))
         ):
@@ -66,7 +67,7 @@ if __name__ == "__main__":
     ):
         parser.error("Use a Git SHA and an optional lowercase experiment slug")
     results = parse(args.log.read_text())
-    if not args.experiment and set(results) != SCENARIOS:
+    if not args.experiment and not SCENARIOS.issubset(results):
         parser.error(
             "A comparison requires the full suite. Use --experiment for partial runs."
         )

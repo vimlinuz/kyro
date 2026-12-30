@@ -74,6 +74,7 @@ private data class Matches(
     val settings: List<Pair<String, String>>,
     val actions: List<AppAction> = emptyList(),
     val actionsReady: Boolean = false,
+    val edit: Int = 0,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -88,6 +89,7 @@ internal fun Search(
     index: Lazy<SearchIndex<App>>,
     suggestions: Pair<List<App>, List<App>>,
 ) {
+    val trace = if (BuildConfig.BUILD_TYPE == "benchmark") remember { SearchTrace() } else null
     val input = remember { TextFieldState() }
     var submitted by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
@@ -108,7 +110,7 @@ internal fun Search(
     }
     val viewport = Modifier.windowInsetsPadding(WindowInsets.imeAnimationTarget.union(WindowInsets.imeAnimationSource)).imeNestedScroll()
     Column(Modifier.padding(top = 12.dp)) {
-        SearchField(input, focus, focused, prefix, values) { if (active) submitted = input.text.toString() }
+        SearchField(input, trace, focus, focused, prefix, values) { if (active) submitted = input.text.toString() }
         val scope = prefix
         if (scope != null) {
             // Keep the permission launcher registered while Android pauses Kyro for the dialog.
@@ -160,24 +162,31 @@ internal fun Search(
             snapshotFlow { input.text.toString() }.collectLatest { term ->
                 if (values.prefixFor(term) != null) return@collectLatest
                 if (submitted != term) submitted = null
+                val edit = trace?.currentEdit() ?: 0
                 val next =
                     if (term.isBlank()) {
-                        initial.copy(query = term)
+                        initial.copy(query = term, edit = edit)
                     } else {
                         withContext(Dispatchers.Default) {
-                            Matches(
-                                term,
-                                if (showApps) index.value.find(term) else emptyList(),
-                                if (Provider.Settings in providers &&
-                                    term.trim().length >= 2
-                                ) {
-                                    destinations.find(term).take(4)
-                                } else {
-                                    emptyList()
-                                },
-                                if (term.trim().length >= 2) actionIndex?.find(term).orEmpty().take(6) else emptyList(),
-                                actionIndex != null,
-                            )
+                            if (trace != null) android.os.Trace.beginSection("Kyro.search.rank.$edit")
+                            try {
+                                Matches(
+                                    term,
+                                    if (showApps) index.value.find(term) else emptyList(),
+                                    if (Provider.Settings in providers &&
+                                        term.trim().length >= 2
+                                    ) {
+                                        destinations.find(term).take(4)
+                                    } else {
+                                        emptyList()
+                                    },
+                                    if (term.trim().length >= 2) actionIndex?.find(term).orEmpty().take(6) else emptyList(),
+                                    actionIndex != null,
+                                    edit,
+                                )
+                            } finally {
+                                if (trace != null) android.os.Trace.endSection()
+                            }
                         }
                     }
                 if (input.text.toString() == term) {
@@ -185,11 +194,16 @@ internal fun Search(
                     if (list.canScrollBackward || list.isScrollInProgress || matches.apps.firstOrNull() != next.apps.firstOrNull()) {
                         list.requestScrollToItem(0)
                     }
+                    trace?.mark("publish", edit)
                     matches = next
                 }
             }
         }
         val (query, results, settings, actions) = matches
+        if (trace != null) {
+            val id = matches.edit
+            androidx.compose.runtime.SideEffect { trace.mark("compose", id) }
+        }
         val badge = if (active && showApps) values.badgeStyle(true) else "Off"
         val counts = notificationCounts(badge)
         val suggest = showApps && query.isBlank() && recent.isNotEmpty()
@@ -250,7 +264,7 @@ internal fun Search(
         // Keep the top-anchored rows still while the keyboard slides over them.
         // Resize the viewport once at the destination, not on every IME frame.
         LazyColumn(
-            viewport,
+            trace?.results(viewport, matches.edit) ?: viewport,
             state = list,
         ) {
             if (suggest) {
@@ -337,6 +351,7 @@ private fun SearchHeading(title: String) {
 @Composable
 private fun SearchField(
     input: TextFieldState,
+    trace: SearchTrace?,
     focus: FocusRequester,
     focused: androidx.compose.runtime.MutableState<Boolean>,
     prefix: SearchPrefix?,
@@ -367,6 +382,7 @@ private fun SearchField(
                 .focusRequester(focus)
                 .onFocusChanged { focused.value = it.isFocused }
                 .semantics { contentDescription = "Search" },
+            inputTransformation = trace,
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = style.copy(color = colors.onBackground),
             cursorBrush = SolidColor(colors.primary),
