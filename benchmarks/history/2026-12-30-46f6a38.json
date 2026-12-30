@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-30",
+  "device": "Samsung Galaxy A32 (SM-A325F), Android 13",
+  "revision": "46f6a38",
+  "results": {
+    "dismissKeyboard": {
+      "iterations": 5,
+      "cpu_ms_p50": 23.427,
+      "cpu_ms_p90": 36.483,
+      "cpu_ms_p95": 44.129,
+      "cpu_ms_p99": 57.801,
+      "overrun_ms_p50": 18.268,
+      "overrun_ms_p90": 41.87,
+      "overrun_ms_p95": 51.079,
+      "overrun_ms_p99": 60.231
+    },
+    "openSearch": {
+      "iterations": 5,
+      "cpu_ms_p50": 13.896,
+      "cpu_ms_p90": 22.943,
+      "cpu_ms_p95": 25.454,
+      "cpu_ms_p99": 72.153,
+      "overrun_ms_p50": 5.976,
+      "overrun_ms_p90": 24.337,
+      "overrun_ms_p95": 26.189,
+      "overrun_ms_p99": 114.239
+    },
+    "typeQuery": {
+      "iterations": 5,
+      "cpu_ms_p50": 16.626,
+      "cpu_ms_p90": 48.247,
+      "cpu_ms_p95": 77.629,
+      "cpu_ms_p99": 93.328,
+      "overrun_ms_p50": 11.075,
+      "overrun_ms_p90": 62.383,
+      "overrun_ms_p95": 92.798,
+      "overrun_ms_p99": 108.46
+    },
+    "scrubAlphabet": {
+      "iterations": 5,
+      "cpu_ms_p50": 14.829,
+      "cpu_ms_p90": 20.618,
+      "cpu_ms_p95": 22.394,
+      "cpu_ms_p99": 37.534,
+      "overrun_ms_p50": 6.825,
+      "overrun_ms_p90": 15.478,
+      "overrun_ms_p95": 17.666,
+      "overrun_ms_p99": 54.146
+    }
+  }
+}
