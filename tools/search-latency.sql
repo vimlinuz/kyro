@@ -33,7 +33,8 @@ SELECT edit, round(ranking / 1e6, 3) AS rank_ms, compositions,
        round((published - input) / 1e6, 2) AS to_publish_ms,
        round((drawn - published) / 1e6, 2) AS publish_to_draw_ms,
        round((drawn - input) / 1e6, 2) AS to_draw_ms,
-       round((shown - input) / 1e6, 2) AS to_present_ms
+       round((shown - input) / 1e6, 2) AS to_present_ms,
+       round((shown - min(input) OVER ()) / 1e6, 2) AS from_first_edit_ms
 FROM edits LEFT JOIN presented USING (edit)
 WHERE input IS NOT NULL ORDER BY input;
 
