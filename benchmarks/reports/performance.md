@@ -107,3 +107,43 @@ Perfetto phase times overlap and include waits. They cannot establish GPU satura
 Android gfxinfo marked 63 of 86 frames janky on the first drawer round trip in the script, 95 of 261 on three further trips, 260 of 382 across three search trips and 59 of 298 across three widget trips. This first trip started in an existing process. These figures cover multiple actions and use different metrics from Macrobenchmark. After the gestures, process PSS was 128.9 MiB.
 
 Home drew one frame in 60 idle seconds. Two subsequent search and widget cycles completed without a launcher restart. The phone was charging over USB, so this sample cannot establish battery drain.
+
+## Search input to display · Galaxy A32 · Android 13
+
+Each experiment starts from the [instrumented control](../history/2026-12-30-8d0ba50-search-trace.json). The [uninstrumented run](../history/2026-12-30-8bfe691-search-base.json) measured 83.6 ms typing CPU p95 and 28.2 ms opening CPU p95. The earlier 64.4 ms and 26.1 ms measurements came from a different session. Compare the runs below within this session.
+
+Each scenario ran five times on an optimized build with existing ART compilation. The separate Android gfxinfo measurement covers three round trips through search, typing and dismissal. Excluded interrupted runs and runs where the installed package changed. Raw traces are local. See [search tracing instructions](../README.md#trace-search-latency) and [the Perfetto query](../../tools/search-latency.sql).
+
+| Build                                                                                | Typing CPU p95 | Opening CPU p95 | Single key CPU p95 |    Gesture jank |
+| ------------------------------------------------------------------------------------ | -------------: | --------------: | -----------------: | --------------: |
+| Control                                                                              |        78.3 ms |         27.2 ms |            98.4 ms | 243/387 (62.8%) |
+| [Wait one frame](../history/2026-12-30-8d0ba50-search-frame.json)                    |        76.2 ms |         27.0 ms |            67.2 ms | 265/382 (69.4%) |
+| [Scroll suggestions together](../history/2026-12-30-77c130a-search-suggestions.json) |        73.2 ms |         26.2 ms |            74.8 ms | 200/375 (53.3%) |
+| [Shared row styling](../history/2026-12-30-8d0ba50-search-style.json)                |        80.4 ms |         28.4 ms |           157.0 ms | 203/372 (54.6%) |
+| [Suggestions repeat](../history/2026-12-30-77c130a-search-repeat.json)               |        75.9 ms |         27.0 ms |            75.5 ms | 220/388 (56.7%) |
+
+### What the user sees
+
+Median time from a user edit entering the field to presentation of the first corresponding result viewport. The single key is `c`. Final edit timing starts at the last `c` of `calc`. Full burst timing includes the variable spacing between Android's injected key events. Each value is a median of five traces.
+
+| Build                       | Single key | Final edit | Full burst |
+| --------------------------- | ---------: | ---------: | ---------: |
+| Control                     |   131.1 ms |    53.7 ms |   323.9 ms |
+| Wait one frame              |   101.7 ms |    52.2 ms |   262.7 ms |
+| Scroll suggestions together |   117.8 ms |    45.4 ms |   334.7 ms |
+| Shared row styling          |   147.7 ms |    58.3 ms |   354.2 ms |
+| Suggestions repeat          |   109.6 ms |    56.1 ms |   327.1 ms |
+
+### Findings
+
+- In the control, the single key spent a median 0.50 ms ranking on a worker thread, reached publication after 5.37 ms and took another 88.8 ms to draw. The final edit spent 0.82 ms ranking. A faster ranker would address very little of the measured delay.
+- The result screen committed once per edit in the control. Expensive layout passes included lazy item composition. Rendering the two bounded suggestion groups in a scrollable column reduced the median number of opening `Compose:recompose` slices from 13 to 5 and the median worst opening layout pass from 67.57 to 26.59 ms. These slices include subcomposition. Longer lists still use keyed lazy rows.
+- All 30 opening and 50 single-key icon lookups hit the cache in the control. Two misses occurred on the first burst. The suggestion change reduced icon lookups during a typical burst from 14 to 12. Keep the current cache size.
+- Waiting until the next frame before publishing nonblank results still drew all four prefixes in every burst. Median layout passes increased from 6 to 9. Rejected because gesture jank and typing deadline overrun increased.
+- Computing app row dimensions and text style once for the list and rendering labels with BasicText raised opening composition slices to 29 and increased single-key CPU p95. Rejected.
+
+### Decision and limits
+
+Keep the suggestion layout. The repeat measured five opening composition slices and a 20.63 ms median worst opening layout pass. Single-key presentation and gesture jank improved in both runs. The typing CPU p95 change was small relative to run-to-run variation. Final-edit presentation did not consistently improve. Typing deadline overrun p95 moved from 86.2 ms to 74.8 ms and then 97.6 ms on repeat. Full burst times include the variable input interval. All four prefixes still rendered. The initial targets of 32 ms typing CPU p95, 20 ms opening CPU p95 and 25% jank remain open.
+
+Perfetto reported invalid scheduler states, negative timestamps dropped and empty power rail packets. Treat the latency figures as estimates. The clock excludes keyboard processing before the field sees the edit. The next experiment should use controlled key spacing to test burst coalescing independently of Android shell input timing.

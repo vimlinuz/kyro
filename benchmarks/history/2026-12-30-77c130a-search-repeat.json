@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-30",
+  "device": "Samsung Galaxy A32 (SM-A325F), Android 13",
+  "revision": "77c130a",
+  "results": {
+    "singleKey": {
+      "iterations": 5,
+      "cpu_ms_p50": 20.384,
+      "cpu_ms_p90": 70.963,
+      "cpu_ms_p95": 75.483,
+      "cpu_ms_p99": 95.394,
+      "overrun_ms_p50": 15.994,
+      "overrun_ms_p90": 67.097,
+      "overrun_ms_p95": 75.955,
+      "overrun_ms_p99": 95.566
+    },
+    "openSearch": {
+      "iterations": 5,
+      "cpu_ms_p50": 14.136,
+      "cpu_ms_p90": 24.07,
+      "cpu_ms_p95": 26.974,
+      "cpu_ms_p99": 50.988,
+      "overrun_ms_p50": 6.169,
+      "overrun_ms_p90": 24.262,
+      "overrun_ms_p95": 26.23,
+      "overrun_ms_p99": 114.514
+    },
+    "typeQuery": {
+      "iterations": 5,
+      "cpu_ms_p50": 18.971,
+      "cpu_ms_p90": 59.696,
+      "cpu_ms_p95": 75.921,
+      "cpu_ms_p99": 125.749,
+      "overrun_ms_p50": 24.895,
+      "overrun_ms_p90": 82.679,
+      "overrun_ms_p95": 97.614,
+      "overrun_ms_p99": 121.679
+    }
+  },
+  "experiment": "search-repeat"
+}
