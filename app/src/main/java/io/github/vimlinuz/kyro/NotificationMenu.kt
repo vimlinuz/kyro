@@ -43,7 +43,7 @@ private fun MediaAccess.menuItems(
                 it.user == app.info.user && it.packageName == app.info.componentName.packageName
             }.sortedByDescending { it.postTime }
     val chats =
-        if (showChats && Build.VERSION.SDK_INT >= 30) {
+        if (showChats && Build.VERSION.SDK_INT >= 31) {
             val ranking = NotificationListenerService.Ranking()
             val rankings = currentRanking
             alerts
@@ -65,7 +65,7 @@ internal fun NotificationMenu(
 ) {
     val options = LocalOptions.current
     val showAlerts = options[previews.key] == true
-    val showChats = options[conversations.key] == true && Build.VERSION.SDK_INT >= 30
+    val showChats = options[conversations.key] == true && Build.VERSION.SDK_INT >= 31
     if (!showAlerts && !showChats) return
     val read =
         remember(app, showAlerts, showChats) {

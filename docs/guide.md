@@ -75,7 +75,7 @@ All options in **Settings → Notifications** start off, even if you already gra
 
 - Choose **Off**, **Dot** or **Count** independently for the drawer and search. Counts reflect active notifications that Android allows to show badges. Group summaries and ongoing notifications are excluded. An app can combine several unread messages into one alert.
 - Turn on **Notifications in app menus**, long-press an app and expand **Notifications**. Tap an alert to open it when the app provides a destination. Enable actions and dismissal separately. Actions requiring text input remain in the system shade.
-- On Android 11 or later, enable **Conversation shortcuts** to open chats from supported active notifications. Android controls which shortcuts and profiles are available.
+- On Android 12 or later, enable **Conversation shortcuts** to open chats from supported active notifications. Android controls which shortcuts and profiles are available.
 
 Kyro keeps notification content in memory only while needed. Notification text is excluded from settings backups.
 

@@ -120,7 +120,7 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 add(previews)
                 add(notificationActions)
                 add(dismissal)
-                if (sdk >= 30) add(conversations)
+                if (sdk >= 31) add(conversations)
             },
         Section.Music to MusicPage.Home.settings + pauseTimeout,
         Section.Widgets to
