@@ -220,7 +220,7 @@ internal fun MusicLayout(
     song: String?,
     artist: String?,
     media: Media?,
-    headerModifier: Modifier,
+    modifier: Modifier,
     image: @Composable () -> Unit,
     progress: @Composable () -> Unit,
 ) {
@@ -232,7 +232,7 @@ internal fun MusicLayout(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val weight = if (inline) Modifier.weight(1f, fill = false) else Modifier
             Row(
-                weight.then(headerModifier).heightIn(min = touchTarget),
+                weight.then(modifier).heightIn(min = touchTarget),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (inline) 8.dp else 12.dp),
             ) {
