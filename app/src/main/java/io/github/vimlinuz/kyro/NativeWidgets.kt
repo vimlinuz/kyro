@@ -7,7 +7,6 @@ import android.widget.TextView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
@@ -67,8 +66,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -105,7 +107,7 @@ internal fun NativeWidgets(
             if (!settling || moving !in groups.indices || target !in groups.indices) return@LaunchedEffect
             val sizes = IntArray(groups.size) { heights[groups[it].first().id] ?: 0 }
             val end = dropOffset(sizes, moving, target)
-            animate(offset, end, animationSpec = spring(stiffness = 800f)) { value, _ -> offset = value }
+            animate(offset, end, animationSpec = kyroSpring()) { value, _ -> offset = value }
             if (target == moving) {
                 moving = -1
                 settling = false
@@ -144,7 +146,7 @@ internal fun NativeWidgets(
                         index in target until moving -> distance
                         else -> 0f
                     }
-                val shift = key(groups, edit) { animateFloatAsState(shifted, spring(stiffness = 800f), label = "Widget placement") }
+                val shift = key(groups, edit) { animateFloatAsState(shifted, kyroSpring(), label = "Widget placement") }
                 val lift = animateFloatAsState(if (held) 1f else 0f, kyroSpring(), label = "Widget lift")
                 Column(
                     Modifier
@@ -213,7 +215,7 @@ internal fun NativeWidgets(
                                             Text(
                                                 label,
                                                 style = MaterialTheme.typography.titleSmall,
-                                                maxLines = 1,
+                                                maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                             Text(
@@ -223,7 +225,7 @@ internal fun NativeWidgets(
                                             )
                                         }
                                     }
-                                    WidgetActions(controller, slot, index, groups.lastIndex, group.size > 1, extra)
+                                    WidgetActions(controller, slot, label, index, groups.lastIndex, group.size > 1, extra)
                                 }
                             }
                         }
@@ -262,6 +264,7 @@ private typealias WidgetAction = Pair<String, () -> Unit>
 private fun WidgetActions(
     controller: WidgetController,
     slot: Slot,
+    label: String,
     index: Int,
     last: Int,
     stacked: Boolean,
@@ -270,7 +273,7 @@ private fun WidgetActions(
     var open by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     Box {
-        IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, "Widget actions") }
+        IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, "Actions for $label") }
         DropdownMenu(open, { open = false }, shadowElevation = 0.dp) {
             val actions =
                 buildList<WidgetAction> {
@@ -295,7 +298,7 @@ private fun WidgetActions(
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Remove widget?") },
+            title = { Text("Remove $label?") },
             text = { Text("This removes this widget and its configuration from Kyro.") },
             confirmButton = {
                 TextButton({
@@ -448,6 +451,8 @@ private fun HostedView(
                             },
                         ),
                     update = { view ->
+                        view.importantForAccessibility =
+                            if (edit) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                         if (view is WidgetSurface) view.opacity = opacity
                         if (view is android.appwidget.AppWidgetHostView && view.tag != (width to height)) {
                             view.tag = width to height
@@ -468,14 +473,28 @@ private fun HostedView(
                     val active = moving
                     val ink = MaterialTheme.colorScheme.primary
                     val emphasis = animateFloatAsState(if (active) 1f else 0.35f, kyroSpring(), label = "Resize emphasis")
-                    Box(Modifier.matchParentSize().border(1.dp, ink.copy(alpha = emphasis.value), RoundedCornerShape(radius.dp)))
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = emphasis.value }
+                            .border(1.dp, ink, RoundedCornerShape(radius.dp)),
+                    )
                     val start = slot.placement == Placement.End
                     Box(
                         Modifier
                             .align(if (start) Alignment.BottomStart else Alignment.BottomEnd)
                             .size(touchTarget)
-                            .semantics { contentDescription = "Drag to resize widget" }
-                            .pointerInput(slot, available, rtl, info, edit) {
+                            .semantics {
+                                contentDescription = "Resize $label"
+                                stateDescription = dimensions
+                                customActions =
+                                    actions.map { (name, run) ->
+                                        CustomAccessibilityAction(name) {
+                                            run()
+                                            true
+                                        }
+                                    }
+                            }.pointerInput(slot, available, rtl, info, edit) {
                                 detectDragGestures(onDragCancel = { delta = Offset.Zero }, onDragEnd = {
                                     if (newWidth() == width && newHeight() == height) {
                                         delta = Offset.Zero

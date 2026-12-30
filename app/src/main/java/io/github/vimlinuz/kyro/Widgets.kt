@@ -12,7 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
@@ -113,7 +115,7 @@ internal fun Widgets(
     BackHandler(active && edit) { editing = false }
     Column(Modifier.fillMaxSize()) {
         if (showEdit) {
-            Row(
+            FlowRow(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = if (edit) Arrangement.SpaceBetween else Arrangement.End,
             ) {
@@ -123,7 +125,10 @@ internal fun Widgets(
                         Text("Add widget", Modifier.padding(start = 8.dp))
                     }
                 }
-                TextButton({ editing = !edit }) { Text(if (edit) "Done" else "Edit") }
+                TextButton(
+                    { editing = !edit },
+                    modifier = Modifier.semantics { contentDescription = if (edit) "Finish editing widgets" else "Edit widgets" },
+                ) { Text(if (edit) "Done" else "Edit") }
             }
         }
         Column(
@@ -155,8 +160,11 @@ internal fun Widgets(
                 }
             }
             if (paused) {
-                Text("Android widgets paused", Modifier.padding(top = pageInset))
+                EmptyState("Android widgets are paused. Resume them in Settings → Widgets.")
             } else {
+                if (edit && values[widgetOrder].isNullOrBlank()) {
+                    EmptyState("Tap Add widget to choose a widget from an installed app")
+                }
                 NativeWidgets(controller, scroll, edit)
             }
         }
