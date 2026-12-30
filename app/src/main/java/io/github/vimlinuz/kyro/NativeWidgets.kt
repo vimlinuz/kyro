@@ -100,6 +100,7 @@ internal fun NativeWidgets(
         val gap = (LocalOptions.current.choice("widgetGap", "16").toIntOrNull() ?: 16).coerceIn(0, 32)
         val heights = remember { mutableMapOf<Int, Int>() }
         val view = LocalView.current
+        val haptics = remember(view) { GestureHaptics(view) }
         val feedback = LocalOptions.current[vibrate] != false
         var moving by remember(groups, edit) { mutableIntStateOf(-1) }
         var target by remember(groups, edit) { mutableIntStateOf(-1) }
@@ -198,7 +199,7 @@ internal fun NativeWidgets(
                                         groups.forEachIndexed { i, entry -> sizes[i] = heights[entry.first().id] ?: 0 }
                                         val next = dropIndex(sizes, index, offset)
                                         if (next != target && feedback) {
-                                            view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                            haptics.tick()
                                         }
                                         target = next
                                     }

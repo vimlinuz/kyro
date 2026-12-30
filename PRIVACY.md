@@ -19,6 +19,8 @@ Search queries, contact results, notification contents, shortcuts and media meta
 - **Default Home** allows Android to provide launcher shortcuts and accessible profiles. Kyro checks profile availability and ignores locked or paused profiles when discovering apps. Android and your administrator determine what is available.
 - **Widget binding** allows the widgets you choose to appear on the widget page. Providers control their own data, network access and actions.
 
+Kyro uses the install-time vibration permission for short touch pulses on phones without a working system tick. Turn feedback off in **Gestures → Haptic feedback** or in Android touch settings.
+
 Revoke optional access in Android settings. Kyro also declares the install-time alarm permission for compatibility with alarm and timer screens. It only opens those screens. Kyro queries launchable activities and uses Android’s wallpaper, calendar and media APIs. It does not request broad file access, calendar access, usage statistics or a list of every installed package.
 
 ## Backups and deletion

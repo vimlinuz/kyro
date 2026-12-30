@@ -1,6 +1,5 @@
 package io.github.vimlinuz.kyro
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
@@ -57,6 +56,7 @@ internal fun Drawer(
     val state = rememberLazyListState()
     val current by remember(offsets) { derivedStateOf { offsets.indexOfLast { it <= state.firstVisibleItemIndex } } }
     val view = LocalView.current
+    val haptics = remember(view) { GestureHaptics(view) }
     val feedback = LocalOptions.current[vibrate] != false
     val wave = animateFloatAsState(if (motionEnabled() && alphabet.held) 1f else 0f, kyroSpring(1400f), label = "Alphabet wave")
     LaunchedEffect(offsets, alphabet, feedback) {
@@ -66,7 +66,7 @@ internal fun Drawer(
         snapshotFlow { alphabet.scrubPosition(offsets.size) to alphabet.held }.collectLatest { (_, held) ->
             val index = alphabet.index(offsets.size)
             if (held && feedback && index != null && index != lastTick) {
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                haptics.tick()
             }
             lastTick = index.takeIf { held }
             if (index == null) return@collectLatest

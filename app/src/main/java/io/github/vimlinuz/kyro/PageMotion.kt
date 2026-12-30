@@ -1,6 +1,5 @@
 package io.github.vimlinuz.kyro
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -121,6 +120,7 @@ internal fun Pages(
     val mapping by rememberUpdatedState(action)
     val invokeAction by rememberUpdatedState(perform)
     val view = LocalView.current
+    val haptics = remember(view) { GestureHaptics(view) }
     val feedback by rememberUpdatedState(LocalOptions.current[vibrate] != false)
     var other by remember { mutableStateOf<Page?>(null) }
     var axis by remember { mutableStateOf(Offset.Zero) }
@@ -213,7 +213,7 @@ internal fun Pages(
                                 )
                             ) {
                                 invokeAction(destination)
-                                if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                if (feedback) haptics.tick()
                                 // awaitEachGesture waits for all pointers up, avoiding a second dispatch on release.
                                 break
                             }
@@ -243,7 +243,7 @@ internal fun Pages(
                                 val remaining = if (returning) start else 1f - start
                                 val travel = distance + minOf(start, 0f) * span
                                 if (commits(travel / density, release, remaining)) {
-                                    if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    if (feedback) haptics.tick()
                                     if (returning) home() else invokeAction(destination)
                                 }
                                 break
