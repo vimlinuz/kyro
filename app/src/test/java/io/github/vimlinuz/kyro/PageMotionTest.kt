@@ -8,6 +8,15 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageMotionTest {
+    @Test fun keyboardTracksOpeningClosingAndReversal() {
+        assertEquals(0.25f, keyboardProgress(100, 200, 500))
+        assertEquals(0.75f, keyboardProgress(500, 200, 100))
+        assertEquals(0.5f, keyboardProgress(500, 300, 100))
+        assertEquals(0f, keyboardProgress(500, 550, 100))
+        assertEquals(1f, keyboardProgress(500, 0, 100))
+        assertEquals(1f, keyboardProgress(0, 0, 0))
+    }
+
     @Test fun reverseAcrossHomeRetainsTheClosingOffset() {
         assertEquals(-0.25f, dragProgress(-0.5f, 25f, 100))
         assertEquals(0f, dragProgress(-0.5f, 50f, 100))

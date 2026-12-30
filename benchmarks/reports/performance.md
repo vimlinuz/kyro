@@ -147,3 +147,9 @@ Median time from a user edit entering the field to presentation of the first cor
 Keep the suggestion layout. The repeat measured five opening composition slices and a 20.63 ms median worst opening layout pass. Single-key presentation and gesture jank improved in both runs. The typing CPU p95 change was small relative to run-to-run variation. Final-edit presentation did not consistently improve. Typing deadline overrun p95 moved from 86.2 ms to 74.8 ms and then 97.6 ms on repeat. Full burst times include the variable input interval. All four prefixes still rendered. The initial targets of 32 ms typing CPU p95, 20 ms opening CPU p95 and 25% jank remain open.
 
 Perfetto reported invalid scheduler states, negative timestamps dropped and empty power rail packets. Treat the latency figures as estimates. The clock excludes keyboard processing before the field sees the edit. The next experiment should use controlled key spacing to test burst coalescing independently of Android shell input timing.
+
+## Keyboard and page motion experiment · Galaxy A32 · Android 13
+
+[Five iterations per scenario](../history/2026-12-30-b9fc499-phase2.json) with a full-height result list and page motion following the IME during overlapping transitions. Opening Search measured 25.9 ms CPU and 26.6 ms overrun at p95. Keyboard dismissal measured 47.3 ms CPU and 47.2 ms overrun at p95, missing the 20 ms and 10 ms targets. Back dismisses the IME within Search, so this scenario does not exercise the page handoff.
+
+Each dismissal trace contained two Compose layout passes. Median cumulative times per iteration were 5.87 ms for layout, 228.66 ms for UI thread handoff and 222.67 ms for buffer acquisition. These phases overlap. Dropped timestamps and invalid scheduler states limit precision. Another installation stopped the repeat after two iterations. Exclude that partial run and repeat against a matched control before shipping.

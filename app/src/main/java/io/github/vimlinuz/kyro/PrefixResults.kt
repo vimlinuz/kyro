@@ -121,6 +121,7 @@ internal fun PrefixResults(
             items(hits) { hit ->
                 ResultRow(hit.label, Modifier.clickable { hit.run() }) { Text(prefix.symbol.toString(), fontFamily = mono) }
             }
+            keyboardSpace()
         }
     }
 }
