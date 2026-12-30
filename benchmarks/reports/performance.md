@@ -78,3 +78,32 @@ Both p95 metrics triggered regression alerts for the 32 ms experiment. The [80 m
 Only scrubbing was retested on the last two builds. An Android cold launch after the final in-place install reported 657 ms total time. This is a single observation with no matched cold-start control.
 
 The final optimized build matched the earlier Settings digest, rendered one frame in a 60-second idle sample and completed two more navigation cycles without a process restart. The phone remained connected to USB throughout.
+
+## Search mode picker · Galaxy A32 · Android 13 · 2026-12-30
+
+The [optimized build](../history/2026-12-30-b9fc499.json) matched the installed APK by SHA-256. Five iterations per scenario with existing ART compilation passed the [control](../history/2026-12-30-46f6a38.json) regression check. The suite exercises regular search. It does not open the mode picker.
+
+| Interaction      | Control CPU p95 | CPU p95 | Deadline overrun p95 | Overrun p99 |
+| ---------------- | --------------: | ------: | -------------------: | ----------: |
+| Type calc        |         77.6 ms | 64.4 ms |              71.4 ms |     95.2 ms |
+| Open search      |         25.5 ms | 26.1 ms |              26.4 ms |    132.7 ms |
+| Dismiss keyboard |         44.1 ms | 38.4 ms |              45.3 ms |     51.1 ms |
+| Scrub alphabet   |         22.4 ms | 22.5 ms |              17.5 ms |     67.4 ms |
+
+Typing improved at p95 but median CPU duration rose from 16.6 to 20.1 ms. Different revisions include several changes. These results cannot isolate the effect of the rounded field or picker.
+
+### Optimization order
+
+1. **Typing.** Trace input, ranking, result publication and the first correct result drawn separately. Test coalescing intermediate lists during bursts against single keystrokes. Median cumulative layout took 83.1 ms per burst, with two passes over 10 ms. Track both median and p95.
+2. **Opening search.** Investigate the single expensive layout in each trace (median 74.6 ms). Compare initial suggestion layout with and without icons and measure keyboard readiness. Track p99 overrun and time to first usable input.
+3. **Keyboard dismissal.** Compare simultaneous page and keyboard animations with a fixed page during dismissal. Median cumulative buffer acquisition took 253.1 ms and UI handoff 227.9 ms, versus 9.7 ms of layout. Check frame queueing before changing Compose layout.
+4. **Drawer.** Trace the first opening separately from the final letter jump. Each scrub trace had one layout over 10 ms (median 66.9 ms). Test preparing destination rows and icons while preserving finger tracking. Check p99 and the final selected letter.
+5. **Coverage.** Add isolated tests for mode switching, first drawer access, widget editing and cold startup. Repeat with the same keyboard, preferences and refresh rate before accepting changes.
+
+Perfetto phase times overlap and include waits. They cannot establish GPU saturation. The 20 traces reported invalid scheduler states, dropped timestamps and empty power rail packets across the run, with no low-memory kills.
+
+### Whole gestures and idle
+
+Android gfxinfo marked 63 of 86 frames janky on the first drawer round trip in the script, 95 of 261 on three further trips, 260 of 382 across three search trips and 59 of 298 across three widget trips. This first trip started in an existing process. These figures cover multiple actions and use different metrics from Macrobenchmark. After the gestures, process PSS was 128.9 MiB.
+
+Home drew one frame in 60 idle seconds. Two subsequent search and widget cycles completed without a launcher restart. The phone was charging over USB, so this sample cannot establish battery drain.
