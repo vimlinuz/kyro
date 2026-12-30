@@ -112,7 +112,9 @@ Before you type, Kyro shows up to three recent apps and up to three other apps l
 
 ### Search prefixes
 
-Start a query with a symbol to search one category. Delete the symbol to return to ordinary search. Under **Search and history**, turn off **Search prefixes** or expand **Choose prefixes** to change individual switches. Disabled symbols are ordinary text. The master switch remembers your choices.
+Type a prefix or tap the icon at the start of the search bar to choose an enabled mode. Switching modes keeps your query. Choose **Regular search** or delete the prefix to go back.
+
+Under **Search and history**, turn off **Search prefixes** or expand **Choose prefixes** to change individual switches. Disabled symbols are ordinary text. The master switch remembers your choices.
 
 | Example       | Behavior                                                                                                                                                         |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
