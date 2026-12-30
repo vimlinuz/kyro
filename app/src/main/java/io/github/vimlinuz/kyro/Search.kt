@@ -1,6 +1,11 @@
 package io.github.vimlinuz.kyro
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +18,14 @@ import androidx.compose.foundation.layout.imeAnimationSource
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -341,24 +347,32 @@ private fun SearchField(
     val empty by remember(input) { androidx.compose.runtime.derivedStateOf { input.text.isEmpty() } }
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .background(colors.surfaceContainerHigh, CircleShape)
+            .heightIn(min = touchTarget),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (prefix == null) {
-            Icon(Icons.Outlined.Search, null, tint = colors.onSurfaceVariant)
+            Box(Modifier.size(touchTarget), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+            }
         } else {
             Text(
                 prefix.label,
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant,
-                modifier = Modifier.widthIn(max = 100.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 8.dp).widthIn(max = 100.dp),
                 maxLines = 2,
             )
         }
-        val style = MaterialTheme.typography.titleLarge
+        val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 20.sp)
         BasicTextField(
             input,
             Modifier
                 .weight(1f)
-                .padding(horizontal = 12.dp)
                 .focusRequester(focus)
                 .onFocusChanged { focused.value = it.isFocused }
                 .semantics { contentDescription = "Search" },
@@ -367,22 +381,21 @@ private fun SearchField(
             cursorBrush = SolidColor(colors.primary),
             decorator = { field ->
                 Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (empty) Text("Search", style = style, color = colors.onSurfaceVariant)
+                    if (empty) Text("Search…", style = style, color = colors.onSurfaceVariant, maxLines = 1)
                     field()
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             onKeyboardAction = { onGo() },
         )
-        if (empty) {
-            androidx.compose.foundation.layout
-                .Spacer(Modifier.width(touchTarget))
-        } else {
-            IconButton({
-                input.clearText()
-                focus.requestFocus()
-                keyboard?.show()
-            }) { Icon(Icons.Outlined.Close, "Clear search") }
+        Box(Modifier.size(touchTarget), contentAlignment = Alignment.Center) {
+            AnimatedVisibility(!empty, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) {
+                IconButton({
+                    input.clearText()
+                    focus.requestFocus()
+                    keyboard?.show()
+                }) { Icon(Icons.Outlined.Close, "Clear search", Modifier.size(20.dp)) }
+            }
         }
     }
 }
