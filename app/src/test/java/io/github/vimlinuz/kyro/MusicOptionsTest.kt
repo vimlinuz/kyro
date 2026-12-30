@@ -1,6 +1,8 @@
 package io.github.vimlinuz.kyro
 
+import android.media.session.PlaybackState
 import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,19 +18,23 @@ class MusicOptionsTest {
         for (page in MusicPage.entries) {
             val options = page.read(prefs)
             assertEquals(MusicPreset.Compact, options.preset)
-            assertTrue(options.visible && options.hide && options.tap && options.swipe)
+            assertTrue(options.visible && options.hide)
+            assertEquals(MusicAction.Open, options.tap)
+            assertEquals(MusicAction.Switch, options.hold)
+            assertEquals(MusicAction.Next, options.left)
+            assertEquals(MusicAction.Previous, options.right)
             assertFalse(options.bar || options.times || options.tint)
         }
     }
 
     @Test fun presetsPreserveBehaviorAndOtherPage() {
         prefs[widgetTimes] = true
-        prefs[home.tap.key] = false
+        prefs[home.legacyTap] = false
         for (preset in MusicPreset.entries) {
             home.applyPreset(prefs, preset)
             val options = home.read(prefs)
             assertEquals(preset, options.preset)
-            assertFalse(options.tap)
+            assertEquals(MusicAction.Off, options.tap)
             assertTrue(widgets.read(prefs).times)
         }
         prefs[home.artist.key] = false
@@ -40,13 +46,42 @@ class MusicOptionsTest {
     @Test fun backupKeepsBothConfigurations() {
         home.applyPreset(prefs, MusicPreset.Minimal)
         widgets.applyPreset(prefs, MusicPreset.Detailed)
-        prefs[widgets.swipe.key] = false
+        prefs[widgets.legacySwipe] = false
         prefs[home.enabled.key] = false
         prefs[widgets.tint.key] = true
         val restored = SettingsBackup.decode(SettingsBackup.encode(prefs).inputStream())
         assertEquals(prefs, restored)
         assertEquals(MusicPreset.Minimal, home.read(restored).preset)
         assertEquals(MusicPreset.Detailed, widgets.read(restored).preset)
+    }
+
+    @Test fun gesturesOverrideLegacySwitchesIndependently() {
+        prefs[home.legacySwipe] = false
+        assertEquals(MusicAction.Off, home.read(prefs).left)
+        prefs[stringPreferencesKey(home.left.key)] = MusicAction.Next.label
+        prefs[stringPreferencesKey(home.tap.key)] = MusicAction.Toggle.label
+        prefs[stringPreferencesKey(widgets.hold.key)] = MusicAction.Off.label
+        home.applyPreset(prefs, MusicPreset.Standard)
+        val restored = SettingsBackup.decode(SettingsBackup.encode(prefs).inputStream())
+        assertEquals(MusicAction.Next, home.read(restored).left)
+        assertEquals(MusicAction.Off, home.read(restored).right)
+        assertEquals(MusicAction.Toggle, home.read(restored).tap)
+        assertEquals(MusicAction.Open, widgets.read(restored).tap)
+        assertEquals(MusicAction.Off, widgets.read(restored).hold)
+        home.reset(prefs)
+        assertEquals(MusicAction.Previous, home.read(prefs).right)
+        assertEquals(MusicAction.Open, home.read(prefs).tap)
+        assertEquals(MusicAction.Off, widgets.read(prefs).hold)
+    }
+
+    @Test fun gesturesRespectSessionCapabilities() {
+        assertFalse(MusicAction.Switch.supported(0L, false, 1))
+        assertTrue(MusicAction.Switch.supported(0L, true, 2))
+        assertFalse(MusicAction.Next.supported(PlaybackState.ACTION_SKIP_TO_PREVIOUS, false, 1))
+        assertTrue(MusicAction.Toggle.supported(PlaybackState.ACTION_PLAY, false, 1))
+        assertFalse(MusicAction.Toggle.supported(PlaybackState.ACTION_PLAY, true, 1))
+        assertTrue(MusicAction.Toggle.supported(PlaybackState.ACTION_PLAY_PAUSE, true, 1))
+        assertFalse(MusicAction.Off.supported(-1L, true, 2))
     }
 
     @Test fun emptyLayoutHasNoContent() {

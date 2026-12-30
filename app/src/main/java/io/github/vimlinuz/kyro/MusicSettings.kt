@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -113,10 +114,34 @@ internal fun MusicSettings(
                     }
                 }
                 items(current.settings, key = { it.title }, contentType = { it.javaClass }) { setting ->
+                    if (setting == current.tap) {
+                        Text(
+                            "Artwork and song text",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(top = 20.dp),
+                        )
+                    }
                     when (setting) {
-                        is Pick -> OptionPicker(setting, values)
-                        is Toggle -> SettingToggle(setting, values)
-                        else -> error("Unsupported music setting")
+                        is Pick -> {
+                            if (setting in current.gestures) {
+                                val selected = current.action(setting, values).label
+                                ChoiceSheet(setting.title, selected, setting.default, setting.options) { action ->
+                                    scope.launch {
+                                        context.saveOptions { it[stringPreferencesKey(setting.key)] = action }
+                                    }
+                                }
+                            } else {
+                                OptionPicker(setting, values)
+                            }
+                        }
+
+                        is Toggle -> {
+                            SettingToggle(setting, values)
+                        }
+
+                        else -> {
+                            error("Unsupported music setting")
+                        }
                     }
                 }
                 item { OptionPicker(pauseTimeout, values) }

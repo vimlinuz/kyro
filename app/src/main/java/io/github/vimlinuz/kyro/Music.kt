@@ -8,7 +8,8 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -161,30 +163,95 @@ private fun NowPlaying(
             }
         }, confirmButton = { TextButton({ switching = false }) { Text("Close") } })
     }
+
+    fun perform(action: MusicAction) {
+        val controls = media.controller.transportControls
+        when (action) {
+            MusicAction.Open -> {
+                val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
+                if (!opened) {
+                    val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
+                    if (intent != null) {
+                        context.openExternal(intent)
+                    } else {
+                        Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+            MusicAction.Switch -> {
+                switching = true
+            }
+
+            MusicAction.Toggle -> {
+                if (media.playing) controls.pause() else controls.play()
+            }
+
+            MusicAction.Next -> {
+                controls.skipToNext()
+            }
+
+            MusicAction.Previous -> {
+                controls.skipToPrevious()
+            }
+
+            MusicAction.Off -> {
+                return
+            }
+        }
+    }
+
+    fun available(action: MusicAction) =
+        action.takeIf {
+            it.supported(media.playback.actions, media.playing, players.sessions.size)
+        }
+    val tap = available(options.tap)
+    val hold = available(options.hold)
+    val left = available(options.left)
+    val right = available(options.right)
     val headerModifier =
-        if (!options.tap && players.sessions.size == 1) {
+        if (tap == null && hold == null) {
             Modifier
         } else {
             Modifier.fadeAction(
-                onClickLabel = if (options.tap) "Open music app" else "Switch music player",
-                onLongClickLabel = "Switch music player",
-                onLongClick = if (options.tap && players.sessions.size > 1) ({ switching = true }) else null,
-                onClick = {
-                    if (!options.tap) {
-                        switching = true
-                        return@fadeAction
-                    }
-                    val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
-                    if (!opened) {
-                        val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
-                        if (intent != null) {
-                            context.openExternal(intent)
-                        } else {
-                            Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                },
+                onClickLabel = tap?.label,
+                onLongClickLabel = hold?.label,
+                onLongClick = hold?.let { { perform(it) } },
+                onClick = { tap?.let(::perform) },
             )
+        }
+    val performSwipe by rememberUpdatedState(::perform)
+    val swipe =
+        if (left == null && right == null) {
+            Modifier
+        } else {
+            Modifier.pointerInput(media.controller, left, right) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var direction: Gesture? = null
+                    while (true) {
+                        val change = awaitPointerEvent().changes.singleOrNull() ?: break
+                        if (change.id != down.id || change.isConsumed) break
+                        val delta = change.position - down.position
+                        if (!change.pressed) {
+                            if (direction != null && swipeGesture(delta.x, delta.y, 20.dp.toPx()) == direction) {
+                                (if (direction == Gesture.Left) left else right)?.let(performSwipe)
+                            }
+                            break
+                        }
+                        if (direction == null) {
+                            val candidate = swipeGesture(delta.x, delta.y, viewConfiguration.touchSlop) ?: continue
+                            // Leave vertical and unassigned swipes to the page.
+                            if ((candidate == Gesture.Left && left != null) || (candidate == Gesture.Right && right != null)) {
+                                direction = candidate
+                            } else {
+                                break
+                            }
+                        }
+                        change.consume()
+                    }
+                }
+            }
         }
     MusicLayout(
         options,
@@ -206,7 +273,7 @@ private fun NowPlaying(
             null
         },
         media,
-        headerModifier,
+        headerModifier.then(swipe),
         image = { PlayerImage(media, options) },
         progress = { Progress(media, active && !switching, options.bar, options.times) },
     )
@@ -356,29 +423,7 @@ private fun PlayerImage(
     Box(
         Modifier
             .size(48.dp)
-            .clip(CircleShape)
-            .then(
-                if (!options.swipe) {
-                    Modifier
-                } else {
-                    Modifier.pointerInput(media.controller, media.playback.actions) {
-                        var distance = 0f
-                        detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
-                            val actions = media.playback.actions
-                            val controls = media.controller.transportControls
-                            if (distance < -20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) controls.skipToNext()
-                            if (distance > 20.dp.toPx() &&
-                                actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L
-                            ) {
-                                controls.skipToPrevious()
-                            }
-                        }) { change, amount ->
-                            change.consume()
-                            distance += amount
-                        }
-                    }
-                },
-            ),
+            .clip(CircleShape),
     ) {
         Crossfade(displayed, animationSpec = kyroSpring(480f), label = "Artwork") { art ->
             if (art != null) {

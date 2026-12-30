@@ -19,7 +19,7 @@ internal object SettingsBackup {
     private val controls = settingsIndex(33).values.flatten() + MusicPage.Widgets.settings
     private val toggles =
         controls.filterIsInstance<Toggle>().map { it.key.name } - widgetsPaused.name +
-            Provider.entries.map { it.key.name }
+            Provider.entries.map { it.key.name } + MusicPage.entries.flatMap { listOf(it.legacyTap.name, it.legacySwipe.name) }
     private val choices = controls.filterIsInstance<Pick>().associateBy { it.key }
     private val scales = controls.filterIsInstance<Scale>().associateBy { it.key }
 
