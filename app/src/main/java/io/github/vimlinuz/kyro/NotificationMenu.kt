@@ -103,11 +103,18 @@ private fun NotificationEntry(
 
     fun unavailable() = Toast.makeText(context, "Notification unavailable", Toast.LENGTH_SHORT).show()
 
+    fun available(): Boolean =
+        MediaAccess.connected.value != null && context.profileAvailable(alert.user) &&
+            context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked == false
+
     fun send(intent: PendingIntent) {
+        if (!available() || intent.creatorUserHandle != alert.user) return unavailable()
         close()
         try {
             intent.send()
         } catch (_: PendingIntent.CanceledException) {
+            unavailable()
+        } catch (_: RuntimeException) {
             unavailable()
         }
     }
@@ -127,7 +134,9 @@ private fun NotificationEntry(
     if (actions) {
         notification.actions.orEmpty().forEach { action ->
             val intent = action.actionIntent ?: return@forEach
-            if (action.remoteInputs.isNullOrEmpty() && !action.title.isNullOrBlank()) {
+            if ((Build.VERSION.SDK_INT < 31 || !action.isAuthenticationRequired) && action.remoteInputs.isNullOrEmpty() &&
+                !action.title.isNullOrBlank()
+            ) {
                 DropdownMenuItem(text = { Text(action.title.toString()) }, onClick = { send(intent) })
             }
         }
@@ -135,6 +144,7 @@ private fun NotificationEntry(
     if (dismiss && alert.isClearable) {
         DropdownMenuItem(text = { Text("Dismiss") }, onClick = {
             try {
+                if (!available()) return@DropdownMenuItem unavailable()
                 MediaAccess.connected.value?.cancelNotification(alert.key) ?: unavailable()
             } catch (_: SecurityException) {
                 unavailable()

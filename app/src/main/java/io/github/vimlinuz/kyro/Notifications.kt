@@ -28,6 +28,12 @@ internal data class NotificationOwner(
 
 internal val App.owner get() = NotificationOwner(info.user, info.componentName.packageName)
 
+internal fun eligibleAlert(
+    ongoing: Boolean,
+    flags: Int,
+    visibility: Int,
+) = !ongoing && flags and Notification.FLAG_GROUP_SUMMARY == 0 && visibility != Notification.VISIBILITY_SECRET
+
 class MediaAccess : NotificationListenerService() {
     internal val revision = MutableStateFlow(0L)
 
@@ -56,10 +62,12 @@ class MediaAccess : NotificationListenerService() {
 
     internal fun visibleNotifications(): List<StatusBarNotification> =
         try {
+            val allowed = mutableMapOf<UserHandle, Boolean>()
             activeNotifications.orEmpty().filter {
-                !it.isOngoing && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0
+                eligibleAlert(it.isOngoing, it.notification.flags, it.notification.visibility) &&
+                    allowed.getOrPut(it.user) { profileAvailable(it.user) }
             }
-        } catch (_: SecurityException) {
+        } catch (_: RuntimeException) {
             emptyList()
         }
 
@@ -84,7 +92,17 @@ internal fun <T> notificationSnapshot(
     val listener by MediaAccess.connected.collectAsStateWithLifecycle()
     val service = listener ?: return empty
     return androidx.compose.runtime.key(service, read) {
-        val updates = remember(service, read) { service.revision.map { service.read() }.flowOn(Dispatchers.IO) }
+        val updates =
+            remember(service, read) {
+                service.revision
+                    .map {
+                        try {
+                            service.read()
+                        } catch (_: RuntimeException) {
+                            empty
+                        }
+                    }.flowOn(Dispatchers.IO)
+            }
         updates.collectAsStateWithLifecycle(empty).value
     }
 }

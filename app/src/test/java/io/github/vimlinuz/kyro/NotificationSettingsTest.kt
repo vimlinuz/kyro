@@ -31,4 +31,11 @@ class NotificationSettingsTest {
         assertTrue(restored.asMap().isEmpty())
         assertEquals(prefs, SettingsBackup.restore(prefs, restored))
     }
+
+    @Test fun excludeSecretOngoingAndGroupSummaries() {
+        assertTrue(eligibleAlert(false, 0, android.app.Notification.VISIBILITY_PRIVATE))
+        assertTrue(!eligibleAlert(false, 0, android.app.Notification.VISIBILITY_SECRET))
+        assertTrue(!eligibleAlert(true, 0, android.app.Notification.VISIBILITY_PUBLIC))
+        assertTrue(!eligibleAlert(false, android.app.Notification.FLAG_GROUP_SUMMARY, android.app.Notification.VISIBILITY_PUBLIC))
+    }
 }

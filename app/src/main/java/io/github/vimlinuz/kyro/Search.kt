@@ -106,9 +106,9 @@ internal fun Search(
                 emptyList(),
             )
         }
-    var matches by remember(initial, index, providers) { mutableStateOf(initial) }
+    var matches by remember(initial, index, providers, enabled) { mutableStateOf(initial) }
     val list = rememberLazyListState()
-    LaunchedEffect(index, providers, initial, actionIndex) {
+    LaunchedEffect(index, providers, initial, actionIndex, enabled) {
         snapshotFlow { input.value }.collectLatest { term ->
             val next =
                 if (term.isBlank()) {

@@ -45,6 +45,14 @@ internal class App(
     val letter = name.first().uppercaseChar().takeIf { it.isLetter() } ?: '#'
 }
 
+internal fun Context.profileAvailable(user: UserHandle): Boolean =
+    try {
+        val users = getSystemService(UserManager::class.java)
+        users != null && users.isUserUnlocked(user) && (user == Process.myUserHandle() || !users.isQuietModeEnabled(user))
+    } catch (_: RuntimeException) {
+        false
+    }
+
 internal data class AppAction(
     val app: App,
     val shortcut: ShortcutInfo,
@@ -151,11 +159,10 @@ internal class AppCatalog(
         }.conflate()
             .map {
                 val collator = Collator.getInstance()
-                val users = context.getSystemService(UserManager::class.java)
                 launcher.profiles
                     .flatMap { profile ->
                         try {
-                            if (users?.isQuietModeEnabled(profile) == true || users?.isUserUnlocked(profile) == false) {
+                            if (!context.profileAvailable(profile)) {
                                 emptyList()
                             } else {
                                 launcher
@@ -220,10 +227,15 @@ internal class AppCatalog(
                             LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC,
                         )
                     try {
-                        if (!launcher.hasShortcutHostPermission()) return@flatMap emptyList()
+                        if (!context.profileAvailable(user) || !launcher.hasShortcutHostPermission()) return@flatMap emptyList()
                         launcher.getShortcuts(query, user).orEmpty().mapNotNull { shortcut ->
                             val owner = owners[shortcut.activity] ?: return@mapNotNull null
-                            if (!shortcut.isEnabled || shortcut.shortLabel.isNullOrBlank()) return@mapNotNull null
+                            if (shortcut.userHandle != user || shortcut.getPackage() != owner.info.componentName.packageName ||
+                                !shortcut.isEnabled ||
+                                shortcut.shortLabel.isNullOrBlank()
+                            ) {
+                                return@mapNotNull null
+                            }
                             AppAction(owner, shortcut)
                         }
                     } catch (_: SecurityException) {
@@ -244,7 +256,7 @@ internal class AppCatalog(
     suspend fun shortcuts(app: App): List<ShortcutInfo>? =
         withContext(Dispatchers.IO) {
             try {
-                if (!launcher.hasShortcutHostPermission()) return@withContext null
+                if (!context.profileAvailable(app.info.user) || !launcher.hasShortcutHostPermission()) return@withContext null
                 val query =
                     LauncherApps
                         .ShortcutQuery()
@@ -254,8 +266,10 @@ internal class AppCatalog(
                 launcher
                     .getShortcuts(query, app.info.user)
                     .orEmpty()
-                    .filter { it.isEnabled }
-                    .sortedBy { it.rank }
+                    .filter {
+                        it.isEnabled && it.activity == app.info.componentName && it.userHandle == app.info.user &&
+                            it.getPackage() == app.info.componentName.packageName
+                    }.sortedBy { it.rank }
             } catch (_: SecurityException) {
                 null
             } catch (_: IllegalStateException) {
@@ -275,6 +289,10 @@ internal class AppCatalog(
         if (shortcut == null) {
             launcher.startMainActivity(app.info.componentName, app.info.user, null, null)
         } else {
+            check(
+                shortcut.isEnabled && shortcut.userHandle == app.info.user && shortcut.activity == app.info.componentName &&
+                    shortcut.getPackage() == app.info.componentName.packageName,
+            )
             launcher.startShortcut(shortcut, null, null)
         }
     }
@@ -284,6 +302,7 @@ internal class AppCatalog(
         action: () -> Unit,
     ): Boolean =
         try {
+            check(context.profileAvailable(app.info.user))
             action()
             true
         } catch (_: RuntimeException) {

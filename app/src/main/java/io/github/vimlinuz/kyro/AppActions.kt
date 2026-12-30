@@ -33,6 +33,9 @@ internal fun AppActions(
     val shortcuts by produceState<List<ShortcutInfo>>(emptyList(), app) { value = catalog.shortcuts(app).orEmpty() }
     DropdownMenu(
         expanded = true,
+        properties =
+            androidx.compose.ui.window
+                .PopupProperties(focusable = true, securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn),
         onDismissRequest = { menu.selected = null },
         modifier = Modifier.widthIn(min = 192.dp, max = 300.dp),
         offset = DpOffset(20.dp, 0.dp),

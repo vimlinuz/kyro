@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                         window.decorView.postOnAnimation { resume.resumeWith(Result.success(Unit)) }
                     }
                     emitAll(catalog.apps)
-                }.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(), emptyList())
+                }.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
 
         fun launched(app: App) {
             lifecycleScope.launch { saveOptions { it.recordLaunch(app.key, System.currentTimeMillis()) } }
@@ -158,6 +158,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     val installed by contents.collectAsStateWithLifecycle()
+
                     val hiddenKeys = values[hiddenApps].orEmpty()
                     val (hidden, apps) =
                         remember(installed, hiddenKeys, stored == null) {
@@ -192,7 +193,9 @@ class MainActivity : ComponentActivity() {
                     }
                     val sessions =
                         remember {
-                            applicationContext.mediaSessions().stateIn(lifecycleScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
+                            applicationContext
+                                .mediaSessions()
+                                .stateIn(lifecycleScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
                         }
                     val selection = remember { mutableStateOf<android.media.session.MediaSession.Token?>(null) }
 
@@ -214,7 +217,7 @@ class MainActivity : ComponentActivity() {
                             AppMenu { app, shortcut -> if (catalog.launch(app, shortcut)) launched(app) }
                         }
                     val searchMenu = remember { AppMenu(menu.launch) }
-                    LaunchedEffect(page) {
+                    LaunchedEffect(page, apps) {
                         menu.selected = null
                         searchMenu.selected = null
                     }
