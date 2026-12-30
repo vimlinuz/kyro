@@ -52,6 +52,7 @@ internal fun Music(
     players: Players,
     hideIdle: Boolean,
     active: Boolean,
+    widgets: Boolean = false,
 ) {
     val media = players.current
     if (players.expired || (media == null && hideIdle)) return
@@ -70,7 +71,7 @@ internal fun Music(
                     } else {
                         colors.copy(primary = tint)
                     },
-            ) { NowPlaying(media, players, active) }
+            ) { NowPlaying(media, players, active, widgets) }
         }
     }
 }
@@ -117,6 +118,7 @@ private fun NowPlaying(
     media: Media,
     players: Players,
     active: Boolean,
+    widgets: Boolean,
 ) {
     val context = LocalContext.current
     var switching by remember { mutableStateOf(false) }
@@ -223,7 +225,10 @@ private fun NowPlaying(
             )
         }
     }
-    Progress(media, active)
+    val options = LocalOptions.current
+    val bar = options[if (widgets) widgetProgress else homeProgress] != false
+    val times = options[if (widgets) widgetTimes else homeTimes] != false
+    if (bar || times) Progress(media, active && !switching, bar, times)
     val controls = media.controller.transportControls
     val toggle = if (media.playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

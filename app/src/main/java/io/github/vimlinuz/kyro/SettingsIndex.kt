@@ -110,6 +110,8 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
             },
         Section.Music to
             listOf(
+                Toggle(homeProgress, "Home progress bar"),
+                Toggle(homeTimes, "Home playback times"),
                 Toggle(hideMusic, "Hide music without a session", false),
                 Pick("pauseTimeout", "Hide after pause", "Never", listOf("Never", "1", "5", "15", "30", "60"), "timeout"),
                 Toggle(artworkColor, "Use artwork colors", false),
@@ -117,6 +119,11 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
         Section.Widgets to
             listOf(
                 AddWidget,
+                Toggle(widgetClock, "Show clock"),
+                Toggle(widgetDate, "Show date"),
+                Toggle(widgetMusic, "Show music controls"),
+                Toggle(widgetProgress, "Music progress bar"),
+                Toggle(widgetTimes, "Music playback times"),
                 Scale("widgetRadius", "Corner radius", 0, 0..32, "dp"),
                 Scale("widgetOpacity", "Background opacity", 100, 0..100, "%"),
                 Scale("widgetGap", "Widget spacing", 16, 0..32, "dp"),

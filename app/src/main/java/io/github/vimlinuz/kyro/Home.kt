@@ -93,10 +93,15 @@ internal fun Clock(
     stacked: Boolean = true,
     preview: Boolean = false,
 ) {
+    val options = LocalOptions.current
+    val showTime = stacked || options[widgetClock] != false
+    val pattern = options.choice("date", "EEEE · dd MMM")
+    val showDate = pattern != "Hidden" && (stacked || options[widgetDate] != false)
+    if (!showTime && !showDate) return
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LifecycleStartEffect(context) {
+    LifecycleStartEffect(context, showTime) {
         val receiver =
             object : BroadcastReceiver() {
                 override fun onReceive(
@@ -107,7 +112,7 @@ internal fun Clock(
                 }
             }
         val filter =
-            IntentFilter(Intent.ACTION_TIME_TICK).apply {
+            IntentFilter(if (showTime) Intent.ACTION_TIME_TICK else Intent.ACTION_DATE_CHANGED).apply {
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
@@ -115,27 +120,28 @@ internal fun Clock(
         now = LocalDateTime.now()
         onStopOrDispose { context.unregisterReceiver(receiver) }
     }
-    val time = now.format(DateTimeFormatter.ofPattern(if (use24) "HH:mm" else "hh:mm", locale))
-    Text(
-        if (stacked) time.replace(':', '\n') else time,
-        Modifier
-            .then(
-                if (preview) {
-                    Modifier
-                } else {
-                    Modifier.clickable(onClickLabel = "Open alarms") {
-                        context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                    }
-                },
-            ).clearAndSetSemantics { contentDescription = time },
-        fontFamily = LocalOptions.current.font("clockFont"),
-        fontSize = (80 * scale).sp,
-        lineHeight = (82 * scale).sp,
-        letterSpacing = (-1.5).sp,
-        color = MaterialTheme.colorScheme.onBackground,
-    )
-    val pattern = LocalOptions.current.choice("date", "EEEE · dd MMM")
-    if (pattern == "Hidden") return
+    if (showTime) {
+        val time = now.format(DateTimeFormatter.ofPattern(if (use24) "HH:mm" else "hh:mm", locale))
+        Text(
+            if (stacked) time.replace(':', '\n') else time,
+            Modifier
+                .then(
+                    if (preview) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(onClickLabel = "Open alarms") {
+                            context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                        }
+                    },
+                ).clearAndSetSemantics { contentDescription = time },
+            fontFamily = LocalOptions.current.font("clockFont"),
+            fontSize = (80 * scale).sp,
+            lineHeight = (82 * scale).sp,
+            letterSpacing = (-1.5).sp,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+    if (!showDate) return
     Text(
         formatDate(now, pattern, locale),
         Modifier.padding(top = if (preview) 2.dp else 12.dp),

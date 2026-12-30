@@ -55,7 +55,7 @@ HSPLio/github/vimlinuz/kyro/HomeKt;->getMono()Landroidx/compose/ui/text/font/Fon
 HSPLio/github/vimlinuz/kyro/MainActivity;-><init>()V
 HSPLio/github/vimlinuz/kyro/MainActivity;->onCreate(Landroid/os/Bundle;)V
 HSPLio/github/vimlinuz/kyro/MainActivity;->onNewIntent(Landroid/content/Intent;)V
-HSPLio/github/vimlinuz/kyro/MusicKt;->Music(Lio/github/vimlinuz/kyro/Players;ZZLandroidx/compose/runtime/Composer;I)V
+HSPLio/github/vimlinuz/kyro/MusicKt;->Music(Lio/github/vimlinuz/kyro/Players;ZZZLandroidx/compose/runtime/Composer;II)V
 HSPLio/github/vimlinuz/kyro/PageMotionKt;->Pages(Lio/github/vimlinuz/kyro/Page;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 HSPLio/github/vimlinuz/kyro/PageMotionKt;->commits(FF)Z
 HSPLio/github/vimlinuz/kyro/PageMotionKt;->getHomeSwipeDirection(Lio/github/vimlinuz/kyro/Page;)I

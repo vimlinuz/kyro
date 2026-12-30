@@ -43,31 +43,32 @@ internal fun Widgets(
     active: Boolean,
 ) {
     val use24 = values[twentyFour] ?: true
-    val context = LocalContext.current
     var alarm by remember { mutableStateOf<String?>(null) }
-    LifecycleStartEffect(context, use24) {
-        fun refresh() {
-            alarm =
-                context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.let {
-                    DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", it.triggerTime).toString()
+    if (values[showAlarm] != false) {
+        val context = LocalContext.current
+        LifecycleStartEffect(context, use24) {
+            fun refresh() {
+                alarm =
+                    context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.let {
+                        DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", it.triggerTime).toString()
+                    }
+            }
+            val receiver =
+                object : BroadcastReceiver() {
+                    override fun onReceive(
+                        context: Context,
+                        intent: Intent,
+                    ) = refresh()
                 }
+            val filter =
+                IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED).apply {
+                    addAction(Intent.ACTION_TIMEZONE_CHANGED)
+                }
+            context.registerReceiver(receiver, filter)
+            refresh()
+            onStopOrDispose { context.unregisterReceiver(receiver) }
         }
-        val receiver =
-            object : BroadcastReceiver() {
-                override fun onReceive(
-                    context: Context,
-                    intent: Intent,
-                ) = refresh()
-            }
-        val filter =
-            IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED).apply {
-                addAction(Intent.ACTION_TIMEZONE_CHANGED)
-            }
-        context.registerReceiver(receiver, filter)
-        refresh()
-        onStopOrDispose { context.unregisterReceiver(receiver) }
     }
-
     val scroll = rememberScrollState()
 
     val paused = values[widgetsPaused] == true
@@ -98,7 +99,7 @@ internal fun Widgets(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Clock(0.55f, use24, stacked = false)
-            Music(media, values[hideMusic] == true, active)
+            if (values[widgetMusic] != false) Music(media, values[hideMusic] == true, active && !picker, widgets = true)
             if (values[showAlarm] != false) {
                 alarm?.let {
                     Text(
