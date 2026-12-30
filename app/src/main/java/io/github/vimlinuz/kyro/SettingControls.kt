@@ -71,8 +71,6 @@ internal fun SettingToggle(
             ResetSetting(setting.title) {
                 scope.launch { context.saveOptions { it.remove(setting.key) } }
             }
-        } else {
-            Spacer(Modifier.width(touchTarget))
         }
     }
 }
@@ -84,19 +82,17 @@ internal fun ToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     actions: @Composable () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange).heightIn(min = 60.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Switch(checked, onCheckedChange = null)
-            Text(
-                title,
-                Modifier.weight(1f).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange).heightIn(min = 60.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            Modifier.weight(1f).padding(vertical = 8.dp),
+            style = MaterialTheme.typography.bodyLarge,
+        )
         actions()
+        Switch(checked, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
