@@ -8,8 +8,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,13 +30,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -220,39 +216,6 @@ private fun NowPlaying(
                 onClick = { tap?.let(::perform) },
             )
         }
-    val performSwipe by rememberUpdatedState(::perform)
-    val swipe =
-        if (left == null && right == null) {
-            Modifier
-        } else {
-            Modifier.pointerInput(media.controller, left, right) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    var direction: Gesture? = null
-                    while (true) {
-                        val change = awaitPointerEvent().changes.singleOrNull() ?: break
-                        if (change.id != down.id || change.isConsumed) break
-                        val delta = change.position - down.position
-                        if (!change.pressed) {
-                            if (direction != null && swipeGesture(delta.x, delta.y, 20.dp.toPx()) == direction) {
-                                (if (direction == Gesture.Left) left else right)?.let(performSwipe)
-                            }
-                            break
-                        }
-                        if (direction == null) {
-                            val candidate = swipeGesture(delta.x, delta.y, viewConfiguration.touchSlop) ?: continue
-                            // Leave vertical and unassigned swipes to the page.
-                            if ((candidate == Gesture.Left && left != null) || (candidate == Gesture.Right && right != null)) {
-                                direction = candidate
-                            } else {
-                                break
-                            }
-                        }
-                        change.consume()
-                    }
-                }
-            }
-        }
     MusicLayout(
         options,
         if (options.title) {
@@ -273,7 +236,7 @@ private fun NowPlaying(
             null
         },
         media,
-        headerModifier.then(swipe),
+        headerModifier.musicSwipe(media.controller, left, right, ::perform),
         image = { PlayerImage(media, options) },
         progress = { Progress(media, active && !switching, options.bar, options.times) },
     )
