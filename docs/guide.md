@@ -87,4 +87,6 @@ The bar updates roughly once per pixel during playback. Dragging follows your fi
 
 ## Widgets page clock
 
-In **Settings → Widgets**, choose whether to show the clock, date and next alarm above your Android widgets. The date follows the date format in **Home and clock**, including the Hidden option.
+In **Settings → Widgets**, turn off **Show Edit button** to remove the toolbar and reclaim its space. You can still add widgets from Settings. Turn the button back on to move, resize or remove widgets.
+
+Choose an inline or stacked clock, set its size and alignment, and preview changes above the controls. Typeface, time format and date format follow Home by default. Choose a different font, import one, switch between 12 and 24 hours or enter a custom date without changing Home. The next alarm uses the Widgets time format. You can hide the clock, date and alarm separately. If Home hides the date, choose a specific Widgets date format to show it here.
