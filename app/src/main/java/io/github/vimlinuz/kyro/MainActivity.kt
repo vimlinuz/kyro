@@ -38,10 +38,12 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
@@ -96,16 +98,28 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (widgets.restore(savedInstanceState)) page = Page.Widgets
         if (savedInstanceState == null) widgets.receive(intent)
+        val history = MutableStateFlow<ExitHistory?>(null)
+        lifecycleScope.launch {
+            history.value = kotlinx.coroutines.withTimeoutOrNull(350) { exitHistory() } ?: ExitHistory()
+        }
+        // Overlap the initial disk read with activity setup and crash-loop detection.
+        val options =
+            kotlinx.coroutines.flow
+                .flow { emitAll(preferences.data) }
+                .retryWhen { cause, attempt ->
+                    if (cause !is java.io.IOException || attempt >= 2) {
+                        false
+                    } else {
+                        kotlinx.coroutines.delay(250)
+                        true
+                    }
+                }.catch { if (it is java.io.IOException) emit(emptyPreferences()) else throw it }
+                .flowOn(Dispatchers.IO)
+                .stateIn(lifecycleScope, SharingStarted.Eagerly, null)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         val contents =
-            kotlinx.coroutines.flow
-                .flow {
-                    kotlinx.coroutines.suspendCancellableCoroutine<Unit> { resume ->
-                        window.decorView.postOnAnimation { resume.resumeWith(Result.success(Unit)) }
-                    }
-                    emitAll(catalog.apps)
-                }.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
+            catalog.apps.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
 
         fun launched(app: App) {
             lifecycleScope.launch { saveOptions { it.recordLaunch(app.key, System.currentTimeMillis()) } }
@@ -123,22 +137,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        val history = lifecycleScope.async { kotlinx.coroutines.withTimeoutOrNull(350) { exitHistory() } ?: ExitHistory() }
         setContent {
-            val options =
-                remember {
-                    preferences.data
-                        .retryWhen { cause, attempt ->
-                            if (cause !is java.io.IOException || attempt >= 2) {
-                                false
-                            } else {
-                                kotlinx.coroutines.delay(250)
-                                true
-                            }
-                        }.catch { if (it is java.io.IOException) emit(emptyPreferences()) else throw it }
-                }
-            val stored by options.collectAsStateWithLifecycle(null)
-            val exits by androidx.compose.runtime.produceState<ExitHistory?>(null) { value = history.await() }
+            val stored by options.collectAsStateWithLifecycle()
+            val exits by history.collectAsStateWithLifecycle()
             var retry by remember { mutableStateOf(false) }
             val startup = exits ?: return@setContent
             if (startup.repeated && !retry) {
@@ -173,10 +174,13 @@ class MainActivity : ComponentActivity() {
                     }
                     val installed by contents.collectAsStateWithLifecycle()
 
+                    // An empty profile is a completed query too.
+                    androidx.activity.compose.ReportDrawnWhen { stored != null && installed != null }
                     val hiddenKeys = values[hiddenApps].orEmpty()
                     val (hidden, apps) =
                         remember(installed, hiddenKeys, stored == null) {
-                            if (stored == null) emptyList<App>() to emptyList() else installed.partition { it.key in hiddenKeys }
+                            val visible = if (stored == null) emptyList() else installed.orEmpty()
+                            if (hiddenKeys.isEmpty()) emptyList<App>() to visible else visible.partition { it.key in hiddenKeys }
                         }
                     val index =
                         remember(apps, values) {
@@ -205,14 +209,20 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    var initialized by remember { mutableStateOf(false) }
+                    LaunchedEffect(installed != null) {
+                        if (installed != null) initialized = true
+                    }
                     val homeMusicHeight = remember { mutableIntStateOf(0) }
                     val sessionScope = androidx.compose.runtime.rememberCoroutineScope()
                     val sessions =
                         remember(sessionScope) {
-                            applicationContext
-                                .mediaSessions()
-                                .onStart { androidx.compose.runtime.withFrameNanos {} }
-                                .stateIn(sessionScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
+                            lazy {
+                                applicationContext
+                                    .mediaSessions()
+                                    .onStart { androidx.compose.runtime.withFrameNanos {} }
+                                    .stateIn(sessionScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
+                            }
                         }
                     val selection = remember { mutableStateOf<android.media.session.MediaSession.Token?>(null) }
 
@@ -220,8 +230,8 @@ class MainActivity : ComponentActivity() {
                     fun media(surface: MusicPage): Players {
                         val enabled = remember(surface, stored) { stored != null && surface.read(values).visible }
                         val players =
-                            if (enabled) {
-                                sessions
+                            if (enabled && initialized) {
+                                sessions.value
                                     .collectAsStateWithLifecycle(minActiveState = androidx.lifecycle.Lifecycle.State.RESUMED)
                                     .value
                             } else {
@@ -299,9 +309,7 @@ class MainActivity : ComponentActivity() {
                                             },
                                     ) {
                                         Home(values[twentyFour] ?: true, media(MusicPage.Home), page == Page.Home, homeMusicHeight)
-                                        if (page ==
-                                            Page.Home
-                                        ) {
+                                        if (initialized && page == Page.Home) {
                                             ChargingIndicator(values.choice(chargingAnimation.key, chargingAnimation.default))
                                         }
                                     }

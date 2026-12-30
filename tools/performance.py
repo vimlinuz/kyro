@@ -30,7 +30,7 @@ def gesture(*args):
 
 
 def home():
-    shell("am", "start", "-W", "-n", PKG + "/.MainActivity")
+    shell("am", "start", "-W", "-n", PKG + "/io.github.vimlinuz.kyro.MainActivity")
     time.sleep(1)
     foreground()
 
@@ -62,16 +62,16 @@ def measure(name, actions, count):
     frames = read("Total frames rendered")
     if not frames:
         raise RuntimeError("No frames recorded")
-    result = dict(
-        scenario=name,
-        frames=frames,
-        missed=read("Janky frames"),
-        p95_ms=read("95th percentile"),
-    )
+    result = {
+        "scenario": name,
+        "frames": frames,
+        "missed": read("Janky frames"),
+        "p95_ms": read("95th percentile"),
+    }
     print(json.dumps(result), flush=True)
 
 
-def profile():
+def profile(startup=False):
     shell(
         "am",
         "broadcast",
@@ -91,6 +91,26 @@ def profile():
             and "$$ExternalSynthetic" not in line
         }
     )
+    if startup:
+        if not all(
+            any(method in rule for rule in rules)
+            for method in ("MainActivity;->onCreate(", "HomeKt;->Clock(")
+        ):
+            raise RuntimeError(
+                "Missing startup methods. Use the unminified collection build."
+            )
+        if any(
+            "DrawerKt;->Drawer(" in rule or "SearchKt;->Search(" in rule
+            for rule in rules
+        ):
+            raise RuntimeError(
+                "Startup capture includes navigation. Reset the collection profile."
+            )
+        Path("app/src/main/baselineProfiles/startup-prof.txt").write_text(
+            "\n".join(rules) + "\n"
+        )
+        print(len(rules), "Kyro startup rules")
+        return
     if not any("DrawerKt;->Drawer(" in rule for rule in rules) or not any(
         "SearchKt;->Search(" in rule for rule in rules
     ):
@@ -103,10 +123,31 @@ def profile():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--isolated", action="store_true")
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--left", action="store_true")
     parser.add_argument("--cycles", type=int, default=3)
     args = parser.parse_args()
+    if args.isolated:
+        PKG += ".startup"
+    if args.profile and args.isolated:
+        # Keep the bundled baseline out of both captures.
+        skip = shell(
+            "am",
+            "broadcast",
+            "-a",
+            "androidx.profileinstaller.action.SKIP_FILE",
+            "--es",
+            "EXTRA_SKIP_FILE_OPERATION",
+            "WRITE_SKIP_FILE",
+            "-n",
+            PKG + "/androidx.profileinstaller.ProfileInstallReceiver",
+        )
+        if not re.search(r"result=10\b", skip):
+            raise RuntimeError(skip)
+        shell("am", "force-stop", PKG)
+        home()
+        profile(startup=True)
     w, h = map(int, re.findall(r"(\d+)x(\d+)", shell("wm", "size"))[-1])
     x = int(w * 0.055) if args.left else int(w * 0.945)
     if args.cycles < 1:
@@ -123,15 +164,15 @@ if __name__ == "__main__":
     measure("widgets", [right, left], args.cycles)
     print(
         json.dumps(
-            dict(
-                before=before,
-                after=battery(),
-                pss_kb=int(
+            {
+                "before": before,
+                "after": battery(),
+                "pss_kb": int(
                     re.search(r"TOTAL PSS:\s+(\d+)", shell("dumpsys", "meminfo", PKG))[
                         1
                     ]
                 ),
-            )
+            }
         )
     )
     if args.profile:

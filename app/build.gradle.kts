@@ -35,6 +35,7 @@ android {
         }
         create("benchmark") {
             initWith(getByName("release"))
+            if (providers.gradleProperty("isolatedStartup").isPresent) applicationIdSuffix = ".startup"
             // ART profile collection needs original names before release R8 rewriting.
             if (providers.gradleProperty("collectProfile").isPresent) {
                 isMinifyEnabled = false

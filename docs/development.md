@@ -26,8 +26,10 @@ See the [benchmark history](../benchmarks/README.md) for device results and reco
 
 Build the optimized, debug-signed APK with
 `nix develop -c ./gradlew testDebugUnitTest lintDebug assembleBenchmark`.
-The device-generated baseline and hand-authored startup profiles live in `app/src/main`.
-Inspect the expanded rules under `app/build/intermediates/r8_art_profile`.
+The device-generated baseline and startup profiles live in `app/src/main`.
+Keep the Startup Profile in `app/src/main/baselineProfiles/` so AGP includes it.
+Inspect the merged rules under `app/build/intermediates/merged_startup_profile` and
+the expanded Baseline Profile under `app/build/intermediates/r8_art_profile`.
 Kyro requests a high frame rate during page motion and alphabet navigation
 on supported devices and leaves the idle refresh rate to Android.
 
@@ -94,11 +96,48 @@ nix develop -c python3 tools/performance.py --cycles 5
 
 Compare repeated runs on the same device at the same refresh rate. The JSON lines report Android's jank counters and p95 frame time for each round trip plus process PSS and cumulative per-UID battery estimates. Use a long run on wireless ADB, unplugged, for battery comparisons. Missing estimates are null. Charging, rounding and other device activity can mask short-run changes. These samples do not reset system statistics.
 
-The Baseline Profile covers Kyro startup, alphabet, search and widgets. To refresh from ART on a phone supporting `pm dump-profiles --dump-classes-and-methods`, build with `-PcollectProfile` added to the Gradle command, install that unminified benchmark APK, then add `--profile` to the Python command. Review the resulting `app/src/main/baseline-prof.txt` and run `nix develop -c profgen validate app/src/main/baseline-prof.txt`. Rebuild and reinstall the optimized benchmark before measuring. Release builds always use R8.
+## Startup and first interaction
+
+Use an unlocked Android 13 test phone in the Nix shell. Leave its current launcher selected.
+The isolated benchmark has a separate package and preferences so the notification listener
+cannot restart Kyro between force-stop and launch. Leave optional permissions off, dismiss
+Welcome with Back and keep the default gestures. Use an English device with Calculator
+installed for the interaction test.
+
+```sh
+apk=app/build/outputs/apk/benchmark/app-arm64-v8a-benchmark.apk
+./gradlew -PisolatedStartup :app:assembleBenchmark
+adb install --user current -r "$apk"
+adb shell am start -W -n io.github.vimlinuz.kyro.startup/io.github.vimlinuz.kyro.MainActivity
+# Dismiss Welcome before installing the unminified build over this one.
+./gradlew -PisolatedStartup -PcollectProfile :app:assembleBenchmark
+adb install --user current -r "$apk"
+python3 tools/performance.py --isolated --profile --cycles 2
+profgen validate app/src/main/baselineProfiles/startup-prof.txt
+profgen validate app/src/main/baseline-prof.txt
+./gradlew -PisolatedStartup assembleBenchmark
+adb install --user current -r "$apk"
+adb install --user current -r macrobenchmark/build/outputs/apk/benchmark/macrobenchmark-benchmark.apk
+python3 tools/startup.py --cycles 10
+adb shell am instrument -w -e class io.github.vimlinuz.benchmark.FirstInteractionTest io.github.vimlinuz.benchmark/androidx.test.runner.AndroidJUnitRunner
+```
+
+Start with a fresh collection install. Android 13 on the A32 restricts clearing ART
+profiles from the shell. The collector skips installation of the bundled profile and
+rejects startup captures containing drawer or search navigation. It captures home before
+navigation for DEX layout, then includes drawer, search and widgets in the Baseline Profile.
+Review both diffs. Use the same compilation state and device conditions for comparisons.
+
+The timing script installs the packaged profile, verifies speed-profile compilation,
+then records Android's TotalTime and checks LaunchState. Cold stops the process,
+warm clears the activity task, and hot brings it back from the background. These are process
+launches with the system disk cache intact. Fully drawn marks availability of preferences and
+the initial app list. The interaction test separately times launch through search focus and
+a visible Calculator result, including shell, gesture, typing and UI Automator overhead.
 
 ## Isolate frame costs
 
-With the optimized benchmark APK installed as above, enable the right alphabet rail in Kyro and use a soft keyboard. Run the separate test APK on an unlocked phone. Macrobenchmark restarts Kyro between tests. The test runner and profiling manifest are excluded from release builds.
+With the regular benchmark APK installed without `-PisolatedStartup`, enable the right alphabet rail in Kyro and use a soft keyboard. Run the separate test APK on an unlocked phone. Macrobenchmark restarts Kyro between tests. The test runner and profiling manifest are excluded from release builds.
 
 ```sh
 nix develop -c adb install -r -t macrobenchmark/build/outputs/apk/benchmark/macrobenchmark-benchmark.apk

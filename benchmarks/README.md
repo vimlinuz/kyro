@@ -1,5 +1,7 @@
 # Kyro performance history
 
+[Startup and first interaction](reports/startup.md)
+
 [Baseline](baseline.json) · [Saved runs](history/) · [Performance report](reports/performance.md)
 
 ## Record a run

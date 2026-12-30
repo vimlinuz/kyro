@@ -6,6 +6,13 @@ from pathlib import Path
 from zipfile import ZipFile
 
 apk = Path(sys.argv[1])
+# AGP can succeed with an empty merge directory if the source is misplaced.
+startup = (
+    apk.parents[3]
+    / "intermediates/merged_startup_profile/release/mergeReleaseStartupProfile/startup-prof.txt"
+)
+if not startup.is_file() or "MainActivity;->onCreate(" not in startup.read_text():
+    sys.exit("Missing Kyro startup rules in the merged release Startup Profile")
 mapping = apk.parents[2] / "mapping" / "release"
 rules = (mapping / "configuration.txt").read_text()
 names = (mapping / "mapping.txt").read_text()
