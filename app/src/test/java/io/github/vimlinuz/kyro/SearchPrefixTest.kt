@@ -25,8 +25,10 @@ class SearchPrefixTest {
         assertNull(values.prefixFor("?test"))
         values[searchPrefixes] = true
         assertEquals(SearchPrefix.Web, values.prefixFor("?test"))
+        values[searchFolder] = "content://example/tree/private"
         val restored = SettingsBackup.decode(SettingsBackup.encode(values).inputStream())
         assertNull(restored.prefixFor("?test"))
+        assertNull(restored[searchFolder])
         assertNull(restored.prefixFor("#work"))
     }
 
