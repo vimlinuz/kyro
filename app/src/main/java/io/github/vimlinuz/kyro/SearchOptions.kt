@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +105,7 @@ internal fun SearchOptions(values: Preferences) {
             }
         }
     }
+    PrefixOptions(values)
     var confirm by remember { mutableStateOf(false) }
     Text("Usage history", Modifier.padding(top = 28.dp), style = MaterialTheme.typography.titleMedium)
     Text(
@@ -126,5 +128,35 @@ internal fun SearchOptions(values: Preferences) {
             },
             dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } },
         )
+    }
+}
+
+@Composable
+private fun PrefixOptions(values: Preferences) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    SettingToggle(Toggle(searchPrefixes, "Search prefixes"), values)
+    if (values[searchPrefixes] == false && values[searchFolder] != null) FolderOptions(values)
+    if (values[searchPrefixes] != false) {
+        GroupHeader("Choose prefixes", "Use a symbol at the start of a search", expanded) { expanded = !expanded }
+        if (expanded) {
+            for (prefix in SearchPrefix.entries) {
+                SettingToggle(Toggle(prefix.key, "${prefix.symbol}   ${prefix.label}", prefix != SearchPrefix.Web), values)
+                if (prefix == SearchPrefix.Files && (prefix.enabled(values) || values[searchFolder] != null)) {
+                    FolderOptions(values)
+                }
+                if (!prefix.enabled(values)) continue
+                val note =
+                    when {
+                        prefix.provider != null && prefix.provider !in values.providers() -> "Requires ${prefix.provider.label} above"
+                        prefix == SearchPrefix.Tags -> "Uses aliases in Manage apps"
+                        prefix == SearchPrefix.Actions -> "Try >timer 15m, >alarm 6:30 or >camera"
+                        prefix == SearchPrefix.Web -> "Only sends your query to a search app when you tap the result or press Go"
+                        else -> null
+                    }
+                if (note != null) {
+                    Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }

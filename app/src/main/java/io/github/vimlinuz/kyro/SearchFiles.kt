@@ -35,6 +35,7 @@ internal fun FolderOptions(values: Preferences) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val current = values[searchFolder]
+    val enabled = values[searchPrefixes] != false && SearchPrefix.Files.enabled(values)
     var busy by remember { mutableStateOf(false) }
 
     fun change(folder: Uri?) {
@@ -74,7 +75,11 @@ internal fun FolderOptions(values: Preferences) {
     Text("Search file names directly inside one folder. Subfolders are excluded.")
     if (current != null) Text(Uri.parse(current).lastPathSegment.orEmpty())
     Row {
-        TextButton({ picker.launch(null) }, enabled = !busy) { Text(if (current == null) "Choose folder" else "Change folder") }
+        if (enabled) {
+            TextButton({ picker.launch(null) }, enabled = !busy) {
+                Text(if (current == null) "Choose folder" else "Change folder")
+            }
+        }
         if (current != null) TextButton({ change(null) }, enabled = !busy) { Text("Forget folder") }
     }
 }

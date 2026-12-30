@@ -73,20 +73,29 @@ internal fun GroupHeader(
     group: SettingGroup,
     rows: SettingRows,
 ) {
-    val expanded = group.title == rows.expanded
+    GroupHeader(group.title, group.summary, group.title == rows.expanded) { rows.toggle(group) }
+}
+
+@Composable
+internal fun GroupHeader(
+    title: String,
+    summary: String,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
     val angle = animateFloatAsState(if (expanded) 180f else 0f, kyroSpring(), label = "Settings group")
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button) { rows.toggle(group) }
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
             .heightIn(min = 64.dp)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(group.title, style = MaterialTheme.typography.titleMedium)
-            Text(group.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.graphicsLayer { rotationZ = angle.value })
     }
