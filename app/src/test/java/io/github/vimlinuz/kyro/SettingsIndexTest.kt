@@ -3,6 +3,7 @@ package io.github.vimlinuz.kyro
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +24,15 @@ class SettingsIndexTest {
         val charging = index.findSettings("charging size").single()
         assertEquals(chargingSize, index.getValue(charging.section)[charging.index])
         assertTrue(index.findSettings("nonexistent").isEmpty())
+    }
+
+    @Test fun hapticsRequireOptInAndRespectSavedChoices() {
+        val values = mutablePreferencesOf()
+        assertFalse(values.hapticsEnabled)
+        values[hapticFeedback.key] = true
+        assertTrue(values.hapticsEnabled)
+        values[hapticFeedback.key] = false
+        assertFalse(values.hapticsEnabled)
     }
 
     @Test fun respectsPlatformAndGestureDefaults() {

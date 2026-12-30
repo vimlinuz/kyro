@@ -101,7 +101,7 @@ internal fun NativeWidgets(
         val heights = remember { mutableMapOf<Int, Int>() }
         val view = LocalView.current
         val haptics = remember(view) { GestureHaptics(view) }
-        val feedback = LocalOptions.current[vibrate] != false
+        val feedback = LocalOptions.current.hapticsEnabled
         var moving by remember(groups, edit) { mutableIntStateOf(-1) }
         var target by remember(groups, edit) { mutableIntStateOf(-1) }
         var offset by remember(groups, edit) { mutableFloatStateOf(0f) }

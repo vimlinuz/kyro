@@ -121,7 +121,7 @@ internal fun Pages(
     val invokeAction by rememberUpdatedState(perform)
     val view = LocalView.current
     val haptics = remember(view) { GestureHaptics(view) }
-    val feedback by rememberUpdatedState(LocalOptions.current[vibrate] != false)
+    val feedback by rememberUpdatedState(LocalOptions.current.hapticsEnabled)
     var other by remember { mutableStateOf<Page?>(null) }
     var axis by remember { mutableStateOf(Offset.Zero) }
     var amount by remember { mutableFloatStateOf(0f) }

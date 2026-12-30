@@ -111,7 +111,7 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                         }
                     add(Pick(gesture.name, title, gesture.default.name, actions, gesture.default.name))
                 }
-                add(Toggle(vibrate, "Haptic feedback"))
+                add(hapticFeedback)
             },
         Section.Notifications to
             buildList {

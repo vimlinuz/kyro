@@ -39,7 +39,7 @@ rail supports either edge, both, or neither. Under **Settings → App drawer →
 Change **Settings → Gestures → Swipe up** to Apps if you prefer the drawer. Android handles swipes starting on the navigation bar itself.
 
 - Change clock size, typeface and alignment, wallpaper dimming, status bar,
-  list size and spacing, and haptic feedback. System colors require Android 12. Android 13 can use themed icon masks. Other icons use grayscale.
+  list size and spacing, and haptic feedback (off by default). System colors require Android 12. Android 13 can use themed icon masks. Other icons use grayscale.
 - Search includes common Android settings screens after two characters.
   Enable contact search to include local contact names. Results are never
   stored. Disable it in setup or revoke Contacts access in Android settings.

@@ -57,7 +57,7 @@ internal fun Drawer(
     val current by remember(offsets) { derivedStateOf { offsets.indexOfLast { it <= state.firstVisibleItemIndex } } }
     val view = LocalView.current
     val haptics = remember(view) { GestureHaptics(view) }
-    val feedback = LocalOptions.current[vibrate] != false
+    val feedback = LocalOptions.current.hapticsEnabled
     val wave = animateFloatAsState(if (motionEnabled() && alphabet.held) 1f else 0f, kyroSpring(1400f), label = "Alphabet wave")
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
