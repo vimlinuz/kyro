@@ -33,8 +33,16 @@ internal fun Context.mediaSessions() =
             trySend(sessions)
         }
 
+        fun unregister(block: () -> Unit) {
+            try {
+                block()
+            } catch (_: RuntimeException) {
+                // A dead media service has already dropped the callback.
+            }
+        }
+
         fun clear() {
-            callbacks.forEach { (controller, callback) -> runCatching { controller.unregisterCallback(callback) }.getOrNull() }
+            callbacks.forEach { (controller, callback) -> unregister { controller.unregisterCallback(callback) } }
             callbacks.clear()
         }
 
@@ -49,7 +57,7 @@ internal fun Context.mediaSessions() =
                             override fun onPlaybackStateChanged(state: PlaybackState?) = update()
 
                             override fun onSessionDestroyed() {
-                                callbacks.remove(controller)?.let { runCatching { controller.unregisterCallback(it) }.getOrNull() }
+                                callbacks.remove(controller)?.let { unregister { controller.unregisterCallback(it) } }
                                 update()
                             }
                         }
@@ -65,7 +73,7 @@ internal fun Context.mediaSessions() =
             close()
         }
         awaitClose {
-            runCatching { manager.removeOnActiveSessionsChangedListener(changes) }.getOrNull()
+            unregister { manager.removeOnActiveSessionsChangedListener(changes) }
             clear()
         }
     }

@@ -56,7 +56,11 @@ internal suspend fun Context.exitHistory(): ExitHistory =
             fun failure(index: Int): Long {
                 val exit = exits.getOrNull(index) ?: return 0
                 return when (exit.reason) {
-                    ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR -> exit.timestamp
+                    ApplicationExitInfo.REASON_CRASH,
+                    ApplicationExitInfo.REASON_CRASH_NATIVE,
+                    ApplicationExitInfo.REASON_ANR,
+                    -> exit.timestamp
+
                     else -> 0
                 }
             }

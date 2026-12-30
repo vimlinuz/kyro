@@ -41,6 +41,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -121,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        val history = lifecycleScope.async { exitHistory() }
+        val history = lifecycleScope.async { kotlinx.coroutines.withTimeoutOrNull(350) { exitHistory() } ?: ExitHistory() }
         setContent {
             val options =
                 remember {
@@ -203,11 +204,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    val sessionScope = androidx.compose.runtime.rememberCoroutineScope()
                     val sessions =
-                        remember {
+                        remember(sessionScope) {
                             applicationContext
                                 .mediaSessions()
-                                .stateIn(lifecycleScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
+                                .onStart { androidx.compose.runtime.withFrameNanos {} }
+                                .stateIn(sessionScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
                         }
                     val selection = remember { mutableStateOf<android.media.session.MediaSession.Token?>(null) }
 
