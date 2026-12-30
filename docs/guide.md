@@ -66,3 +66,11 @@ With an empty query, search shows up to three recent apps and up to three other 
 Open **Settings → Backup and restore → Save backup** and save the file outside Kyro’s app storage. Keep the file private. It is unencrypted and includes your appearance, gestures, search preferences, hidden apps and aliases.
 
 Choose **Restore from file** and confirm to replace those preferences. A backup excludes widget bindings, permissions, usage history and imported font files. After a fresh install, add widgets, import fonts and grant optional permissions again.
+
+## Clock and playback visibility
+
+In **Settings → Music**, switch **Home progress bar** and **Home playback times** on or off separately. Keep the bar for seeking even when you hide the elapsed and total times.
+
+In **Settings → Widgets**, choose whether to show the clock, date, next alarm and music controls above your Android widgets. The music progress bar and playback times have separate switches here too. Hiding music controls hides both. The date follows the date format in **Home and clock**, including the Hidden option.
+
+The bar updates roughly once per pixel during playback. Dragging follows your finger directly. With only the times visible, the display updates once per playback second. Hiding both stops periodic progress updates without pausing your music.
