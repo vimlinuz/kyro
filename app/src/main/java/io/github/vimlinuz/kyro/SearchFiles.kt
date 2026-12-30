@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -56,7 +57,7 @@ internal fun FolderOptions(values: Preferences) {
                     }
                     if (current != null) {
                         try {
-                            resolver.releasePersistableUriPermission(Uri.parse(current), read)
+                            resolver.releasePersistableUriPermission(current.toUri(), read)
                         } catch (_: SecurityException) {
                             // Android already revoked the previous grant.
                         }
@@ -73,7 +74,7 @@ internal fun FolderOptions(values: Preferences) {
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { if (it != null) change(it) }
     Text("Search file names directly inside one folder. Subfolders are excluded.")
-    if (current != null) Text(Uri.parse(current).lastPathSegment.orEmpty())
+    if (current != null) Text(current.toUri().lastPathSegment.orEmpty())
     Row {
         if (enabled) {
             TextButton({ picker.launch(null) }, enabled = !busy) {
@@ -95,7 +96,7 @@ internal suspend fun Context.findFiles(
     term: String,
 ): List<FoundFile>? =
     withContext(Dispatchers.IO) {
-        val tree = Uri.parse(folder)
+        val tree = folder.toUri()
         val columns = arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_DOCUMENT_ID, Document.COLUMN_MIME_TYPE)
         try {
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
