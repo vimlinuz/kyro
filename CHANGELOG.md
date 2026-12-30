@@ -4,6 +4,7 @@
 
 ### Interaction and accessibility
 
+- Choose a looping charging effect at the bottom of Home. Bolt, Charge ring, Ripple and Flow run only during active charging. The default remains Off.
 - Reverse a closing page through Home without resetting its position. With Android animations disabled, swipes switch pages on release and the alphabet stays in place.
 - Select a letter on touch-down in the drawer. The alphabet wave and list now move together.
 - Keep the search field width stable, dismiss the keyboard when leaving search and wait for higher-priority contact results on Go.
