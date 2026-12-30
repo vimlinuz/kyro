@@ -4,6 +4,7 @@
 
 ### Interaction and accessibility
 
+- Customize music gestures independently on Home and Widgets. The artwork, track text and music buttons now use the clock’s subtle press feedback.
 - Adjust the alphabet rail height on either edge to reach more letters with a shorter swipe.
 - Choose a looping charging effect at the bottom of Home. Bolt, Charge ring, Ripple, Flow, Breathe and Rise run only during active charging. The default remains Off.
 - Charge ring now pulses directly on the circle at the current battery level.

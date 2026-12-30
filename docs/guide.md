@@ -56,7 +56,7 @@ Change **Settings → Gestures → Swipe up** to Apps if you prefer the drawer. 
   You can pause widgets without losing the layout. On Android 11 and
   newer, Kyro offers to pause widgets after a crash or unresponsive session.
 - Tap the artwork, title or artist to open the music app for the current session.
-  Swipe the artwork left for next or right for previous. Drag the seek bar when
+  Swipe the artwork or song text left for next or right for previous. Drag the seek bar when
   supported. With multiple sessions, long-press the track to switch players
   or return to Automatic. Music settings can tint
   controls from artwork and hide a paused player after a delay. Both are off
@@ -100,6 +100,8 @@ Choose a **Layout** to start.
 - **Detailed** also shows elapsed and total time.
 
 Choose album artwork, the playing app’s icon or no image. Switch the title, artist, previous and next buttons, play/pause, seek bar and timestamps on or off independently. **Custom** means your combination differs from the four presets. Choosing another preset keeps your gesture, color and visibility preferences. Use **Reset Home music settings** or **Reset Widgets music settings** to restore that page’s defaults.
+
+Under **Settings → Music**, choose **Home** or **Widgets** and scroll to **Artwork and song text**. Assign tap, long press, swipe left and swipe right separately. Each can open the app, switch players, play or pause, skip to either adjacent track or be turned off. Switching players requires multiple sessions. Unassigned swipes remain available for page navigation. The seek bar and transport buttons keep their usual controls.
 
 By default the widget disappears when there’s no session. **Hide after pause** applies to both pages. Turn off **Show music widget** on both pages to stop listening for playback sessions.
 
