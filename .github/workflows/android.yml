@@ -25,6 +25,12 @@ jobs:
         run: python3 -B .github/test_version.py
       - name: Test benchmark tools
         run: python3 -B -m unittest discover -s tools
+      - name: Check new performance reports
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git diff --name-only --diff-filter=AM -z "$BASE" HEAD -- "benchmarks/history/*.json" > reports.list
+          xargs -0 -r python3 -B tools/check_performance.py benchmarks/history/2026-12-30-46f6a38.json < reports.list
       - name: Detect app version change
         id: version
         env:
