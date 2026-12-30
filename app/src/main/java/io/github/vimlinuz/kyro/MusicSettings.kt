@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -89,7 +92,12 @@ internal fun MusicSettings(
             }
         val rows = rememberSettingRows(overview, target, if (pinned) 0 else 1)
         Column(Modifier.fillMaxSize()) {
-            if (pinned) MusicPreview(options)
+            if (pinned) {
+                // Keep the list still when controls change height. Allow oversized previews to scroll.
+                Box(Modifier.fillMaxWidth().height(208.dp).verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+                    MusicPreview(options)
+                }
+            }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = rows.list,
