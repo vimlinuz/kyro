@@ -36,18 +36,18 @@ internal class SettingGroup(
 
 internal fun List<Setting>.groupFor(target: Setting?) = filterIsInstance<SettingGroup>().firstOrNull { target in it.children }
 
-internal fun List<Setting>.expandedRows(open: String?) =
+internal fun List<Setting>.expandedRows(open: List<String>) =
     buildList {
         for (row in this@expandedRows) {
             add(row)
-            if (row is SettingGroup && row.title == open) addAll(row.children)
+            if (row is SettingGroup && row.title in open) addAll(row.children)
         }
     }
 
 internal class SettingRows(
     val items: List<Setting>,
     val list: LazyListState,
-    val expanded: String?,
+    val expanded: List<String>,
     val toggle: (SettingGroup) -> Unit,
 )
 
@@ -57,14 +57,12 @@ internal fun rememberSettingRows(
     target: Setting?,
     offset: Int = 0,
 ): SettingRows {
-    var open by rememberSaveable { mutableStateOf(overview.groupFor(target)?.title) }
+    var open by rememberSaveable { mutableStateOf(listOfNotNull(overview.groupFor(target)?.title)) }
     val items = overview.expandedRows(open)
     val index = items.indexOf(target)
     val list = rememberLazyListState(initialFirstVisibleItemIndex = if (index > 0) index + offset else 0)
     return SettingRows(items, list, open) { group ->
-        open = group.title.takeUnless { it == open }
-        // Closing another group can remove many rows above the tapped header.
-        if (open != null) list.requestScrollToItem(overview.indexOf(group) + offset)
+        open = if (group.title in open) open - group.title else open + group.title
     }
 }
 
@@ -73,7 +71,7 @@ internal fun GroupHeader(
     group: SettingGroup,
     rows: SettingRows,
 ) {
-    GroupHeader(group.title, group.summary, group.title == rows.expanded) { rows.toggle(group) }
+    GroupHeader(group.title, group.summary, group.title in rows.expanded) { rows.toggle(group) }
 }
 
 @Composable

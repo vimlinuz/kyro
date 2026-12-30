@@ -132,8 +132,14 @@ class MusicOptionsTest {
             assertEquals(listOf(page.visual.style), simple.groupFor(page.visual.style)?.children)
             prefs[stringPreferencesKey(page.visual.style.key)] = "Dots"
             val full = page.overview(page.read(prefs), false)
+            val groups = full.filterIsInstance<SettingGroup>()
+            val all = full.expandedRows(groups.map { it.title })
+            assertEquals(all.size, all.distinctBy { it.title }.size)
+            assertTrue(all.containsAll(page.settings + pauseTimeout))
+            val remaining = full.expandedRows(groups.drop(1).map { it.title })
+            assertEquals(all - groups.first().children.toSet(), remaining)
             for (target in page.settings + pauseTimeout) {
-                val visible = full.expandedRows(full.groupFor(target)?.title)
+                val visible = full.expandedRows(listOfNotNull(full.groupFor(target)?.title))
                 assertTrue(target in visible)
                 assertEquals(visible.size, visible.distinctBy { it.title }.size)
             }
@@ -141,6 +147,6 @@ class MusicOptionsTest {
         val linked = widgets.overview(widgets.read(prefs), true)
         assertTrue(linkMusic in linked)
         assertNull(linked.groupFor(widgets.visual.style))
-        assertTrue(pauseTimeout in linked.expandedRows(linked.groupFor(widgets.hide)?.title))
+        assertTrue(pauseTimeout in linked.expandedRows(listOfNotNull(linked.groupFor(widgets.hide)?.title)))
     }
 }

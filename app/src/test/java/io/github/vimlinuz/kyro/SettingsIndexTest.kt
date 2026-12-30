@@ -57,7 +57,7 @@ class SettingsIndexTest {
             val overview = clockOverview(widgets, false)
             val settings = if (widgets) widgetClockSettings else homeClockSettings
             for (target in settings) {
-                assertTrue(target in overview.expandedRows(overview.groupFor(target)?.title))
+                assertTrue(target in overview.expandedRows(listOfNotNull(overview.groupFor(target)?.title)))
             }
         }
         assertEquals(widgetClockVisibility, clockOverview(true, true))
