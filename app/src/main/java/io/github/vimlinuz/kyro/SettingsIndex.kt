@@ -52,6 +52,8 @@ internal class Scale(
     val unit: String,
 ) : Setting(title)
 
+internal val railHeight = Scale("railHeight", "Alphabet rail height", 100, 50..100, "%")
+
 internal object AddWidget : Setting("Add widget")
 
 internal class DateEditor(
@@ -96,6 +98,7 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 add(Scale("text", "App label size", 17, 14..22, "sp"))
                 add(Pick("spacing", "Row height", "Auto", listOf("Auto", "48", "56", "64", "72"), "spacing"))
                 add(Pick("rail", "Alphabet edge", "Both", listOf("Both", "Left", "Right", "Off"), "rail"))
+                add(railHeight)
                 add(Pick("font", "App typeface", "System", fonts, "font"))
                 add(FontImport("font"))
                 if (sdk >= 33) add(Toggle(adaptive, "Use themed icon masks"))

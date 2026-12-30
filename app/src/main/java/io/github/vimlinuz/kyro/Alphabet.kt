@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +35,9 @@ import kotlin.math.roundToInt
 
 internal class Alphabet(
     val side: String = "Both",
+    heightPercent: Int = railHeight.default,
 ) {
+    val heightFraction = heightPercent.coerceIn(railHeight.range) / 100f
     var left by mutableStateOf(side == "Left")
     var held by mutableStateOf(false)
     var last = 0f
@@ -44,7 +47,10 @@ internal class Alphabet(
         y: Float,
         height: Int,
     ) {
-        last = (y / height.coerceAtLeast(1)).coerceIn(0f, 1f)
+        // Match the centered canvas, including pixel rounding. Keep the full edge usable for starting a swipe.
+        val span = (height * heightFraction).roundToInt().coerceAtLeast(1)
+        val top = ((height - span) / 2f).roundToInt()
+        last = ((y - top) / span).coerceIn(0f, 1f)
         fraction = last
         held = true
     }
@@ -124,20 +130,27 @@ internal fun AlphabetRail(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
     // Isolate moving glyphs from the app list. Leave clipping off for the wave.
     Canvas(
-        Modifier.zIndex(1f).width(48.dp).fillMaxHeight().graphicsLayer {}.semantics {
-            val last = letters.lastIndex
-            val index = alphabet.index(letters.size) ?: current().coerceIn(0, last)
-            contentDescription = "Jump to letter ${letters[index]}"
-            if (last >
-                0
-            ) {
-                progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..last.toFloat(), last - 1)
-                setProgress {
-                    alphabet.fraction = (it.coerceIn(0f, last.toFloat()) + 0.5f) / letters.size
-                    true
+        Modifier
+            .zIndex(1f)
+            .width(48.dp)
+            .fillMaxHeight()
+            .wrapContentHeight()
+            .fillMaxHeight(alphabet.heightFraction)
+            .graphicsLayer {}
+            .semantics {
+                val last = letters.lastIndex
+                val index = alphabet.index(letters.size) ?: current().coerceIn(0, last)
+                contentDescription = "Jump to letter ${letters[index]}"
+                if (last >
+                    0
+                ) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..last.toFloat(), last - 1)
+                    setProgress {
+                        alphabet.fraction = (it.coerceIn(0f, last.toFloat()) + 0.5f) / letters.size
+                        true
+                    }
                 }
-            }
-        },
+            },
     ) {
         val strength = waveStrength.value
         val step = size.height / letters.size

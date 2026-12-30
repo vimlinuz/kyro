@@ -16,6 +16,38 @@ class AlphabetTest {
         assertEquals(1f, rail.last)
     }
 
+    @Test fun halfHeightDoublesTravelOnEitherEdge() {
+        for (side in listOf("Left", "Right", "Both")) {
+            val short = Alphabet(side, 50)
+            val full = Alphabet(side)
+            short.track(500f, 1000)
+            assertEquals(10, short.index(20))
+            short.track(600f, 1000)
+            full.track(600f, 1000)
+            assertEquals(14, short.index(20))
+            assertEquals(12, full.index(20))
+        }
+    }
+
+    @Test fun shorterRailClampsOutsideAndMatchesRoundedLetterCenters() {
+        val rail = Alphabet(heightPercent = 60)
+        rail.track(0f, 1003)
+        assertEquals(0f, rail.last)
+        // Canvas is 602px tall, centered at a rounded top of 201px.
+        repeat(26) { index ->
+            rail.track(201f + (index + 0.5f) * 602 / 26, 1003)
+            assertEquals(index, rail.index(26))
+        }
+        rail.track(1003f, 1003)
+        assertEquals(1f, rail.last)
+        assertEquals(25, rail.index(26))
+    }
+
+    @Test fun clampsInvalidHeightPreferences() {
+        assertEquals(0.5f, Alphabet(heightPercent = -1).heightFraction)
+        assertEquals(1f, Alphabet(heightPercent = 110).heightFraction)
+    }
+
     @Test fun ignoresTremorsButDetectsMovementInsideALetter() {
         val rail = Alphabet()
         rail.fraction = 0.501f

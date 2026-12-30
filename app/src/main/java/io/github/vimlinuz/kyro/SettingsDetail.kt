@@ -116,6 +116,13 @@ internal fun SettingsDetail(
                 }
 
                 is Scale -> {
+                    if (setting == railHeight) {
+                        Text(
+                            "A shorter rail lets you reach more letters with a smaller swipe.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     SettingSlider(setting, preview) { number ->
                         if (number != null || draft?.first == setting.key) {
                             draft = number?.let { setting.key to it }

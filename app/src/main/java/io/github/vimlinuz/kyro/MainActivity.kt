@@ -245,7 +245,8 @@ class MainActivity : ComponentActivity() {
                     var setup by remember { mutableStateOf(false) }
                     if (setup) GestureSetup { setup = false }
                     val side = values.choice("rail", "Both")
-                    val alphabet = remember(side) { Alphabet(side) }
+                    val heightPercent = values.choice(railHeight.key, railHeight.default.toString()).toIntOrNull() ?: railHeight.default
+                    val alphabet = remember(side, heightPercent) { Alphabet(side, heightPercent) }
                     val perform: (Action) -> Unit = { action ->
                         when (action) {
                             Action.Notifications -> if (!HomeGestures.notifications()) setup = true
