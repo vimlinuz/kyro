@@ -5,6 +5,17 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AlphabetTest {
+    @Test fun ignoresTremorsButDetectsMovementInsideALetter() {
+        val rail = Alphabet()
+        rail.fraction = 0.501f
+        val position = rail.scrubPosition(10)
+        rail.fraction = 0.502f
+        assertEquals(position, rail.scrubPosition(10))
+        rail.fraction = 0.55f
+        assertEquals(5, rail.index(10))
+        org.junit.Assert.assertNotEquals(position, rail.scrubPosition(10))
+    }
+
     @Test
     fun mapsEdgesAndMiddleToAvailableGroups() {
         val alphabet = Alphabet()

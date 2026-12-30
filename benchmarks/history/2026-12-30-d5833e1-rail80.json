@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-30",
+  "device": "Samsung Galaxy A32 (SM-A325F), Android 13",
+  "revision": "d5833e1",
+  "results": {
+    "scrubAlphabet": {
+      "iterations": 5,
+      "cpu_ms_p50": 13.941,
+      "cpu_ms_p90": 20.864,
+      "cpu_ms_p95": 29.83,
+      "cpu_ms_p99": 58.972,
+      "overrun_ms_p50": 5.906,
+      "overrun_ms_p90": 17.397,
+      "overrun_ms_p95": 22.939,
+      "overrun_ms_p99": 50.324
+    }
+  },
+  "experiment": "rail80"
+}

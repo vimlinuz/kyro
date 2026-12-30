@@ -42,6 +42,9 @@ internal class Alphabet(
     var last = 0f
     var fraction by mutableStateOf<Float?>(null)
 
+    // The wave follows every pixel. Quantize only the list debounce to ignore small tremors.
+    fun scrubPosition(count: Int): Int? = fraction?.let { (it * count * 8).toInt() }
+
     fun index(count: Int): Int? = fraction?.takeIf { count > 0 }?.let { (it * count).toInt().coerceIn(0, count - 1) }
 }
 

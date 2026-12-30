@@ -62,14 +62,15 @@ internal fun Drawer(
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
         var lastTick: Int? = null
-        // Ignore jitter within one letter. Release always commits the last target immediately.
-        snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
+        // Keep the list still during continuous motion. Release bypasses the dwell time.
+        snapshotFlow { alphabet.scrubPosition(offsets.size) to alphabet.held }.collectLatest { (_, held) ->
+            val index = alphabet.index(offsets.size)
             if (held && feedback && index != null && index != lastTick) {
                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             }
             lastTick = index.takeIf { held }
             if (index == null) return@collectLatest
-            if (held) delay(80)
+            if (held) delay(72)
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
                 state.requestScrollToItem(target)
