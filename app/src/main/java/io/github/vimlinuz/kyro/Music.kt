@@ -7,12 +7,8 @@ import android.media.session.PlaybackState
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,12 +36,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,13 +87,16 @@ internal fun Music(
 private fun IdleNote() {
     val context = LocalContext.current
     var explain by remember { mutableStateOf(false) }
-    IconButton(onClick = {
-        if (context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)) {
-            Toast.makeText(context, "Start playback in a music app", Toast.LENGTH_SHORT).show()
-        } else {
-            explain = true
-        }
-    }) {
+    Box(
+        Modifier.size(touchTarget).fadeAction(role = Role.Button) {
+            if (context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)) {
+                Toast.makeText(context, "Start playback in a music app", Toast.LENGTH_SHORT).show()
+            } else {
+                explain = true
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(painterResource(R.drawable.note), "Music controls", tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (explain) {
@@ -167,14 +165,14 @@ private fun NowPlaying(
         if (!options.tap && players.sessions.size == 1) {
             Modifier
         } else {
-            Modifier.combinedClickable(
+            Modifier.fadeAction(
                 onClickLabel = if (options.tap) "Open music app" else "Switch music player",
                 onLongClickLabel = "Switch music player",
                 onLongClick = if (options.tap && players.sessions.size > 1) ({ switching = true }) else null,
                 onClick = {
                     if (!options.tap) {
                         switching = true
-                        return@combinedClickable
+                        return@fadeAction
                     }
                     val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
                     if (!opened) {
@@ -315,21 +313,17 @@ private fun Transport(
     actions: Long,
     click: () -> Unit,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val pressure by animateFloatAsState(if (pressed) 1f else 0f, kyroSpring(1800f), label = "Transport press")
     val supported = media == null || media.playback.actions and actions != 0L
-    IconButton(click, enabled = media != null && supported, interactionSource = interactions) {
+    Box(
+        Modifier
+            .size(touchTarget)
+            .fadeAction(role = Role.Button, enabled = media != null && supported, scaleOnPress = true, onClick = click),
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(
             painterResource(icon),
             label,
             tint = MaterialTheme.colorScheme.primary.copy(alpha = if (supported) 1f else 0.4f),
-            modifier =
-                Modifier.graphicsLayer {
-                    scaleX = 1f - 0.12f * pressure
-                    scaleY = scaleX
-                    alpha = 1f - 0.25f * pressure
-                },
         )
     }
 }

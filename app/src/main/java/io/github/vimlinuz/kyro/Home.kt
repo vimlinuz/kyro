@@ -7,12 +7,7 @@ import android.content.IntentFilter
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -103,36 +97,6 @@ internal fun Home(
 }
 
 @Composable
-private fun Modifier.clockAction(
-    onClickLabel: String,
-    onLongClickLabel: String? = null,
-    onLongClick: (() -> Unit)? = null,
-    onClick: () -> Unit,
-): Modifier {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    val opacity =
-        animateFloatAsState(
-            when {
-                pressed -> 0.74f
-                focused -> 0.85f
-                else -> 1f
-            },
-            kyroSpring(1800f),
-            label = "Clock feedback",
-        )
-    return graphicsLayer { alpha = opacity.value }.combinedClickable(
-        interactionSource = interactions,
-        indication = null,
-        onClickLabel = onClickLabel,
-        onLongClickLabel = onLongClickLabel,
-        onLongClick = onLongClick,
-        onClick = onClick,
-    )
-}
-
-@Composable
 internal fun Clock(
     scale: Float,
     use24: Boolean,
@@ -176,7 +140,7 @@ internal fun Clock(
                     if (preview) {
                         Modifier
                     } else {
-                        Modifier.clockAction(
+                        Modifier.fadeAction(
                             onClickLabel = "Open alarms",
                             onClick = { context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
                             onLongClickLabel = "Open timers",
@@ -198,7 +162,7 @@ internal fun Clock(
         if (preview) {
             Modifier
         } else {
-            Modifier.clockAction(onClickLabel = "Open calendar") {
+            Modifier.fadeAction(onClickLabel = "Open calendar") {
                 val today =
                     CalendarContract.CONTENT_URI
                         .buildUpon()
