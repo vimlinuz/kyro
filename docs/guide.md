@@ -42,10 +42,11 @@ rail supports either edge, both, or neither. Change **Settings → Gestures → 
   approval or open the app's configuration screen. Kyro reveals the saved widget.
 - When Kyro is your default launcher, you can also use **Add widget** from apps that support pinning. Review the preview and provider, then tap **Add widget** to place it on the Widgets page. Android may ask for permission to bind it. Cancel or dismiss the sheet to leave your layout unchanged. If widgets are paused, resume them in **Settings → Widgets** and retry from the app.
 - In **Edit**, drag a widget's heading to move it. Drag the corner grip to resize
-  along supported axes. Use the three-dot menu for step-by-step sizing, moving,
-  placement of narrow widgets, provider settings, stacking and removal.
+  along supported axes. For step-by-step adjustments with TalkBack, use the
+  actions on the move or resize grip. Use the three-dot menu for
+  alignment of narrow widgets, provider settings and removal.
   Tap **Done** or press Back to finish editing.
-  Stack above groups a widget with its neighbor. Use Previous and Next to switch
+  Next to the menu, **Stack above** groups a widget with its neighbor. Use Previous and Next to switch
   widgets and Unstack to separate the visible one. Settings → Widgets controls
   spacing, corner radius and opacity for widgets with separate backgrounds.
   Edit mode shows live dimensions and offers provider settings where supported.
