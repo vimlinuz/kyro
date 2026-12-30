@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -110,7 +109,7 @@ internal fun SettingsDetail(
         state = rows.list,
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
     ) {
-        items(rows.items, key = { it.title }) { setting ->
+        settingItems(rows) { setting ->
             when (setting) {
                 is SettingGroup -> {
                     GroupHeader(setting, rows)
@@ -161,7 +160,7 @@ internal fun SettingsDetail(
             }
             if (setting == prerequisite) {
                 Text(
-                    "Turn on ${setting.title} to change ${target?.title}.",
+                    "Turn on ${setting.title} to change ${target.title}.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

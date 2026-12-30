@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -97,7 +96,7 @@ internal fun MusicSettings(
                 contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp),
             ) {
                 if (!pinned) item("preview") { MusicPreview(options) }
-                items(rows.items, key = { it.title }, contentType = { it.javaClass }) { setting ->
+                settingItems(rows) { setting ->
                     when (setting) {
                         is SettingGroup -> {
                             GroupHeader(setting, rows)
@@ -153,11 +152,11 @@ internal fun MusicSettings(
                     }
                 }
                 if (!linked) {
-                    item {
+                    item("resetMusic") {
                         TextButton({
                             val target = current
                             scope.launch { context.saveOptions(target::reset) }
-                        }) { Text("Reset ${current.label} music settings") }
+                        }, modifier = Modifier.animateItem(placementSpec = kyroSpring())) { Text("Reset ${current.label} music settings") }
                     }
                 }
             }
