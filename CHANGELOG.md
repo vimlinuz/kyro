@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Interaction and accessibility
+
+- Reverse a closing page through Home without resetting its position. With Android animations disabled, swipes switch pages on release and the alphabet stays in place.
+- Select a letter on touch-down in the drawer. The alphabet wave and list now move together.
+- Keep the search field width stable, dismiss the keyboard when leaving search and wait for higher-priority contact results on Go.
+- Use labeled widget actions and screen reader controls for resizing. Larger text gets more room in app lists, settings and music controls.
+
 ### Performance
 
 - Dispose hidden pages when transitions settle and limit media and widget listeners to visible surfaces.
