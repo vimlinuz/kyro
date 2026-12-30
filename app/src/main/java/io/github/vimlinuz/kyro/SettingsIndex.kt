@@ -113,7 +113,15 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 }
                 add(Toggle(vibrate, "Gesture feedback"))
             },
-        Section.Notifications to listOf(drawerBadge, searchBadge),
+        Section.Notifications to
+            buildList {
+                add(drawerBadge)
+                add(searchBadge)
+                add(previews)
+                add(notificationActions)
+                add(dismissal)
+                if (sdk >= 30) add(conversations)
+            },
         Section.Music to MusicPage.Home.settings + pauseTimeout,
         Section.Widgets to
             listOf(

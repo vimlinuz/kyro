@@ -39,6 +39,7 @@ internal fun AppActions(
         shape = RoundedCornerShape(16.dp),
         shadowElevation = 0.dp,
     ) {
+        NotificationMenu(app, menu, shortcuts)
         shortcuts.forEach { shortcut ->
             DropdownMenuItem(
                 text = { Text(shortcut.shortLabel.toString()) },

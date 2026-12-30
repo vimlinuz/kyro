@@ -98,7 +98,13 @@ internal fun SettingsDetail(
                 }
 
                 is Toggle -> {
-                    SettingToggle(setting, values)
+                    if ((setting == notificationActions || setting == dismissal) && values[previews.key] != true) {
+                        if (setting == notificationActions) {
+                            Text("Enable notifications in app menus to configure actions and dismissal.")
+                        }
+                    } else {
+                        SettingToggle(setting, values)
+                    }
                 }
 
                 is Scale -> {
@@ -129,6 +135,7 @@ internal fun SettingsDetail(
             item {
                 val context = LocalContext.current
                 Text("Counts show active notifications eligible for badges. They may differ from unread messages.")
+                Text("Long-press an app and expand Notifications to read alerts. Kyro never saves notification text.")
                 TextButton({ context.openExternal(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
                     Text("Manage notification access")
                 }
