@@ -54,6 +54,8 @@ Android handles gestures that start on the navigation bar. Customize swipes in *
 
 ## Privacy and permissions
 
+Read the [privacy policy](PRIVACY.md) and [changelog](CHANGELOG.md).
+
 Kyro works offline. It keeps launch counts and times locally for suggestions and does not save search queries. All three permissions below are optional.
 
 | Access                              | What it enables                                                                                                      |
