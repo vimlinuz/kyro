@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
@@ -210,7 +211,7 @@ internal fun NativeWidgets(
                                         Modifier.weight(1f).heightIn(min = touchTarget).then(move),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        if (groups.size > 1) MoveGrip()
+                                        if (groups.size > 1) MoveGrip(controller, slot, label, index, groups.lastIndex)
                                         Column {
                                             Text(
                                                 label,
@@ -225,7 +226,7 @@ internal fun NativeWidgets(
                                             )
                                         }
                                     }
-                                    WidgetActions(controller, slot, label, index, groups.lastIndex, group.size > 1, extra)
+                                    WidgetActions(controller, slot, label, index, group.size > 1, extra)
                                 }
                             }
                         }
@@ -248,9 +249,38 @@ internal fun NativeWidgets(
 }
 
 @Composable
-private fun MoveGrip() {
+private fun MoveGrip(
+    controller: WidgetController,
+    slot: Slot,
+    label: String,
+    index: Int,
+    last: Int,
+) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
-    Canvas(Modifier.size(32.dp, 48.dp).semantics { contentDescription = "Drag to move widget" }) {
+    Canvas(
+        Modifier.size(32.dp, 48.dp).semantics {
+            contentDescription = "Move $label"
+            customActions =
+                buildList {
+                    if (index > 0) {
+                        add(
+                            CustomAccessibilityAction("Move up") {
+                                controller.change { it.moveGroup(slot.id, index - 1) }
+                                true
+                            },
+                        )
+                    }
+                    if (index < last) {
+                        add(
+                            CustomAccessibilityAction("Move down") {
+                                controller.change { it.moveGroup(slot.id, index + 1) }
+                                true
+                            },
+                        )
+                    }
+                }
+        },
+    ) {
         for (y in listOf(-3, 3)) {
             val line = center.y + y.dp.toPx()
             drawLine(tint, Offset(0f, line), Offset(16.dp.toPx(), line), 2.dp.toPx(), StrokeCap.Round)
@@ -266,33 +296,29 @@ private fun WidgetActions(
     slot: Slot,
     label: String,
     index: Int,
-    last: Int,
     stacked: Boolean,
     extra: List<WidgetAction>,
 ) {
     var open by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    if (stacked) {
+        TextButton({ controller.change { it.detach(slot.id) } }, Modifier.widthIn(max = 124.dp)) { Text("Unstack") }
+    } else if (index > 0) {
+        TextButton({ controller.change { it.stackAbove(slot.id) } }, Modifier.widthIn(max = 124.dp)) { Text("Stack above") }
+    }
     Box {
         IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, "Actions for $label") }
         DropdownMenu(open, { open = false }, shadowElevation = 0.dp) {
-            val actions =
-                buildList<WidgetAction> {
-                    if (index > 0) add("Move up" to { controller.change { it.moveGroup(slot.id, index - 1) } })
-                    if (index < last) add("Move down" to { controller.change { it.moveGroup(slot.id, index + 1) } })
-                    addAll(extra)
-                    if (stacked) {
-                        add("Unstack" to { controller.change { it.detach(slot.id) } })
-                    } else if (index > 0) {
-                        add("Stack above" to { controller.change { it.stackAbove(slot.id) } })
-                    }
-                    add("Remove" to { confirm = true })
-                }
-            actions.forEach { (title, action) ->
+            extra.forEach { (title, action) ->
                 DropdownMenuItem(text = { Text(title) }, onClick = {
                     open = false
                     action()
                 })
             }
+            DropdownMenuItem(text = { Text("Remove widget") }, onClick = {
+                open = false
+                confirm = true
+            })
         }
     }
     if (confirm) {
@@ -389,7 +415,7 @@ private fun HostedView(
                 }
             }
             val actions =
-                remember(slot, info, available, width, height, minimum, maximum, minWidthDp, maxWidthDp) {
+                remember(slot, info, available, width, rtl) {
                     buildList<WidgetAction> {
                         if (info.configure != null &&
                             info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
@@ -398,8 +424,14 @@ private fun HostedView(
                         }
                         if (width < available) {
                             Placement.entries.filter { it != slot.placement }.forEach { position ->
+                                val side =
+                                    when (position) {
+                                        Placement.Start -> if (rtl) "right" else "left"
+                                        Placement.Center -> "center"
+                                        Placement.End -> if (rtl) "left" else "right"
+                                    }
                                 add(
-                                    "Align ${position.name.lowercase()}" to {
+                                    "Align $side" to {
                                         controller.change { list ->
                                             list.map { if (it.id == slot.id) it.copy(placement = position) else it }
                                         }
@@ -407,10 +439,6 @@ private fun HostedView(
                                 )
                             }
                         }
-                        if (horizontal && width > minWidthDp) add("Narrower" to { updateSize(maxOf(width - 40, minWidthDp), height) })
-                        if (horizontal && width < maxWidthDp) add("Wider" to { updateSize(minOf(width + 40, maxWidthDp), height) })
-                        if (vertical && height > minimum) add("Shorter" to { updateSize(width, maxOf(height - 40, minimum)) })
-                        if (vertical && height < maximum) add("Taller" to { updateSize(width, minOf(height + 40, maximum)) })
                     }
                 }
             val dimensions = "${newWidth()} × ${newHeight()} dp" + if (!horizontal && !vertical) " · Fixed size" else ""
@@ -488,11 +516,23 @@ private fun HostedView(
                                 contentDescription = "Resize $label"
                                 stateDescription = dimensions
                                 customActions =
-                                    actions.map { (name, run) ->
-                                        CustomAccessibilityAction(name) {
-                                            run()
-                                            true
+                                    buildList {
+                                        fun resize(
+                                            name: String,
+                                            w: Int,
+                                            h: Int,
+                                        ) {
+                                            add(
+                                                CustomAccessibilityAction(name) {
+                                                    updateSize(w, h)
+                                                    true
+                                                },
+                                            )
                                         }
+                                        if (horizontal && width > minWidthDp) resize("Narrower", maxOf(width - 40, minWidthDp), height)
+                                        if (horizontal && width < maxWidthDp) resize("Wider", minOf(width + 40, maxWidthDp), height)
+                                        if (vertical && height > minimum) resize("Shorter", width, maxOf(height - 40, minimum))
+                                        if (vertical && height < maximum) resize("Taller", width, minOf(height + 40, maximum))
                                     }
                             }.pointerInput(slot, available, rtl, info, edit) {
                                 detectDragGestures(onDragCancel = { delta = Offset.Zero }, onDragEnd = {
