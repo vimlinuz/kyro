@@ -49,33 +49,30 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 internal const val FOLLOW_HOME = "Follow Home"
 
 internal fun Preferences.widgetUses24Hours() =
-    when (choice("widgetTime", FOLLOW_HOME)) {
+    when (if (linkedClock) FOLLOW_HOME else choice("widgetTime", FOLLOW_HOME)) {
         "24-hour" -> true
         "12-hour" -> false
         else -> this[twentyFour] != false
     }
 
 internal fun Preferences.widgetDatePattern() =
-    choice("widgetDateFormat", FOLLOW_HOME).takeUnless { it == FOLLOW_HOME } ?: choice("date", "EEEE · dd MMM")
+    choice("widgetDateFormat", FOLLOW_HOME).takeUnless { linkedClock || it == FOLLOW_HOME } ?: choice("date", "EEEE · dd MMM")
 
 @Composable
-internal fun WidgetClock(
-    values: Preferences,
-    preview: Boolean = false,
-) {
+internal fun WidgetClock(values: Preferences) {
     if (values[widgetClock] == false && (values[widgetDate] == false || values.widgetDatePattern() == "Hidden")) return
     val alignment =
-        when (values.choice("widgetAlignment", "Center")) {
+        when (values.clockAlignment(true)) {
             "Start" -> Alignment.Start
             "End" -> Alignment.End
             else -> Alignment.CenterHorizontally
         }
-    val size = (values.choice("widgetClockSize", "44").toIntOrNull() ?: 44).coerceIn(24, 80)
+    val size = values.clockSize(true)
     Column(
-        Modifier.fillMaxWidth().then(if (preview) Modifier.padding(horizontal = pageInset) else Modifier),
+        Modifier.fillMaxWidth(),
         horizontalAlignment = alignment,
     ) {
-        Clock(size / (if (preview) 160f else 80f), values.widgetUses24Hours(), widgets = true, preview = preview)
+        Clock(size / 80f, values.widgetUses24Hours(), widgets = true)
     }
 }
 
@@ -87,30 +84,6 @@ internal fun Widgets(
     active: Boolean,
 ) {
     val use24 = values.widgetUses24Hours()
-    val context = LocalContext.current
-    var alarm by remember { mutableStateOf<AlarmManager.AlarmClockInfo?>(null) }
-    if (values[showAlarm] != false) {
-        LifecycleStartEffect(context, use24) {
-            fun refresh() {
-                alarm =
-                    context.getSystemService(AlarmManager::class.java)?.nextAlarmClock
-            }
-            val receiver =
-                object : BroadcastReceiver() {
-                    override fun onReceive(
-                        context: Context,
-                        intent: Intent,
-                    ) = refresh()
-                }
-            val filter =
-                IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED).apply {
-                    addAction(Intent.ACTION_TIMEZONE_CHANGED)
-                }
-            context.registerReceiver(receiver, filter)
-            refresh()
-            onStopOrDispose { context.unregisterReceiver(receiver) }
-        }
-    }
     val scroll = rememberScrollState()
 
     val paused = values[widgetsPaused] == true
@@ -150,24 +123,7 @@ internal fun Widgets(
                 Column(readOnly, horizontalAlignment = Alignment.CenterHorizontally) {
                     WidgetClock(values)
                     Music(media, active && !picker && !edit, widgets = true)
-                    if (values[showAlarm] != false) {
-                        alarm?.let { next ->
-                            val time = DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", next.triggerTime)
-                            Text(
-                                "Next alarm    $time",
-                                Modifier
-                                    .clickable(onClickLabel = "Open next alarm") {
-                                        try {
-                                            next.showIntent?.send() ?: context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                                        } catch (_: PendingIntent.CanceledException) {
-                                            context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                                        }
-                                    }.padding(vertical = 14.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
+                    if (values[showAlarm] != false) NextAlarm(use24)
                 }
                 if (edit) WidgetEditShield()
             }
@@ -196,4 +152,46 @@ internal fun Preferences.widgetClockFont() =
 internal fun BoxScope.WidgetEditShield() {
     // Hit-test above widget content while leaving drags to the scrolling parent.
     Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures(onTap = {}) })
+}
+
+@Composable
+internal fun NextAlarm(use24: Boolean) {
+    val context = LocalContext.current
+    var alarm by remember { mutableStateOf<AlarmManager.AlarmClockInfo?>(null) }
+    LifecycleStartEffect(context, use24) {
+        fun refresh() {
+            alarm =
+                context.getSystemService(AlarmManager::class.java)?.nextAlarmClock
+        }
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) = refresh()
+            }
+        val filter =
+            IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED).apply {
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        context.registerReceiver(receiver, filter)
+        refresh()
+        onStopOrDispose { context.unregisterReceiver(receiver) }
+    }
+    alarm?.let { next ->
+        val time = DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", next.triggerTime)
+        Text(
+            "Next alarm    $time",
+            Modifier
+                .clickable(onClickLabel = "Open next alarm") {
+                    try {
+                        next.showIntent?.send() ?: context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                    } catch (_: PendingIntent.CanceledException) {
+                        context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                    }
+                }.padding(vertical = 14.dp),
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+        )
+    }
 }

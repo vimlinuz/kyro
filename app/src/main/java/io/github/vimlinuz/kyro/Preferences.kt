@@ -51,6 +51,7 @@ import androidx.datastore.preferences.preferencesDataStore
 
 internal val Context.preferences by preferencesDataStore(
     "kyro",
+    produceMigrations = { listOf(DateVisibilityMigration) },
     corruptionHandler =
         androidx.datastore.core.handlers
             .ReplaceFileCorruptionHandler {
@@ -180,6 +181,30 @@ internal fun LauncherSettings(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+
+                Section.Clock -> {
+                    ComponentTabs(startOnWidgets) { widgetTab ->
+                        val linked = widgetTab && values.linkedClock
+                        val rows =
+                            when {
+                                linked -> widgetClockVisibility
+                                widgetTab -> widgetClockSettings
+                                else -> homeClockSettings
+                            }
+                        Column(Modifier.fillMaxSize()) {
+                            SettingsDetail(
+                                current,
+                                rows,
+                                if (widgetTab == startOnWidgets && !linked) start else 0,
+                                values,
+                                apps,
+                                catalog,
+                                widgets,
+                                widgetTab,
+                            )
                         }
                     }
                 }

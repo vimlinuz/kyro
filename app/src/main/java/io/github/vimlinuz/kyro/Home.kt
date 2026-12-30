@@ -66,14 +66,14 @@ internal fun Home(
                 0.dp
             }
         val alignment =
-            when (prefs.choice("alignment", "Center")) {
+            when (prefs.clockAlignment(false)) {
                 "Start" -> Alignment.Start;
                 "End" -> Alignment.End;
                 else -> Alignment.CenterHorizontally
             }
         val scale =
             (maxHeight.value / 620f / LocalDensity.current.fontScale)
-                .coerceIn(0.45f, (prefs.choice("clockSize", "80").toIntOrNull() ?: 80).coerceIn(56, 112) / 80f)
+                .coerceIn(0.45f, prefs.clockSize(false) / 80f)
         if (maxWidth > maxHeight && maxWidth >= 480.dp) {
             Row(
                 Modifier.animateContentSize(spring(dampingRatio = 1f, stiffness = 480f)),
@@ -82,7 +82,10 @@ internal fun Home(
                         .spacedBy(32.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { Clock(scale, use24) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Clock(scale, use24)
+                    if (prefs[homeAlarm] == true) NextAlarm(use24)
+                }
                 Music(media, active)
             }
             return@BoxWithConstraints
@@ -96,6 +99,7 @@ internal fun Home(
             horizontalAlignment = alignment,
         ) {
             Clock(scale, use24)
+            if (prefs[homeAlarm] == true) NextAlarm(use24)
             // Home is disposed behind Search. Reserve only the last measured height
             // until Android returns the first session snapshot, which may be empty.
             if (media.loading) {
@@ -117,10 +121,10 @@ internal fun Clock(
     preview: Boolean = false,
 ) {
     val options = LocalOptions.current
-    val stacked = !widgets || options.choice("widgetLayout", "Inline") == "Stacked"
-    val showTime = !widgets || options[widgetClock] != false
+    val stacked = options.stackedClock(widgets)
+    val showTime = options[if (widgets) widgetClock else homeClock] != false
     val pattern = if (widgets) options.widgetDatePattern() else options.choice("date", "EEEE · dd MMM")
-    val showDate = pattern != "Hidden" && (!widgets || options[widgetDate] != false)
+    val showDate = pattern != "Hidden" && options[if (widgets) widgetDate else homeDate] != false
     if (!showTime && !showDate) return
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -161,11 +165,18 @@ internal fun Clock(
                         )
                     },
                 ).clearAndSetSemantics { contentDescription = time },
-            fontFamily = if (widgets) options.widgetClockFont() else options.font("clockFont"),
+            fontFamily = if (widgets && !options.linkedClock) options.widgetClockFont() else options.font("clockFont"),
             fontSize = (80 * scale).sp,
             lineHeight = 1.025.em,
             maxLines = if (stacked) 2 else 1,
-            autoSize = if (widgets) TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = (80 * scale).sp, stepSize = 1.sp) else null,
+            autoSize =
+                if (widgets ||
+                    !stacked
+                ) {
+                    TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = (80 * scale).sp, stepSize = 1.sp)
+                } else {
+                    null
+                },
             letterSpacing = (-1.5).sp,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -232,7 +243,7 @@ internal fun HomePreview(values: Preferences) {
             contentAlignment = BiasAlignment(horizontal, values.bias()),
         ) {
             Column(horizontalAlignment = BiasAlignment.Horizontal(horizontal)) {
-                Clock((values.choice("clockSize", "80").toIntOrNull() ?: 80) / 200f, values[twentyFour] != false, preview = true)
+                Clock(values.clockSize(false) / 200f, values[twentyFour] != false, preview = true)
             }
         }
 }

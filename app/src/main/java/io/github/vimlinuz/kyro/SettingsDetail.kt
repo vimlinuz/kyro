@@ -47,6 +47,7 @@ internal fun SettingsDetail(
     apps: List<App>,
     catalog: AppCatalog,
     widgets: WidgetController,
+    widgetTab: Boolean = false,
 ) {
     val chargeStyle = values.choice(chargingAnimation.key, chargingAnimation.default)
     val allowPreview = motionEnabled()
@@ -77,6 +78,10 @@ internal fun SettingsDetail(
                         }
                     }
                 }
+            }
+
+            Section.Clock -> {
+                ClockPreview(preview, widgetTab)
             }
 
             Section.Drawer -> {
@@ -160,9 +165,27 @@ internal fun SettingsDetail(
         }
         val note =
             when (section) {
-                Section.Gestures -> "If you change long press, tap an empty spot on Home for settings."
-                Section.Widgets -> "Opacity requires a separate widget background."
-                else -> null
+                Section.Gestures -> {
+                    "If you change long press, tap an empty spot on Home for settings."
+                }
+
+                Section.Clock -> {
+                    if (widgetTab &&
+                        values.linkedClock
+                    ) {
+                        "Clock style and formats follow Home. Turn off sharing to restore your Widgets choices."
+                    } else {
+                        null
+                    }
+                }
+
+                Section.Widgets -> {
+                    "Opacity requires a separate widget background."
+                }
+
+                else -> {
+                    null
+                }
             }
         if (note != null) {
             item {
@@ -179,7 +202,6 @@ internal fun SettingsDetail(
 
 @Composable
 private fun WidgetPreview(values: Preferences) {
-    WidgetClock(values, preview = true)
     val radius = (values.choice("widgetRadius", "0").toIntOrNull() ?: 0).dp
     val alpha = (values.choice("widgetOpacity", "100").toIntOrNull() ?: 100).coerceIn(0, 100) / 100f
     val gap = (values.choice("widgetGap", "16").toIntOrNull() ?: 16).dp
@@ -193,6 +215,40 @@ private fun WidgetPreview(values: Preferences) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(painterResource(icon), null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClockPreview(
+    values: Preferences,
+    widgets: Boolean,
+) {
+    val clock = values[if (widgets) widgetClock else homeClock] != false
+    val date = values[if (widgets) widgetDate else homeDate] != false
+    val alarm = if (widgets) values[showAlarm] != false else values[homeAlarm] == true
+    val use24 = if (widgets) values.widgetUses24Hours() else values[twentyFour] != false
+    val alignment =
+        when (values.clockAlignment(widgets)) {
+            "Start" -> Alignment.Start
+            "End" -> Alignment.End
+            else -> Alignment.CenterHorizontally
+        }
+    Column(
+        Modifier.fillMaxWidth().height(176.dp).padding(horizontal = pageInset),
+        horizontalAlignment = alignment,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (!clock && !date && !alarm) {
+            Text("Clock and date hidden", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Clock((values.clockSize(widgets) / 200f).coerceAtLeast(0.125f), use24, widgets, preview = true)
+            if (alarm) {
+                Text(
+                    if (use24) "Example alarm    Mon · 07:30" else "Example alarm    Mon · 07:30 AM",
+                    style = MaterialTheme.typography.labelSmall,
+                )
             }
         }
     }

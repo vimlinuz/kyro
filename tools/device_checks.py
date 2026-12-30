@@ -23,7 +23,7 @@ def hierarchy():
 def settings_snapshot():
     # Hash only the static middle of Settings. Never write pixels or UI text.
     foreground()
-    if "Home and clock" not in hierarchy():
+    if "Home screen" not in hierarchy():
         raise RuntimeError("Expected the Kyro settings list")
     foreground()
     raw = subprocess.check_output(["adb", "exec-out", "screencap"], timeout=30)

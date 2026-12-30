@@ -101,4 +101,48 @@ class SettingsBackupTest {
             assertThrows(Exception::class.java) { SettingsBackup.decode(invalid.inputStream()) }
         }
     }
+
+    @Test fun linkedClockUsesLiveHomeValuesWithoutOverwritingWidgetChoices() {
+        val prefs =
+            preferencesOf(
+                linkClock.key to true,
+                homeClock to false,
+                widgetClock to true,
+                homeAlarm to true,
+                showAlarm to false,
+                size to "102",
+                stringPreferencesKey("widgetClockSize") to "35",
+                stringPreferencesKey("widgetTime") to "12-hour",
+                stringPreferencesKey("alignment") to "End",
+                stringPreferencesKey("widgetDateFormat") to "EEEE",
+            )
+        val restored = SettingsBackup.decode(SettingsBackup.encode(prefs).inputStream()).toMutablePreferences()
+        assertEquals(prefs, restored)
+        assertEquals(102, restored.clockSize(true))
+        restored[size] = "72"
+        assertEquals(72, restored.clockSize(true))
+        assertEquals("End", restored.clockAlignment(true))
+        assertEquals(true, restored.stackedClock(true))
+        assertEquals(true, restored.widgetUses24Hours())
+        assertEquals("EEEE · dd MMM", restored.widgetDatePattern())
+        restored[linkClock.key] = false
+        assertEquals(35, restored.clockSize(true))
+        assertEquals("Center", restored.clockAlignment(true))
+        assertEquals(false, restored.stackedClock(true))
+        assertEquals(false, restored.widgetUses24Hours())
+        assertEquals("EEEE", restored.widgetDatePattern())
+    }
+
+    @Test fun legacyHiddenDatesKeepTheirVisibilityAfterUpgradeOrRestore() {
+        val old = preferencesOf(stringPreferencesKey("date") to "Hidden")
+        val upgraded = DateVisibilityMigration.splitVisibility(old)
+        assertEquals(false, upgraded[homeDate])
+        assertEquals(false, upgraded[widgetDate])
+        assertNull(upgraded[stringPreferencesKey("date")])
+        val custom = old.toMutablePreferences().apply { this[stringPreferencesKey("widgetDateFormat")] = "EEE" }
+        val restored = SettingsBackup.restore(source, SettingsBackup.decode(SettingsBackup.encode(custom).inputStream()))
+        assertEquals(false, restored[homeDate])
+        assertNull(restored[widgetDate])
+        assertEquals("EEE", restored.widgetDatePattern())
+    }
 }

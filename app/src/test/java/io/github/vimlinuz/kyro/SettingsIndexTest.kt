@@ -11,7 +11,12 @@ class SettingsIndexTest {
         assertEquals(Section.entries.toList(), index.findSettings("  ").map { it.section })
         assertEquals(Section.Manage, index.findSettings("aliases").single().section)
         assertEquals(Section.Setup, index.findSettings("accessibility").single().section)
-        val sizes = index.findSettings(" SIZE  clock ").map { (index.getValue(it.section)[it.index] as Scale).key }
+        val results = index.findSettings(" SIZE  clock ")
+        assertEquals(listOf(false, true), results.map { it.widgets })
+        assertTrue(results.all { it.section == Section.Clock })
+        val sizes = results.map { ((if (it.widgets) it.section.widgetSettings() else index.getValue(it.section))[it.index] as Scale).key }
+        assertTrue(index.findSettings("widgets music swipe left").single().widgets)
+        assertEquals(Section.Clock, index.findSettings("widget clock size").single().section)
         assertEquals(listOf("clockSize", "widgetClockSize"), sizes)
         val charging = index.findSettings("charging size").single()
         assertEquals(chargingSize, index.getValue(charging.section)[charging.index])
@@ -28,7 +33,7 @@ class SettingsIndexTest {
     }
 
     @Test fun everyControlHasAUniqueRowAndValidDefault() {
-        index.values.forEach { rows ->
+        (index.values + listOf(widgetClockSettings, MusicPage.Widgets.settings)).forEach { rows ->
             assertEquals(rows.size, rows.map { it.title }.distinct().size)
             rows.filterIsInstance<Scale>().forEach { assertTrue(it.default in it.range) }
             rows.filterIsInstance<Pick>().forEach { assertTrue(it.default in it.options) }

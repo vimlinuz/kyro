@@ -16,7 +16,7 @@ import java.util.zip.CRC32
 internal object SettingsBackup {
     private const val MAGIC = "Kyro settings 1"
     private const val LIMIT = 1024 * 1024
-    private val controls = settingsIndex(33).values.flatten() + MusicPage.Widgets.settings
+    private val controls = settingsIndex(33).values.flatten() + Section.entries.flatMap { it.widgetSettings() }
     private val toggles =
         controls.filterIsInstance<Toggle>().map { it.key.name } - widgetsPaused.name +
             Provider.entries.map { it.key.name } + MusicPage.entries.flatMap { listOf(it.legacyTap.name, it.legacySwipe.name) }
@@ -163,20 +163,22 @@ internal object SettingsBackup {
         current: Preferences,
         backup: Preferences,
     ): Preferences =
-        current.toMutablePreferences().apply {
-            current
-                .asMap()
-                .keys
-                .filter { portable(it.name) }
-                .forEach { remove(it) }
-            putAll(
-                *backup
+        DateVisibilityMigration.splitVisibility(
+            current.toMutablePreferences().apply {
+                current
                     .asMap()
-                    .filterKeys { portable(it.name) }
-                    .map { (key, value) ->
-                        @Suppress("UNCHECKED_CAST")
-                        (key as Preferences.Key<Any>) to value
-                    }.toTypedArray(),
-            )
-        }
+                    .keys
+                    .filter { portable(it.name) }
+                    .forEach { remove(it) }
+                putAll(
+                    *backup
+                        .asMap()
+                        .filterKeys { portable(it.name) }
+                        .map { (key, value) ->
+                            @Suppress("UNCHECKED_CAST")
+                            (key as Preferences.Key<Any>) to value
+                        }.toTypedArray(),
+                )
+            },
+        )
 }
