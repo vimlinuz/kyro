@@ -19,8 +19,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
@@ -32,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,7 +81,8 @@ internal fun Search(
     suggestions: Pair<List<App>, List<App>>,
 ) {
     val (recent, frequent) = suggestions
-    val input = remember { mutableStateOf("") }
+    val input = remember { TextFieldState() }
+    var submitted by remember { mutableStateOf<String?>(null) }
     val providers = remember(values) { values.providers() }
     val showApps = Provider.Apps in providers
     val enabled =
@@ -109,7 +111,8 @@ internal fun Search(
     var matches by remember(initial, index, providers, enabled) { mutableStateOf(initial) }
     val list = rememberLazyListState()
     LaunchedEffect(index, providers, initial, actionIndex, enabled) {
-        snapshotFlow { input.value }.collectLatest { term ->
+        snapshotFlow { input.text.toString() }.collectLatest { term ->
+            if (submitted != term) submitted = null
             val next =
                 if (term.isBlank()) {
                     initial.copy(query = term)
@@ -124,7 +127,7 @@ internal fun Search(
                         )
                     }
                 }
-            if (input.value == term) {
+            if (input.text.toString() == term) {
                 // A stable item key can otherwise anchor the old first app below a new top match.
                 if (list.canScrollBackward || list.isScrollInProgress || matches.apps.firstOrNull() != next.apps.firstOrNull()) {
                     list.requestScrollToItem(0)
@@ -165,11 +168,10 @@ internal fun Search(
             }
         }
     }
-    var submitted by remember { mutableStateOf<String?>(null) }
     // Go can arrive before ranking finishes. Only launch from the submitted query.
     LaunchedEffect(submitted, matches, active, first, actionIndex) {
         val term = submitted ?: return@LaunchedEffect
-        if (!active || input.value != term) {
+        if (!active || input.text.toString() != term) {
             submitted = null
             return@LaunchedEffect
         }
@@ -189,10 +191,7 @@ internal fun Search(
     }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(top = 12.dp)) {
-        SearchField(input, focus, {
-            submitted = null
-            input.value = it
-        }, { submitted = input.value })
+        SearchField(input, focus) { submitted = input.text.toString() }
         if (first == null) {
             val message =
                 when {
@@ -291,36 +290,34 @@ private fun SearchHeading(title: String) {
 
 @Composable
 private fun SearchField(
-    input: State<String>,
+    input: TextFieldState,
     focus: FocusRequester,
-    onChange: (String) -> Unit,
     onGo: () -> Unit,
 ) {
-    val query = input.value
+    val empty by remember(input) { androidx.compose.runtime.derivedStateOf { input.text.isEmpty() } }
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Outlined.Search, null, tint = colors.onSurfaceVariant)
         val style = MaterialTheme.typography.titleLarge
         BasicTextField(
-            query,
-            onChange,
+            input,
             Modifier.weight(1f).padding(horizontal = 12.dp).focusRequester(focus),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = style.copy(color = colors.onBackground),
             cursorBrush = SolidColor(colors.primary),
-            decorationBox = { field ->
+            decorator = { field ->
                 Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text("Search", style = style, color = colors.onSurfaceVariant)
+                    if (empty) Text("Search", style = style, color = colors.onSurfaceVariant)
                     field()
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { onGo() }),
+            onKeyboardAction = { onGo() },
         )
-        if (query.isNotEmpty()) {
+        if (!empty) {
             IconButton({
-                onChange("")
+                input.clearText()
                 focus.requestFocus()
                 keyboard?.show()
             }) { Icon(Icons.Outlined.Close, "Clear search") }
