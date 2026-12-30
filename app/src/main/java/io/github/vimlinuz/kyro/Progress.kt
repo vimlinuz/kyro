@@ -125,7 +125,7 @@ internal fun Progress(
 }
 
 @Composable
-private fun SeekTrack(
+internal fun SeekTrack(
     modifier: Modifier,
     fraction: () -> Float,
     handleRadius: (() -> Float)? = null,
@@ -143,7 +143,7 @@ private fun SeekTrack(
 }
 
 @Composable
-private fun Timestamp(milliseconds: Long) {
+internal fun Timestamp(milliseconds: Long) {
     val seconds = milliseconds / 1000
     Text(
         "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
