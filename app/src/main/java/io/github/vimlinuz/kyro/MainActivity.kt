@@ -267,7 +267,14 @@ class MainActivity : ComponentActivity() {
                                                     onDoubleTap = { perform(values.action(Gesture.DoubleTap)) },
                                                 )
                                             },
-                                    ) { Home(values[twentyFour] ?: true, media, page == Page.Home) }
+                                    ) {
+                                        Home(values[twentyFour] ?: true, media, page == Page.Home)
+                                        if (page ==
+                                            Page.Home
+                                        ) {
+                                            ChargingIndicator(values.choice(chargingAnimation.key, chargingAnimation.default))
+                                        }
+                                    }
                                 }
 
                                 Page.Settings -> {

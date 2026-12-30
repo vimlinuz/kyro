@@ -86,6 +86,7 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 add(Scale("dim", "Wallpaper dimming", 64, 0..100, "%"))
                 add(Toggle(status, "Show status bar"))
                 add(Toggle(immersive, "Immersive home", false))
+                add(chargingAnimation)
                 if (sdk >= 31) add(Toggle(accent, "System accent color", false))
             },
         Section.Drawer to

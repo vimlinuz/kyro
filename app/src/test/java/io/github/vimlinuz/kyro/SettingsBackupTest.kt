@@ -45,6 +45,17 @@ class SettingsBackupTest {
         assertNull(decoded[stringPreferencesKey("widgetClockFont")])
     }
 
+    @Test fun chargingAnimationDefaultsOffAndRestoresEveryStyle() {
+        assertEquals("Off", chargingAnimation.default)
+        val key = stringPreferencesKey(chargingAnimation.key)
+        chargingAnimation.options.forEach { style ->
+            val data = SettingsBackup.encode(preferencesOf(key to style))
+            assertEquals(style, SettingsBackup.decode(data.inputStream())[key])
+        }
+        val unknown = SettingsBackup.encode(preferencesOf(key to "Unknown"))
+        assertThrows(Exception::class.java) { SettingsBackup.decode(unknown.inputStream()) }
+    }
+
     @Test fun restoresPortableValuesAndPreservesDeviceState() {
         val decoded = SettingsBackup.decode(SettingsBackup.encode(source).inputStream())
         assertNull(decoded[widgetOrder])
