@@ -163,23 +163,23 @@ internal class AppCatalog(
                 context.unregisterReceiver(profiles)
             }
         }.conflate()
-            .map {
-                val collator = Collator.getInstance()
-                launcher.profiles
-                    .flatMap { profile ->
+            .map<Unit, List<App>> {
+                val apps = mutableListOf<App>()
+                for (profile in launcher.profiles) {
+                    if (!context.profileAvailable(profile)) continue
+                    val activities =
                         try {
-                            if (!context.profileAvailable(profile)) {
-                                emptyList()
-                            } else {
-                                launcher
-                                    .getActivityList(null, profile)
-                                    .filter { it.componentName.packageName != context.packageName }
-                                    .mapNotNull { runCatching { App(it) }.getOrNull() }
-                            }
+                            launcher.getActivityList(null, profile)
                         } catch (_: RuntimeException) {
-                            emptyList()
+                            continue
                         }
-                    }.sortedWith(compareBy(collator) { it.name })
+                    for (info in activities) {
+                        if (info.componentName.packageName == context.packageName) continue
+                        runCatching { App(info) }.getOrNull()?.let(apps::add)
+                    }
+                }
+                apps.sortWith(compareBy(Collator.getInstance()) { it.name })
+                apps
             }.retryWhen { cause, attempt ->
                 if (cause !is RuntimeException || attempt >= 2) {
                     false
