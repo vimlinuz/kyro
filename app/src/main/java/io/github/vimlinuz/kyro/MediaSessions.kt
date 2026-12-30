@@ -6,12 +6,8 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import android.service.notification.NotificationListenerService
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
-
-// Android grants session discovery to enabled listeners. We never read notification content.
-class MediaAccess : NotificationListenerService()
 
 internal data class Media(
     val controller: MediaController,

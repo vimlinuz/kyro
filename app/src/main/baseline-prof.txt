@@ -1,8 +1,9 @@
 HPLio/github/vimlinuz/kyro/AlphabetKt;->AlphabetRail(Ljava/util/List;Lio/github/vimlinuz/kyro/Alphabet;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 HPLio/github/vimlinuz/kyro/AlphabetKt;->browseEdges(Landroidx/compose/ui/Modifier;Lio/github/vimlinuz/kyro/Page;Lio/github/vimlinuz/kyro/Alphabet;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
-HPLio/github/vimlinuz/kyro/DrawerKt;->AppRow(Lio/github/vimlinuz/kyro/App;Lio/github/vimlinuz/kyro/AppCatalog;Lkotlin/jvm/functions/Function1;Lio/github/vimlinuz/kyro/AppMenu;Landroidx/compose/runtime/Composer;I)V
+HPLio/github/vimlinuz/kyro/DrawerKt;->AppRow(Lio/github/vimlinuz/kyro/App;Lio/github/vimlinuz/kyro/AppCatalog;Lkotlin/jvm/functions/Function1;Lio/github/vimlinuz/kyro/AppMenu;Ljava/lang/String;ILandroidx/compose/runtime/Composer;II)V
+HPLio/github/vimlinuz/kyro/DrawerKt;->AppIcon(Lio/github/vimlinuz/kyro/App;Lio/github/vimlinuz/kyro/AppCatalog;Landroidx/compose/runtime/Composer;I)V
 HPLio/github/vimlinuz/kyro/DrawerKt;->Drawer(Ljava/util/List;Lio/github/vimlinuz/kyro/AppCatalog;Lio/github/vimlinuz/kyro/Alphabet;Lkotlin/jvm/functions/Function1;Lio/github/vimlinuz/kyro/AppMenu;Landroidx/compose/runtime/Composer;I)V
-HPLio/github/vimlinuz/kyro/DrawerKt;->ResultRow(Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+HPLio/github/vimlinuz/kyro/DrawerKt;->ResultRow(Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;ILkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 HPLio/github/vimlinuz/kyro/SearchIndex;-><init>(Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 HPLio/github/vimlinuz/kyro/SearchIndex;-><init>(Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 HPLio/github/vimlinuz/kyro/SearchIndex;->find(Ljava/lang/String;)Ljava/util/List;

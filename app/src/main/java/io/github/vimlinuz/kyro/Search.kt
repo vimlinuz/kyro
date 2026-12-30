@@ -132,6 +132,8 @@ internal fun Search(
         }
     }
     val (query, results, settings, actions) = matches
+    val badge = if (active && showApps) values.badgeStyle(true) else "Off"
+    val counts = notificationCounts(badge)
     val suggest = showApps && query.isBlank() && recent.isNotEmpty()
     val context = LocalContext.current
     val allowed = canReadContacts()
@@ -206,7 +208,7 @@ internal fun Search(
                     if (entries.isNotEmpty()) {
                         item(title, contentType = "heading") { SearchHeading(title) }
                         items(entries, key = { it.key }, contentType = { "app" }) {
-                            AppRow(it, catalog, launch, menu)
+                            AppRow(it, catalog, launch, menu, badge, counts.forApp(it))
                         }
                     }
                 }
@@ -216,7 +218,7 @@ internal fun Search(
                 when (provider) {
                     Provider.Apps -> {
                         items(results, key = { it.key }, contentType = { "app" }) { app ->
-                            AppRow(app, catalog, launch, menu)
+                            AppRow(app, catalog, launch, menu, badge, counts.forApp(app))
                         }
                     }
 

@@ -1,5 +1,7 @@
 package io.github.vimlinuz.kyro
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
@@ -119,6 +122,15 @@ internal fun SettingsDetail(
                     var picker by rememberSaveable { mutableStateOf(false) }
                     TextButton({ picker = true }, enabled = values[widgetsPaused] != true) { Text("Add widget") }
                     if (picker) WidgetPicker(widgets) { picker = false }
+                }
+            }
+        }
+        if (section == Section.Notifications) {
+            item {
+                val context = LocalContext.current
+                Text("Counts show active notifications eligible for badges. They may differ from unread messages.")
+                TextButton({ context.openExternal(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
+                    Text("Manage notification access")
                 }
             }
         }

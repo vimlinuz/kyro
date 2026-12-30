@@ -18,6 +18,7 @@ internal enum class Section(
         "contacts providers app actions shortcuts order system settings clear usage history recent frequent apps",
     ),
     Music("Music", "Components", R.drawable.settings_music, "layout presets compact minimal standard detailed progress widgets"),
+    Notifications("Notifications", "Components", R.drawable.settings_notifications),
     Widgets("Widgets", "Components", R.drawable.settings_widgets),
     Manage("Manage apps", "General", R.drawable.settings_apps, "hide hidden show restore search aliases"),
     Backup("Backup and restore", "General", R.drawable.settings_backup, "export import settings file"),
@@ -112,6 +113,7 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 }
                 add(Toggle(vibrate, "Gesture feedback"))
             },
+        Section.Notifications to listOf(drawerBadge, searchBadge),
         Section.Music to MusicPage.Home.settings + pauseTimeout,
         Section.Widgets to
             listOf(

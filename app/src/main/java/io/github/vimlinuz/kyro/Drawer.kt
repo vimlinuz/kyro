@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.preferredFrameRate
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +51,8 @@ internal fun Drawer(
     launch: (App) -> Unit,
     menu: AppMenu?,
 ) {
+    val style = LocalOptions.current.badgeStyle(false)
+    val counts = notificationCounts(style)
     val groups = remember(apps) { apps.groupBy { it.letter } }
     val offsets = remember(groups) { groups.values.runningFold(0) { sum, group -> sum + group.size + 1 }.dropLast(1) }
     val letters = remember(groups) { groups.keys.toList() }
@@ -95,7 +99,9 @@ internal fun Drawer(
                         fontSize = 12.sp,
                     )
                 }
-                items(entries, key = { it.key }, contentType = { "app" }) { AppRow(it, catalog, launch, menu) }
+                items(entries, key = { it.key }, contentType = { "app" }) {
+                    AppRow(it, catalog, launch, menu, style, counts.forApp(it))
+                }
             }
         }
         if (!alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
@@ -108,6 +114,8 @@ internal fun AppRow(
     catalog: AppCatalog,
     launch: (App) -> Unit,
     menu: AppMenu?,
+    badge: String = "Off",
+    count: Int = 0,
 ) {
     Box {
         val actions =
@@ -120,7 +128,7 @@ internal fun AppRow(
                     onClick = { launch(app) },
                 )
             }
-        ResultRow(if (app.work) "${app.name} · Work" else app.name, actions) {
+        ResultRow(if (app.work) "${app.name} · Work" else app.name, actions, badge, count) {
             AppIcon(app, catalog)
         }
         if (menu != null && menu.selected == app) AppActions(app, catalog, menu)
@@ -147,6 +155,8 @@ internal fun AppIcon(
 internal fun ResultRow(
     name: String,
     modifier: Modifier,
+    badge: String = "Off",
+    count: Int = 0,
     icon: @Composable () -> Unit,
 ) {
     val options = LocalOptions.current
@@ -164,6 +174,7 @@ internal fun ResultRow(
         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) { icon() }
         Text(
             name,
+            Modifier.weight(1f, fill = false),
             fontFamily = options.font("font"),
             fontSize = (options.choice("text", "17").toIntOrNull() ?: 17).sp,
             fontWeight = FontWeight.Medium,
@@ -171,6 +182,15 @@ internal fun ResultRow(
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
+        if (count > 0 && badge != "Off") {
+            val dot = badge == "Dot"
+            Text(
+                if (dot) "•" else count.toString(),
+                Modifier.semantics { contentDescription = if (dot) "Notifications" else "$count active notifications" },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
