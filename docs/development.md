@@ -169,3 +169,26 @@ The idle guard reports Android’s cumulative battery estimate and flags unexpec
 On a disposable profile, test a synthetic app with notification access off and on, secret and ordinary alerts, dismissal, revoked permissions and hidden shortcuts. Repeat after pausing and resuming the work profile. Check that settings and widget IDs survive a reboot and an in-place provider update. Use a test device for destructive recovery tests.
 
 Validate release mappings, manifest classes and embedded profiles after building with `nix develop -c python3 -B tools/check_release.py app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk`.
+
+### Icon and memory checks
+
+With the benchmark build installed, run the device checks separately from timed
+gestures. Sampling Android diagnostics adds overhead.
+
+```sh
+nix develop -c python3 -B tools/device_checks.py --idle 60 --cycles 30 --memory
+```
+
+The first home sample follows the idle interval. Subsequent home samples follow
+navigation and may still include temporary allocations. Compare search samples
+against the provisional 100 MiB PSS target and settled home samples against
+70 MiB. Divide KiB by 1024. Repeat after changing icon size, toggling adaptive
+icons and playing music with changing covers. Check the process exit history
+with `adb shell dumpsys activity exit-info io.github.vimlinuz.kyro`.
+
+The icon byte count covers cached bitmap allocations only. Visible rows may
+retain evicted icons. Cache puts and evictions are cumulative per activity.
+Check for sustained growth in activities or settled PSS after the cache fills.
+Investigate growth with Android Studio heap dumps before and after repeated
+cycles, comparing retained activities, media metadata and bitmaps. Use allocation
+recording during scrolling to distinguish short-lived objects from retained ones.

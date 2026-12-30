@@ -15,21 +15,19 @@ import android.os.UserManager
 import android.util.LruCache
 import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.text.Collator
 
@@ -64,29 +62,43 @@ internal class AppCatalog(
     private val context: Context,
 ) {
     private val launcher by lazy { requireNotNull(context.getSystemService(LauncherApps::class.java)) }
+
+    private data class IconKey(
+        val app: String,
+        val themed: Boolean,
+        val size: Int,
+    )
+
     private val iconBudget = (Runtime.getRuntime().maxMemory() / 32).coerceIn(2L shl 20, 6L shl 20).toInt()
+    private var generation = 0L
     private val icons =
-        object : LruCache<Pair<String, Boolean>, ImageBitmap>(iconBudget) {
+        object : LruCache<IconKey, ImageBitmap>(iconBudget) {
             override fun sizeOf(
-                key: Pair<String, Boolean>,
+                key: IconKey,
                 value: ImageBitmap,
-            ) = value.width * value.height * 4
+            ) = value.asAndroidBitmap().allocationByteCount
         }
 
-    fun trim(critical: Boolean) {
-        if (critical) icons.evictAll() else icons.trimToSize(1024 * 1024)
-    }
+    fun cacheStats() = "KyroIcons bytes=${icons.size()} puts=${icons.putCount()} evictions=${icons.evictionCount()}"
+
+    fun trim(critical: Boolean) =
+        synchronized(icons) {
+            generation++
+            if (critical) icons.evictAll() else icons.trimToSize(1024 * 1024)
+        }
 
     private fun invalidate(
         name: String,
         user: UserHandle,
     ) {
-        val prefix = "$user/$name/"
-        icons
-            .snapshot()
-            .keys
-            .filter { it.first.startsWith(prefix) }
-            .forEach { icons.remove(it) }
+        synchronized(icons) {
+            generation++
+            val prefix = "$user/$name/"
+            icons
+                .snapshot()
+                .keys
+                .forEach { if (it.app.startsWith(prefix)) icons.remove(it) }
+        }
     }
 
     // Apply the monochrome transform once on the icon worker before uploading.
@@ -94,8 +106,7 @@ internal class AppCatalog(
         android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
     }
 
-    private val locks = Array(16) { kotlinx.coroutines.sync.Mutex() }
-    private val iconLoader = Dispatchers.IO.limitedParallelism(2)
+    private val loads = SharedLoads<IconKey, ImageBitmap?>(Dispatchers.IO.limitedParallelism(2))
 
     val apps =
         callbackFlow {
@@ -194,21 +205,23 @@ internal class AppCatalog(
 
     fun cachedIcon(
         app: App,
-        themed: Boolean = false,
-    ): ImageBitmap? = icons.get(app.iconKey to themed)
+        themed: Boolean,
+        size: Int,
+    ): ImageBitmap? = icons.get(IconKey(app.iconKey, themed, size))
 
     suspend fun icon(
         app: App,
-        themed: Boolean = false,
-    ): ImageBitmap? =
-        cachedIcon(app, themed) ?: withContext(iconLoader) {
-            locks[app.iconKey.hashCode() and 15].withLock {
-                cachedIcon(app, themed)?.let { return@withLock it }
-                coroutineContext.ensureActive()
-                val size = (32 * context.resources.displayMetrics.density).toInt()
+        themed: Boolean,
+        size: Int,
+    ): ImageBitmap? {
+        val key = IconKey(app.iconKey, themed, size)
+        icons.get(key)?.let { return it }
+        val version = synchronized(icons) { generation }
+        return loads.load(key) {
+            icons.get(key)?.let { return@load it }
+            val image =
                 try {
                     val raw = app.info.getIcon(0)
-                    coroutineContext.ensureActive()
                     val mask = if (themed && Build.VERSION.SDK_INT >= 33) (raw as? AdaptiveIconDrawable)?.monochrome else null
                     val drawable =
                         if (mask != null) {
@@ -217,21 +230,20 @@ internal class AppCatalog(
                         } else {
                             raw
                         }
-                    val source = context.packageManager.getUserBadgedIcon(drawable, app.info.user).toBitmap(size, size)
+                    val badged = context.packageManager.getUserBadgedIcon(drawable, app.info.user).mutate()
+                    if (mask == null || app.work) badged.colorFilter = grayscale
                     val pixels = createBitmap(size, size)
-                    val paint = android.graphics.Paint().apply { colorFilter = grayscale }
-                    android.graphics.Canvas(pixels).drawBitmap(source, null, android.graphics.Rect(0, 0, size, size), paint)
-                    coroutineContext.ensureActive()
+                    badged.setBounds(0, 0, size, size)
+                    badged.draw(android.graphics.Canvas(pixels))
                     pixels.prepareToDraw()
-                    pixels
-                        .asImageBitmap()
-                        .also { icons.put(app.iconKey to themed, it) }
-                } catch (failure: RuntimeException) {
-                    coroutineContext.ensureActive()
-                    null
+                    pixels.asImageBitmap()
+                } catch (_: RuntimeException) {
+                    return@load null
                 }
-            }
+            synchronized(icons) { if (version == generation) icons.put(key, image) }
+            image
         }
+    }
 
     suspend fun actionIndex(apps: List<App>): SearchIndex<AppAction> =
         withContext(Dispatchers.IO) {

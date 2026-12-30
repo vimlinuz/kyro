@@ -86,6 +86,16 @@ class MainActivity : ComponentActivity() {
 
     private val catalog by lazy { AppCatalog(applicationContext) }
 
+    override fun dump(
+        prefix: String,
+        fd: java.io.FileDescriptor?,
+        writer: java.io.PrintWriter,
+        args: Array<out String>?,
+    ) {
+        super.dump(prefix, fd, writer, args)
+        writer.println(prefix + catalog.cacheStats())
+    }
+
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
@@ -196,7 +206,8 @@ class MainActivity : ComponentActivity() {
                     val suggestions = remember(apps, values) { lazy { values.suggestions(apps, App::key) } }
                     val sections = remember(apps) { DrawerSections(apps, App::letter) }
                     val themed = values[adaptive] != false
-                    LaunchedEffect(apps, themed, suggestions) {
+                    val size = with(androidx.compose.ui.platform.LocalDensity.current) { values.iconSize().roundToPx() }
+                    LaunchedEffect(apps, themed, suggestions, size) {
                         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
                             // Prime a single viewport after the first home frame.
                             androidx.compose.runtime.withFrameNanos {}
@@ -204,7 +215,7 @@ class MainActivity : ComponentActivity() {
                                 val first = sections.firstApps(16)
                                 repeat(2) { lane ->
                                     launch {
-                                        for (i in lane until first.size step 2) catalog.icon(first[i], themed)
+                                        for (i in lane until first.size step 2) catalog.icon(first[i], themed, size)
                                     }
                                 }
                             }
@@ -212,7 +223,7 @@ class MainActivity : ComponentActivity() {
                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                                 if (Provider.Apps in values.providers()) {
                                     val (recent, frequent) = suggestions.value
-                                    for (app in recent + frequent) catalog.icon(app, themed)
+                                    for (app in recent + frequent) catalog.icon(app, themed, size)
                                 }
                             }
                         }

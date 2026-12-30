@@ -43,7 +43,11 @@ def idle(seconds):
     foreground()
     data = shell("dumpsys", "gfxinfo", PKG)
     frames = int(re.search(r"Total frames rendered: (\d+)", data)[1])
-    print(json.dumps(dict(seconds=seconds, frames=frames, start=start, end=battery())))
+    print(
+        json.dumps(
+            {"seconds": seconds, "frames": frames, "start": start, "end": battery()}
+        )
+    )
     # Allow clock changes. This guard is a rendering proxy, not an energy measurement.
     if frames > 5 + 3 * (seconds // 60):
         raise RuntimeError(
@@ -70,9 +74,28 @@ def launch_calculator():
     if not re.search(
         r"mCurrentFocus=.*(?:calculator|calculatormobile)",
         shell("dumpsys", "window"),
-        re.I,
+        re.IGNORECASE,
     ):
         raise RuntimeError("Expected Calculator in the foreground")
+
+
+def memory(stage, cycle):
+    info = shell("dumpsys", "meminfo", PKG)
+    activity = shell("dumpsys", "activity", "top", PKG)
+    sample = {"stage": stage, "cycle": cycle}
+    for key, label in (
+        ("pss_kib", "TOTAL PSS"),
+        ("activities", "Activities"),
+        ("graphics_kib", "Graphics"),
+    ):
+        match = re.search(rf"{label}:\s+(\d+)", info)
+        if match:
+            sample[key] = int(match[1])
+    icons = re.search(r"KyroIcons (.*)", activity)
+    if icons:
+        for key, value in re.findall(r"(\w+)=(\d+)", icons[1]):
+            sample["icon_" + key] = int(value)
+    print(json.dumps(sample), flush=True)
 
 
 def exercise(args):
@@ -92,6 +115,8 @@ def exercise(args):
     if args.idle:
         idle(args.idle)
     pid = shell("pidof", PKG).strip()
+    if args.memory:
+        memory("home", 0)
     for cycle in range(args.cycles):
         gesture("swipe", w * 4 // 5, y, w // 5, y, 300)
         if "android.widget.EditText" not in hierarchy():
@@ -99,6 +124,8 @@ def exercise(args):
         gesture("text", "calc")
         if "calc" not in hierarchy():
             raise RuntimeError("Search did not accept input")
+        if args.memory:
+            memory("search", cycle + 1)
         if args.launch and cycle == 0:
             launch_calculator()
         home()
@@ -107,6 +134,8 @@ def exercise(args):
         foreground()
         if shell("pidof", PKG).strip() != pid:
             raise RuntimeError("Launcher restarted during the run")
+        if args.memory:
+            memory("home", cycle + 1)
     print("Completed", args.cycles, "cycles")
 
 
@@ -115,6 +144,7 @@ if __name__ == "__main__":
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--record", action="store_true")
     parser.add_argument("--launch", action="store_true")
+    parser.add_argument("--memory", action="store_true")
     parser.add_argument("--idle", type=int, default=0)
     parser.add_argument("--cycles", type=int, default=0)
     options = parser.parse_args()
