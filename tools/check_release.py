@@ -21,3 +21,16 @@ with ZipFile(apk) as archive:
     for suffix in ("prof", "profm"):
         if not archive.getinfo("assets/dexopt/baseline." + suffix).file_size:
             sys.exit("Empty Baseline Profile")
+
+if len(sys.argv) > 2:
+    badging = Path(sys.argv[2]).read_text()
+    approved = {
+        "android.permission.READ_CONTACTS",
+        "com.android.alarm.permission.SET_ALARM",
+        "io.github.vimlinuz.kyro.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    }
+    requested = set(re.findall(r"(?m)^uses-permission[^:]*: name='([^']+)'", badging))
+    if not requested or requested - approved:
+        sys.exit(
+            f"Review release permissions and privacy policy {sorted(requested - approved)}"
+        )
