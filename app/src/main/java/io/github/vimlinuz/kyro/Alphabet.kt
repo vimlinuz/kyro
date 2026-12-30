@@ -1,8 +1,6 @@
 package io.github.vimlinuz.kyro
 
 import android.graphics.Paint
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -42,6 +40,15 @@ internal class Alphabet(
     var last = 0f
     var fraction by mutableStateOf<Float?>(null)
 
+    fun track(
+        y: Float,
+        height: Int,
+    ) {
+        last = (y / height.coerceAtLeast(1)).coerceIn(0f, 1f)
+        fraction = last
+        held = true
+    }
+
     // The wave follows every pixel. Quantize only the list debounce to ignore small tremors.
     fun scrubPosition(count: Int): Int? = fraction?.let { (it * count * 8).toInt() }
 
@@ -65,7 +72,10 @@ internal fun Modifier.browseEdges(
             if (!left && down.position.x < size.width - 48.dp.toPx()) return@awaitEachGesture
             if (alphabet.side == "Off" || (alphabet.side == "Left" && !left) || (alphabet.side == "Right" && left)) return@awaitEachGesture
             val onRail = !home && left == alphabet.left
-            if (onRail) down.consume()
+            if (onRail) {
+                down.consume()
+                alphabet.track(down.position.y, size.height)
+            }
             var released = false
             try {
                 while (true) {
@@ -79,10 +89,8 @@ internal fun Modifier.browseEdges(
                     }
                     pointer.consume()
                     alphabet.left = left
-                    alphabet.last = (pointer.position.y / size.height).coerceIn(0f, 1f)
-                    alphabet.fraction = alphabet.last
                     if (!alphabet.held && home) open()
-                    alphabet.held = true
+                    alphabet.track(pointer.position.y, size.height)
                     if (!pointer.pressed) {
                         released = true
                         break
@@ -100,6 +108,7 @@ internal fun Modifier.browseEdges(
 internal fun AlphabetRail(
     letters: List<Char>,
     alphabet: Alphabet,
+    waveStrength: androidx.compose.runtime.State<Float>,
     current: () -> Int,
 ) {
     val resources = LocalResources.current
@@ -113,16 +122,11 @@ internal fun AlphabetRail(
     val labels = remember(letters) { letters.map(Char::toString) }
     val foreground = MaterialTheme.colorScheme.primary.toArgb()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
-    val strength by animateFloatAsState(
-        if (alphabet.held) 1f else 0f,
-        spring(dampingRatio = 0.86f, stiffness = 1200f),
-        label = "Alphabet wave",
-    )
     // Isolate moving glyphs from the app list. Leave clipping off for the wave.
     Canvas(
         Modifier.zIndex(1f).width(48.dp).fillMaxHeight().graphicsLayer {}.semantics {
             val last = letters.lastIndex
-            val index = current().coerceIn(0, last)
+            val index = alphabet.index(letters.size) ?: current().coerceIn(0, last)
             contentDescription = "Jump to letter ${letters[index]}"
             if (last >
                 0
@@ -135,6 +139,7 @@ internal fun AlphabetRail(
             }
         },
     ) {
+        val strength = waveStrength.value
         val step = size.height / letters.size
         val touch = alphabet.last * letters.size - 0.5f
         val selected = alphabet.index(letters.size) ?: current()

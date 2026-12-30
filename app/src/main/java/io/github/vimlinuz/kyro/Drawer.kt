@@ -2,7 +2,6 @@ package io.github.vimlinuz.kyro
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +57,7 @@ internal fun Drawer(
     val current by remember(offsets) { derivedStateOf { offsets.indexOfLast { it <= state.firstVisibleItemIndex } } }
     val view = LocalView.current
     val feedback = LocalOptions.current[vibrate] != false
-    val inset by animateFloatAsState(if (alphabet.held) 1f else 0f, spring(stiffness = 1100f), label = "Rail clearance")
+    val wave = animateFloatAsState(if (motionEnabled() && alphabet.held) 1f else 0f, kyroSpring(1400f), label = "Alphabet wave")
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
         var lastTick: Int? = null
@@ -79,10 +78,10 @@ internal fun Drawer(
         }
     }
     Row(Modifier.preferredFrameRate(if (alphabet.held || state.isScrollInProgress) FrameRateCategory.High else FrameRateCategory.Default)) {
-        if (alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
+        if (alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet, wave) { current }
         LazyColumn(
             Modifier.weight(1f).graphicsLayer {
-                translationX = (if (alphabet.left) 1f else -1f) * inset * 20.dp.toPx()
+                translationX = (if (alphabet.left) 1f else -1f) * wave.value * 20.dp.toPx()
             },
             state = state,
         ) {
@@ -101,7 +100,7 @@ internal fun Drawer(
                 }
             }
         }
-        if (!alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet) { current }
+        if (!alphabet.left && alphabet.side != "Off" && letters.isNotEmpty()) AlphabetRail(letters, alphabet, wave) { current }
     }
 }
 
