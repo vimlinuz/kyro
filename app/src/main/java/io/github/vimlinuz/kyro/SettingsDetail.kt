@@ -44,6 +44,8 @@ internal fun SettingsDetail(
     catalog: AppCatalog,
     widgets: WidgetController,
 ) {
+    val chargeStyle = values.choice(chargingAnimation.key, chargingAnimation.default)
+    var playChargingPreview by remember(chargeStyle) { mutableStateOf(false) }
     var draft by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val dim = LocalDimPreview.current
     DisposableEffect(Unit) { onDispose { dim.value = null } }
@@ -54,10 +56,27 @@ internal fun SettingsDetail(
         }
     CompositionLocalProvider(LocalOptions provides preview) {
         when (section) {
-            Section.Home -> WallpaperContent { HomePreview(preview) }
-            Section.Drawer -> Column { apps.take(2).forEach { AppRow(it, catalog, {}, null) } }
-            Section.Widgets -> WidgetPreview(preview)
-            else -> Unit
+            Section.Home -> {
+                WallpaperContent {
+                    Box(Modifier.fillMaxWidth().height(176.dp)) {
+                        if (playChargingPreview && chargeStyle != chargingAnimation.default) {
+                            ChargingAnimation(chargeStyle, 72, Modifier.align(Alignment.Center)) { playChargingPreview = false }
+                        } else {
+                            HomePreview(preview)
+                        }
+                    }
+                }
+            }
+
+            Section.Drawer -> {
+                Column { apps.take(2).forEach { AppRow(it, catalog, {}, null) } }
+            }
+
+            Section.Widgets -> {
+                WidgetPreview(preview)
+            }
+
+            else -> {}
         }
     }
     val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
@@ -70,6 +89,9 @@ internal fun SettingsDetail(
             when (setting) {
                 is Pick -> {
                     OptionPicker(setting, values)
+                    if (setting == chargingAnimation && chargeStyle != chargingAnimation.default) {
+                        TextButton({ playChargingPreview = true }, enabled = !playChargingPreview) { Text("Preview charging animation") }
+                    }
                 }
 
                 is Toggle -> {
