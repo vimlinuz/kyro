@@ -14,7 +14,7 @@ reset arrow beside a changed preference to restore its default.
 **Home and clock** previews
 the clock over the current wallpaper. Choose a vertical position and alignment,
 select a date preset or enter a pattern such as `EEE, MMM d`. On Home or Widgets, tap the clock
-to open alarms or the date to open today in your calendar. Kyro needs no calendar permission.
+to open alarms, hold it for timers or tap the date to open today in your calendar. Tap **Next alarm** on Widgets to open the scheduled alarm when its app supports it. Kyro needs no calendar permission.
 
 Under **Home and clock → Charging animation**, choose **Bolt**, **Charge ring** or **Ripple**. Tap **Preview charging animation** to replay a sample at 72%. When charging starts while Home is open, your actual battery percentage appears briefly. Choose **Off** (the default) to disable the animation.
 
@@ -22,8 +22,7 @@ Under **Home and clock → Charging animation**, choose **Bolt**, **Charge ring*
 can import its own local TTF or OTF file (up to 16 MB). A new import replaces
 that section's previous font.
 
-**Search and history** lets you enable and reorder apps, Android settings and
-contacts. Go opens the first visible result. Queries of four or more characters
+**Search and history** lets you enable and reorder apps, Android settings, contacts and app actions. Go opens the first visible result. Queries of four or more characters
 also match a word or alias with one missing, extra, replaced or swapped letter.
 Clear usage history removes Kyro's launch counts and dates, including hidden
 apps. Search text is never written to disk.
@@ -65,6 +64,20 @@ rail supports either edge, both, or neither. Change **Settings → Gestures → 
 In **Settings → Manage apps**, tap **Hide** or **Show**. Hidden apps appear first in this section. Hiding an app only affects Kyro. Tap its name to add comma-separated search aliases, or clear the field to remove them. Android app shortcuts require Kyro to be the default launcher.
 
 With an empty query, search shows up to three recent apps and up to three other apps launched at least twice. Successful launches and shortcuts in Kyro count toward these suggestions.
+
+## App actions
+
+Make Kyro your default launcher and enable **Settings → Search and history → App actions**. Type at least two characters, such as `compose`, to find shortcuts published by visible apps. Tap a result to run it. Use **Move up** to give app actions priority when pressing **Go**. Apps can publish people and chats as shortcuts.
+
+## Notifications
+
+All options in **Settings → Notifications** start off, even if you already granted notification access for music. Tap **Manage notification access** to grant or revoke access. Revoking it also stops music controls.
+
+- Choose **Off**, **Dot** or **Count** independently for the drawer and search. Counts reflect active notifications that Android allows to show badges. Group summaries and ongoing notifications are excluded. An app can combine several unread messages into one alert.
+- Turn on **Notifications in app menus**, long-press an app and expand **Notifications**. Tap an alert to open it when the app provides a destination. Enable actions and dismissal separately. Actions requiring text input remain in the system shade.
+- On Android 11 or later, enable **Conversation shortcuts** to open chats from supported active notifications. Android controls which shortcuts and profiles are available.
+
+Kyro keeps notification content in memory only while needed. Notification text is excluded from settings backups.
 
 ## Backup and restore
 

@@ -47,10 +47,10 @@ Android handles gestures that start on the navigation bar. Customize swipes in *
 
 ## Everyday use
 
-- **Search** shows recent and frequent apps before you type. Add aliases, hide apps or clear launch history in settings. Long-press an app for App info and available Android shortcuts.
+- **Search** shows recent and frequent apps before you type. Add aliases, hide apps or clear launch history in settings. Long-press an app for App info and Android shortcuts, or enable [app action search](docs/guide.md#app-actions).
 - **Music** follows your active player. Tap the track to open its app or swipe the artwork to change tracks. Choose a [music layout](docs/guide.md#music-layout) for each page and turn on seeking or timestamps if you want them.
 - **Widgets** live on a separate page. Choose **Edit → Add widget** to place a widget from an installed app. Drag to move or resize it.
-- **Appearance** lets you adjust clock position, typography, wallpaper dimming, icons and spacing. Tap the clock to open alarms.
+- **Appearance** lets you adjust clock position, typography, wallpaper dimming, icons and spacing. Tap the clock for alarms, hold it for timers or tap the date for your calendar.
 
 ## Privacy and permissions
 
@@ -58,7 +58,7 @@ Kyro works offline. It keeps launch counts and times locally for suggestions and
 
 | Access                              | What it enables                                                                                                      |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Notification access                 | Find active media sessions and control playback                                                                      |
+| Notification access                 | Control music and optionally show [notification indicators and app menu previews](docs/guide.md#notifications)       |
 | Contacts                            | Match names from the device in search                                                                                |
 | Kyro gestures accessibility service | Open Recents, show notifications and lock the screen. The service requests no screen content or accessibility events |
 
