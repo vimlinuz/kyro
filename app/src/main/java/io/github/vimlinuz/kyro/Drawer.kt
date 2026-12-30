@@ -64,16 +64,14 @@ internal fun Drawer(
     LaunchedEffect(offsets, alphabet, feedback) {
         if (offsets.isEmpty()) return@LaunchedEffect
         var lastTick: Int? = null
-        // A slow swipe may spend more than 72 ms inside one letter. Debounce
-        // movement within it too, but send at most one tick per letter change.
-        snapshotFlow { alphabet.fraction to alphabet.held }.collectLatest { (_, held) ->
-            val index = alphabet.index(offsets.size)
+        // Ignore jitter within one letter. Release always commits the last target immediately.
+        snapshotFlow { alphabet.index(offsets.size) to alphabet.held }.collectLatest { (index, held) ->
             if (held && feedback && index != null && index != lastTick) {
                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             }
             lastTick = index.takeIf { held }
             if (index == null) return@collectLatest
-            if (held) delay(72)
+            if (held) delay(32)
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
                 state.requestScrollToItem(target)
