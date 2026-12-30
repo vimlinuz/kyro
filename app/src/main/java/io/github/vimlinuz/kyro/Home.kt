@@ -9,6 +9,7 @@ import android.provider.CalendarContract
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -130,9 +131,12 @@ internal fun Clock(
                     if (preview) {
                         Modifier
                     } else {
-                        Modifier.clickable(onClickLabel = "Open alarms") {
-                            context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                        }
+                        Modifier.combinedClickable(
+                            onClickLabel = "Open alarms",
+                            onClick = { context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
+                            onLongClickLabel = "Open timers",
+                            onLongClick = { context.openExternal(Intent(AlarmClock.ACTION_SHOW_TIMERS)) },
+                        )
                     },
                 ).clearAndSetSemantics { contentDescription = time },
             fontFamily = if (widgets) options.widgetClockFont() else options.font("clockFont"),

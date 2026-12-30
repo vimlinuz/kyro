@@ -1,12 +1,15 @@
 package io.github.vimlinuz.kyro
 
 import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.provider.AlarmClock
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,15 +79,13 @@ internal fun Widgets(
     active: Boolean,
 ) {
     val use24 = values.widgetUses24Hours()
-    var alarm by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    var alarm by remember { mutableStateOf<AlarmManager.AlarmClockInfo?>(null) }
     if (values[showAlarm] != false) {
-        val context = LocalContext.current
         LifecycleStartEffect(context, use24) {
             fun refresh() {
                 alarm =
-                    context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.let {
-                        DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", it.triggerTime).toString()
-                    }
+                    context.getSystemService(AlarmManager::class.java)?.nextAlarmClock
             }
             val receiver =
                 object : BroadcastReceiver() {
@@ -136,10 +137,18 @@ internal fun Widgets(
             WidgetClock(values)
             Music(media, active && !picker, widgets = true)
             if (values[showAlarm] != false) {
-                alarm?.let {
+                alarm?.let { next ->
+                    val time = DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", next.triggerTime)
                     Text(
-                        "Next alarm    $it",
-                        Modifier.padding(top = pageInset),
+                        "Next alarm    $time",
+                        Modifier
+                            .clickable(onClickLabel = "Open next alarm") {
+                                try {
+                                    next.showIntent?.send() ?: context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                                } catch (_: PendingIntent.CanceledException) {
+                                    context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                                }
+                            }.padding(vertical = 14.dp),
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center,
                     )
