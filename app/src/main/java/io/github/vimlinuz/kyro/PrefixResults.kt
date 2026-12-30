@@ -54,10 +54,6 @@ internal fun PrefixResults(
     val hits =
         when (prefix) {
             SearchPrefix.Contacts -> {
-                if (!canReadContacts()) {
-                    EmptyState("Allow contact access in Search and history")
-                    return
-                }
                 if (term.length < 2) {
                     EmptyState("Type at least two characters")
                     return

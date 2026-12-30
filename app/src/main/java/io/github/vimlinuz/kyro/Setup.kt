@@ -40,10 +40,10 @@ internal fun Setup(dismiss: () -> Unit) {
             TextButton({ context.openExternal(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) { Text("Notification access") }
             Text("Enable Kyro gestures in Accessibility for notifications, Recents and screen lock. Kyro does not read your screen.")
             TextButton({ context.openExternal(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Gesture access") }
-            Text("Search contacts locally by name. Results are not saved.")
+            Text("Include contacts in regular search. Search with @ has its own switch in Search and history.")
             TextButton({
                 if (enabled) contacts(false) else request.launch(android.Manifest.permission.READ_CONTACTS)
-            }) { Text(if (enabled) "Disable contact search" else "Enable contact search") }
+            }) { Text(if (enabled) "Remove contacts from regular search" else "Add contacts to regular search") }
         }
     }, confirmButton = { TextButton(dismiss) { Text("Done") } })
 }

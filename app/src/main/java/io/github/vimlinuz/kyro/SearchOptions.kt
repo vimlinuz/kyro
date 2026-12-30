@@ -105,7 +105,7 @@ internal fun SearchOptions(values: Preferences) {
             }
         }
     }
-    PrefixOptions(values)
+    PrefixOptions(values, allowed)
     var confirm by remember { mutableStateOf(false) }
     Text("Usage history", Modifier.padding(top = 28.dp), style = MaterialTheme.typography.titleMedium)
     Text(
@@ -132,7 +132,10 @@ internal fun SearchOptions(values: Preferences) {
 }
 
 @Composable
-private fun PrefixOptions(values: Preferences) {
+private fun PrefixOptions(
+    values: Preferences,
+    contactsAllowed: Boolean,
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     SettingToggle(Toggle(searchPrefixes, "Search prefixes"), values)
     if (values[searchPrefixes] == false && values[searchFolder] != null) FolderOptions(values)
@@ -145,8 +148,10 @@ private fun PrefixOptions(values: Preferences) {
                     FolderOptions(values)
                 }
                 if (!prefix.enabled(values)) continue
+                if (prefix == SearchPrefix.Contacts && !contactsAllowed) ContactAccessButton()
                 val note =
                     when {
+                        prefix == SearchPrefix.Contacts -> "Works even when Contacts is off in regular search."
                         prefix.provider != null && prefix.provider !in values.providers() -> "Requires ${prefix.provider.label} above"
                         prefix == SearchPrefix.Web -> "Only sends your query to a search app when you tap the result or press Go"
                         else -> null

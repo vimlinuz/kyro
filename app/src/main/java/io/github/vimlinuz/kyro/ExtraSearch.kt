@@ -7,7 +7,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract.Contacts
 import android.provider.Settings
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,4 +99,21 @@ internal fun contactMatches(
             }
     }
     return matches
+}
+
+// Granting access for @ must never change the ordinary Contacts provider.
+@Composable
+internal fun ContactAccessButton() {
+    val context = LocalContext.current
+    var denied by remember { mutableStateOf(false) }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { denied = !it }
+    TextButton({
+        if (denied) {
+            context.openExternal(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+        } else {
+            request.launch(Manifest.permission.READ_CONTACTS)
+        }
+    }) {
+        Text(if (denied) "Open app permissions" else "Allow contact access")
+    }
 }

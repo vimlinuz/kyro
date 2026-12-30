@@ -107,6 +107,13 @@ internal fun Search(
         SearchField(input, focus, focused, prefix) { if (active) submitted = input.text.toString() }
         val scope = prefix
         if (scope != null) {
+            // Keep the permission launcher registered while Android pauses Kyro for the dialog.
+            if (active && scope == SearchPrefix.Contacts && !canReadContacts()) {
+                LaunchedEffect(submitted) { submitted = null }
+                EmptyState("Allow contact access to search by name with @.")
+                ContactAccessButton()
+                return@Column
+            }
             if (active && LocalLifecycleOwner.current.lifecycle
                     .currentStateAsState()
                     .value == Lifecycle.State.RESUMED

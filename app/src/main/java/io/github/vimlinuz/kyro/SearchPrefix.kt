@@ -10,7 +10,7 @@ internal enum class SearchPrefix(
     val label: String,
     val provider: Provider? = null,
 ) {
-    Contacts('@', "Contacts", Provider.Contacts),
+    Contacts('@', "Contacts"),
     Files('/', "Files"),
     Calculator('=', "Calculator"),
     Settings(':', "System settings", Provider.Settings),
