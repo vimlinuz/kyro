@@ -1,6 +1,7 @@
 package io.github.vimlinuz.kyro
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import android.provider.Settings
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,12 +42,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun Music(
@@ -54,6 +60,7 @@ internal fun Music(
     active: Boolean,
     widgets: Boolean = false,
 ) {
+    val options = (if (widgets) MusicPage.Widgets else MusicPage.Home).read(LocalOptions.current)
     val media = players.current
     if (players.expired || (media == null && hideIdle)) return
     Column(Modifier.padding(top = 36.dp).widthIn(max = 280.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -61,7 +68,7 @@ internal fun Music(
             IdleNote()
         } else {
             val colors = MaterialTheme.colorScheme
-            val tint = coverTint(media.metadata?.description?.iconBitmap)
+            val tint = if (options.tint) coverTint(media.metadata?.description?.iconBitmap) else colors.primary
             MaterialTheme(
                 colorScheme =
                     if (tint ==
@@ -71,7 +78,7 @@ internal fun Music(
                     } else {
                         colors.copy(primary = tint)
                     },
-            ) { NowPlaying(media, players, active, widgets) }
+            ) { NowPlaying(media, players, active, options) }
         }
     }
 }
@@ -118,7 +125,7 @@ private fun NowPlaying(
     media: Media,
     players: Players,
     active: Boolean,
-    widgets: Boolean,
+    options: MusicOptions,
 ) {
     val context = LocalContext.current
     var switching by remember { mutableStateOf(false) }
@@ -152,58 +159,36 @@ private fun NowPlaying(
         }, confirmButton = { TextButton({ switching = false }) { Text("Close") } })
     }
     val description = media.metadata?.description
-    val cover = description?.iconBitmap
-    var displayed by remember(media.controller.sessionToken) { mutableStateOf(cover) }
-    LaunchedEffect(cover, media.controller.sessionToken) {
-        if (cover == null) kotlinx.coroutines.delay(180)
-        displayed = cover
-    }
     Row(
         modifier =
-            Modifier.combinedClickable(
-                onClickLabel = "Open music app",
-                onLongClickLabel = "Switch music player",
-                onLongClick = if (players.sessions.size > 1) ({ switching = true }) else null,
-                onClick = {
-                    val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
-                    if (!opened) {
-                        val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
-                        if (intent != null) {
-                            context.openExternal(intent)
-                        } else {
-                            Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
+            if (!options.tap && players.sessions.size == 1) {
+                Modifier
+            } else {
+                Modifier.combinedClickable(
+                    onClickLabel = if (options.tap) "Open music app" else "Switch music player",
+                    onLongClickLabel = "Switch music player",
+                    onLongClick = if (options.tap && players.sessions.size > 1) ({ switching = true }) else null,
+                    onClick = {
+                        if (!options.tap) {
+                            switching = true
+                            return@combinedClickable
                         }
-                    }
-                },
-            ),
+                        val opened = runCatching { media.controller.sessionActivity?.send() != null }.getOrDefault(false)
+                        if (!opened) {
+                            val intent = context.packageManager.getLaunchIntentForPackage(media.controller.packageName)
+                            if (intent != null) {
+                                context.openExternal(intent)
+                            } else {
+                                Toast.makeText(context, "Player unavailable", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                )
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .pointerInput(media.controller, media.playback.actions) {
-                    var distance = 0f
-                    detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
-                        val actions = media.playback.actions
-                        val controls = media.controller.transportControls
-                        if (distance < -20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) controls.skipToNext()
-                        if (distance > 20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L) controls.skipToPrevious()
-                    }) { change, amount ->
-                        change.consume()
-                        distance += amount
-                    }
-                },
-        ) {
-            Crossfade(displayed, animationSpec = kyroSpring(480f), label = "Artwork") { art ->
-                if (art != null) {
-                    Image(art.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                } else {
-                    Icon(painterResource(R.drawable.note), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+        if (options.image != "None") PlayerImage(media, options)
         Column(Modifier.weight(1f, fill = false)) {
             val song = description?.title?.toString() ?: media.controller.packageName
             Crossfade(song, animationSpec = kyroSpring(), label = "Track title") { title ->
@@ -225,10 +210,7 @@ private fun NowPlaying(
             )
         }
     }
-    val options = LocalOptions.current
-    val bar = options[if (widgets) widgetProgress else homeProgress] != false
-    val times = options[if (widgets) widgetTimes else homeTimes] != false
-    if (bar || times) Progress(media, active && !switching, bar, times)
+    if (options.bar || options.times) Progress(media, active && !switching, options.bar, options.times)
     val controls = media.controller.transportControls
     val toggle = if (media.playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -268,5 +250,67 @@ private fun Transport(
                     alpha = 1f - 0.25f * pressure
                 },
         )
+    }
+}
+
+@Composable
+private fun PlayerImage(
+    media: Media,
+    options: MusicOptions,
+) {
+    val cover =
+        if (options.image == "App icon") {
+            val context = LocalContext.current
+            val name = media.controller.packageName
+            val size = with(LocalDensity.current) { 48.dp.roundToPx() }
+            val icon by produceState<Bitmap?>(null, name, size) {
+                value =
+                    withContext(Dispatchers.IO) {
+                        runCatching { context.packageManager.getApplicationIcon(name).toBitmap(size, size) }.getOrNull()
+                    }
+            }
+            icon
+        } else {
+            media.metadata?.description?.iconBitmap
+        }
+    var displayed by remember(media.controller.sessionToken, options.image) { mutableStateOf(cover) }
+    LaunchedEffect(cover, media.controller.sessionToken, options.image) {
+        if (cover == null) kotlinx.coroutines.delay(180)
+        displayed = cover
+    }
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .then(
+                if (!options.swipe) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(media.controller, media.playback.actions) {
+                        var distance = 0f
+                        detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
+                            val actions = media.playback.actions
+                            val controls = media.controller.transportControls
+                            if (distance < -20.dp.toPx() && actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) controls.skipToNext()
+                            if (distance > 20.dp.toPx() &&
+                                actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L
+                            ) {
+                                controls.skipToPrevious()
+                            }
+                        }) { change, amount ->
+                            change.consume()
+                            distance += amount
+                        }
+                    }
+                },
+            ),
+    ) {
+        Crossfade(displayed, animationSpec = kyroSpring(480f), label = "Artwork") { art ->
+            if (art != null) {
+                Image(art.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            } else {
+                Icon(painterResource(R.drawable.note), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

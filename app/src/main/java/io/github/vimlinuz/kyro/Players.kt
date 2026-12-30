@@ -55,7 +55,7 @@ internal fun rememberPlayers(
 @Composable
 internal fun coverTint(cover: Bitmap?): Color {
     val fallback = MaterialTheme.colorScheme.primary
-    if (cover == null || LocalOptions.current[artworkColor] != true) return fallback
+    if (cover == null) return fallback
     return produceState(fallback, cover, fallback) {
         value =
             withContext(Dispatchers.Default) {
