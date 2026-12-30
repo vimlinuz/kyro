@@ -99,13 +99,34 @@ internal fun OptionPicker(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var open by rememberSaveable { mutableStateOf(false) }
-    val current = values.choice(setting.key, setting.default)
     val key = stringPreferencesKey(setting.key)
+    val imported = values.choice(setting.key + "Version", "").isNotEmpty()
+    ChoiceSheet(
+        setting.title,
+        values.choice(setting.key, setting.default),
+        setting.default,
+        if (imported) setting.options + "Imported" else setting.options,
+        setting::display,
+    ) { value ->
+        scope.launch { context.saveOptions { if (value == setting.default) it.remove(key) else it[key] = value } }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ChoiceSheet(
+    title: String,
+    current: String,
+    default: String,
+    options: List<String>,
+    display: (String) -> String = { it },
+    onSelect: (String) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
 
     fun select(value: String) {
         open = false
-        scope.launch { context.saveOptions { if (value == setting.default) it.remove(key) else it[key] = value } }
+        onSelect(value)
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(
@@ -115,25 +136,23 @@ internal fun OptionPicker(
                 .heightIn(min = 64.dp)
                 .padding(vertical = 12.dp),
         ) {
-            Text(setting.title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                setting.display(current),
+                display(current),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (current != setting.default) ResetSetting(setting.title) { select(setting.default) }
+        if (current != default) ResetSetting(title) { select(default) }
     }
     if (open) {
-        val imported = values.choice(setting.key + "Version", "").isNotEmpty()
-        val options = if (imported) setting.options + "Imported" else setting.options
         ModalBottomSheet(
             onDismissRequest = { open = false },
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-                Text(setting.title, Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.titleLarge)
+                Text(title, Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.titleLarge)
                 options.forEach { value ->
                     Row(
                         Modifier
@@ -143,7 +162,7 @@ internal fun OptionPicker(
                             .padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(setting.display(value), Modifier.weight(1f))
+                        Text(display(value), Modifier.weight(1f))
                         RadioButton(selected = current == value, onClick = null)
                     }
                 }
