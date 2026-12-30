@@ -26,15 +26,17 @@ internal class Players(
     val sessions: List<Media>,
     val expired: Boolean,
     val automatic: Boolean,
+    val loading: Boolean,
     val select: (Media?) -> Unit,
 )
 
 @Composable
 internal fun rememberPlayers(
-    sessions: List<Media>,
+    snapshot: List<Media>?,
     timeout: String,
     selection: androidx.compose.runtime.MutableState<MediaSession.Token?>,
 ): Players {
+    val sessions = snapshot.orEmpty()
     var chosen by selection
     val manual = sessions.firstOrNull { it.controller.sessionToken == chosen }
     LaunchedEffect(manual == null, chosen, sessions.isEmpty()) { if (manual == null && sessions.isNotEmpty()) chosen = null }
@@ -51,7 +53,9 @@ internal fun rememberPlayers(
     LaunchedEffect(expired, sessions) {
         if (expired && sessions.any { it.playing }) chosen = null
     }
-    return Players(current, sessions, expired, automatic = manual == null) { chosen = it?.controller?.sessionToken }
+    return Players(current, sessions, expired, automatic = manual == null, loading = snapshot == null) {
+        chosen = it?.controller?.sessionToken
+    }
 }
 
 @Composable

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -204,13 +205,14 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    val homeMusicHeight = remember { mutableIntStateOf(0) }
                     val sessionScope = androidx.compose.runtime.rememberCoroutineScope()
                     val sessions =
                         remember(sessionScope) {
                             applicationContext
                                 .mediaSessions()
                                 .onStart { androidx.compose.runtime.withFrameNanos {} }
-                                .stateIn(sessionScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
+                                .stateIn(sessionScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
                         }
                     val selection = remember { mutableStateOf<android.media.session.MediaSession.Token?>(null) }
 
@@ -296,7 +298,7 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                     ) {
-                                        Home(values[twentyFour] ?: true, media(MusicPage.Home), page == Page.Home)
+                                        Home(values[twentyFour] ?: true, media(MusicPage.Home), page == Page.Home, homeMusicHeight)
                                         if (page ==
                                             Page.Home
                                         ) {
