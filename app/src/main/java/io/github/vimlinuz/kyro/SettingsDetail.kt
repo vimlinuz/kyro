@@ -89,8 +89,8 @@ internal fun SettingsDetail(
                     ImportFont(setting.key)
                 }
 
-                DateEditor -> {
-                    CustomDate(values)
+                is DateEditor -> {
+                    CustomDate(values, setting.key)
                 }
 
                 AddWidget -> {
@@ -121,6 +121,7 @@ internal fun SettingsDetail(
 
 @Composable
 private fun WidgetPreview(values: Preferences) {
+    WidgetClock(values, preview = true)
     val radius = (values.choice("widgetRadius", "0").toIntOrNull() ?: 0).dp
     val alpha = (values.choice("widgetOpacity", "100").toIntOrNull() ?: 100).coerceIn(0, 100) / 100f
     val gap = (values.choice("widgetGap", "16").toIntOrNull() ?: 16).dp

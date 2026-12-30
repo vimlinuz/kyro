@@ -32,6 +32,10 @@ internal object SettingsBackup {
         value: String,
     ): Boolean =
         when (name) {
+            "widgetDateFormat" -> {
+                value == FOLLOW_HOME || (value != "Hidden" && valid("date", value))
+            }
+
             "date" -> {
                 value == "Hidden" ||
                     (
@@ -61,7 +65,7 @@ internal object SettingsBackup {
         val payload = ByteArrayOutputStream()
         val entries =
             values.asMap().filter { (key, value) ->
-                portable(key.name) && !(key.name in listOf("font", "clockFont") && value == "Imported")
+                portable(key.name) && !(key.name in listOf("font", "clockFont", "widgetClockFont") && value == "Imported")
             }
         DataOutputStream(payload).use { out ->
             out.writeInt(entries.size)

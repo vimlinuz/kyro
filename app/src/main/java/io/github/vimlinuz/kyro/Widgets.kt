@@ -35,6 +35,39 @@ import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LifecycleStartEffect
 
+internal const val FOLLOW_HOME = "Follow Home"
+
+internal fun Preferences.widgetUses24Hours() =
+    when (choice("widgetTime", FOLLOW_HOME)) {
+        "24-hour" -> true
+        "12-hour" -> false
+        else -> this[twentyFour] != false
+    }
+
+internal fun Preferences.widgetDatePattern() =
+    choice("widgetDateFormat", FOLLOW_HOME).takeUnless { it == FOLLOW_HOME } ?: choice("date", "EEEE · dd MMM")
+
+@Composable
+internal fun WidgetClock(
+    values: Preferences,
+    preview: Boolean = false,
+) {
+    if (values[widgetClock] == false && (values[widgetDate] == false || values.widgetDatePattern() == "Hidden")) return
+    val alignment =
+        when (values.choice("widgetAlignment", "Center")) {
+            "Start" -> Alignment.Start
+            "End" -> Alignment.End
+            else -> Alignment.CenterHorizontally
+        }
+    val size = (values.choice("widgetClockSize", "44").toIntOrNull() ?: 44).coerceIn(24, 80)
+    Column(
+        Modifier.fillMaxWidth().then(if (preview) Modifier.padding(horizontal = pageInset) else Modifier),
+        horizontalAlignment = alignment,
+    ) {
+        Clock(size / (if (preview) 160f else 80f), values.widgetUses24Hours(), widgets = true, preview = preview)
+    }
+}
+
 @Composable
 internal fun Widgets(
     values: Preferences,
@@ -42,7 +75,7 @@ internal fun Widgets(
     controller: WidgetController,
     active: Boolean,
 ) {
-    val use24 = values[twentyFour] ?: true
+    val use24 = values.widgetUses24Hours()
     var alarm by remember { mutableStateOf<String?>(null) }
     if (values[showAlarm] != false) {
         val context = LocalContext.current
@@ -100,7 +133,7 @@ internal fun Widgets(
                 .padding(horizontal = pageInset, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Clock(0.55f, use24, stacked = false)
+            WidgetClock(values)
             Music(media, active && !picker, widgets = true)
             if (values[showAlarm] != false) {
                 alarm?.let {
@@ -121,3 +154,11 @@ internal fun Widgets(
     }
     if (picker) WidgetPicker(controller) { picker = false }
 }
+
+@Composable
+internal fun Preferences.widgetClockFont() =
+    when (choice("widgetClockFont", FOLLOW_HOME)) {
+        FOLLOW_HOME -> font("clockFont")
+        "Imported" -> importedFont(this, "widgetClockFont")
+        else -> font("widgetClockFont")
+    }

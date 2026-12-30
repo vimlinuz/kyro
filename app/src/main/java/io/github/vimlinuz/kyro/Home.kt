@@ -89,13 +89,14 @@ internal fun Home(
 internal fun Clock(
     scale: Float,
     use24: Boolean,
-    stacked: Boolean = true,
+    widgets: Boolean = false,
     preview: Boolean = false,
 ) {
     val options = LocalOptions.current
-    val showTime = stacked || options[widgetClock] != false
-    val pattern = options.choice("date", "EEEE · dd MMM")
-    val showDate = pattern != "Hidden" && (stacked || options[widgetDate] != false)
+    val stacked = !widgets || options.choice("widgetLayout", "Inline") == "Stacked"
+    val showTime = !widgets || options[widgetClock] != false
+    val pattern = if (widgets) options.widgetDatePattern() else options.choice("date", "EEEE · dd MMM")
+    val showDate = pattern != "Hidden" && (!widgets || options[widgetDate] != false)
     if (!showTime && !showDate) return
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -133,7 +134,7 @@ internal fun Clock(
                         }
                     },
                 ).clearAndSetSemantics { contentDescription = time },
-            fontFamily = LocalOptions.current.font("clockFont"),
+            fontFamily = if (widgets) options.widgetClockFont() else options.font("clockFont"),
             fontSize = (80 * scale).sp,
             lineHeight = (82 * scale).sp,
             letterSpacing = (-1.5).sp,
@@ -143,7 +144,16 @@ internal fun Clock(
     if (!showDate) return
     Text(
         formatDate(now, pattern, locale),
-        Modifier.padding(top = if (preview) 2.dp else 12.dp),
+        Modifier.padding(
+            top =
+                if (!showTime) {
+                    0.dp
+                } else if (preview) {
+                    2.dp
+                } else {
+                    12.dp
+                },
+        ),
         fontWeight = FontWeight.Medium,
         fontSize = if (preview) 11.sp else 16.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

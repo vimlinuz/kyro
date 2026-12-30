@@ -27,6 +27,24 @@ class SettingsBackupTest {
         keys.forEach { assertEquals(false, decoded[it]) }
     }
 
+    @Test fun widgetClockFollowsHomeUntilOverridden() {
+        val home = preferencesOf(twentyFour to false, stringPreferencesKey("date") to "Hidden")
+        assertEquals(false, home.widgetUses24Hours())
+        assertEquals("Hidden", home.widgetDatePattern())
+        val custom =
+            home.toMutablePreferences().apply {
+                this[stringPreferencesKey("widgetTime")] = "24-hour"
+                this[stringPreferencesKey("widgetDateFormat")] = "MMM d · EEE"
+                this[stringPreferencesKey("widgetClockFont")] = "Imported"
+            }
+        val decoded = SettingsBackup.decode(SettingsBackup.encode(custom).inputStream())
+        assertEquals(true, decoded.widgetUses24Hours())
+        assertEquals("MMM d · EEE", decoded.widgetDatePattern())
+        assertEquals(false, decoded[twentyFour])
+        assertEquals("Hidden", decoded[stringPreferencesKey("date")])
+        assertNull(decoded[stringPreferencesKey("widgetClockFont")])
+    }
+
     @Test fun restoresPortableValuesAndPreservesDeviceState() {
         val decoded = SettingsBackup.decode(SettingsBackup.encode(source).inputStream())
         assertNull(decoded[widgetOrder])

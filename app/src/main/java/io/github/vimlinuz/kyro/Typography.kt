@@ -110,13 +110,18 @@ internal fun ImportFont(key: String) {
 }
 
 @Composable
-internal fun CustomDate(values: Preferences) {
+internal fun CustomDate(
+    values: Preferences,
+    key: String,
+) {
     var editing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     TextButton({ editing = true }) { Text("Custom date format") }
     if (!editing) return
-    var pattern by remember { mutableStateOf(values.choice("date", "EEEE · dd MMM").removePrefix("Hidden")) }
+    var pattern by remember {
+        mutableStateOf((if (key == "date") values.choice(key, "EEEE · dd MMM") else values.widgetDatePattern()).removePrefix("Hidden"))
+    }
     val locale = LocalConfiguration.current.locales[0]
     val preview =
         runCatching {
@@ -133,7 +138,7 @@ internal fun CustomDate(values: Preferences) {
         )
     }, confirmButton = {
         TextButton({
-            scope.launch { context.saveOptions { it[stringPreferencesKey("date")] = pattern } }
+            scope.launch { context.saveOptions { it[stringPreferencesKey(key)] = pattern } }
             editing = false
         }, enabled = preview != null) { Text("Save") }
     }, dismissButton = { TextButton({ editing = false }) { Text("Cancel") } })

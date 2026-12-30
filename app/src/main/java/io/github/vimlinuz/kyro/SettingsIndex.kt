@@ -53,7 +53,9 @@ internal class Scale(
 
 internal object AddWidget : Setting("Add widget")
 
-internal object DateEditor : Setting("Custom date format")
+internal class DateEditor(
+    val key: String,
+) : Setting("Custom date format")
 
 internal class FontImport(
     val key: String,
@@ -61,6 +63,7 @@ internal class FontImport(
 
 internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
     val fonts = listOf("System", "Mono", "Serif")
+    val dates = listOf("EEEE · dd MMM", "EEE, MMM d", "dd/MM/yyyy", "yyyy-MM-dd", "MMMM d, yyyy", "EEEE")
     val actions = Action.entries.map { it.name }
     return mapOf(
         Section.Home to
@@ -74,10 +77,10 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                         "date",
                         "Date format",
                         "EEEE · dd MMM",
-                        listOf("EEEE · dd MMM", "EEE, MMM d", "dd/MM/yyyy", "yyyy-MM-dd", "MMMM d, yyyy", "EEEE", "Hidden"),
+                        dates + "Hidden",
                     ),
                 )
-                add(DateEditor)
+                add(DateEditor("date"))
                 add(Pick("position", "Content position", "Center", listOf("Top", "Upper", "Center", "Lower", "Bottom")))
                 add(Pick("alignment", "Clock alignment", "Center", listOf("Start", "Center", "End")))
                 add(Scale("dim", "Wallpaper dimming", 64, 0..100, "%"))
@@ -114,7 +117,15 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 AddWidget,
                 Toggle(widgetEditButton, "Show Edit button"),
                 Toggle(widgetClock, "Show clock"),
+                Pick("widgetLayout", "Clock layout", "Inline", listOf("Inline", "Stacked")),
+                Scale("widgetClockSize", "Clock size", 44, 24..80, "sp"),
+                Pick("widgetClockFont", "Clock typeface", FOLLOW_HOME, listOf(FOLLOW_HOME) + fonts, "font"),
+                FontImport("widgetClockFont"),
+                Pick("widgetAlignment", "Clock alignment", "Center", listOf("Start", "Center", "End")),
+                Pick("widgetTime", "Time format", FOLLOW_HOME, listOf(FOLLOW_HOME, "12-hour", "24-hour"), "clock"),
                 Toggle(widgetDate, "Show date"),
+                Pick("widgetDateFormat", "Date format", FOLLOW_HOME, listOf(FOLLOW_HOME) + dates),
+                DateEditor("widgetDateFormat"),
                 Scale("widgetRadius", "Corner radius", 0, 0..32, "dp"),
                 Scale("widgetOpacity", "Background opacity", 100, 0..100, "%"),
                 Scale("widgetGap", "Widget spacing", 16, 0..32, "dp"),
