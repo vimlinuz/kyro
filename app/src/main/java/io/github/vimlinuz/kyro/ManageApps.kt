@@ -49,7 +49,7 @@ internal fun ManageApps(
     Column(Modifier.imePadding()) {
         SettingsSearch(query, { query = it }, "Find an app")
         LazyColumn {
-            if (matches.isEmpty()) item { Text("No matching apps", Modifier.padding(24.dp)) }
+            if (matches.isEmpty()) item { EmptyState("No matching apps") }
             items(matches, key = App::key) { app ->
                 val isHidden = app.key in values[hiddenApps].orEmpty()
                 val names = values[aliases(app.key)].orEmpty()

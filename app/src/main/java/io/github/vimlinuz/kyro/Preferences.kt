@@ -124,7 +124,7 @@ internal fun LauncherSettings(
                     }, "Search settings")
                     val results = remember(query) { index.findSettings(query) }
                     LazyColumn(Modifier.imePadding(), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
-                        if (results.isEmpty()) item { Text("No matching settings", Modifier.padding(24.dp)) }
+                        if (results.isEmpty()) item { EmptyState("No matching settings") }
                         results.groupBy { it.section.group }.forEach { (group, rows) ->
                             item(group) {
                                 Text(

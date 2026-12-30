@@ -106,14 +106,12 @@ internal fun WidgetPicker(
             LazyColumn(state = list) {
                 if (groups.isEmpty()) {
                     item {
-                        Text(
+                        EmptyState(
                             when {
                                 providers == null -> "Loading widgets…"
                                 providers.isNullOrEmpty() -> "No widgets available"
                                 else -> "No matching widgets"
                             },
-                            Modifier.padding(pageInset),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

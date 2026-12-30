@@ -210,7 +210,7 @@ internal fun Search(
                     Provider.Contacts in providers && !allowed -> "Allow contact access in Search and history to include contacts"
                     else -> "No matches"
                 }
-            Text(message, Modifier.padding(24.dp), color = colors.onSurfaceVariant)
+            EmptyState(message)
         }
         // Keep the top-anchored rows still while the keyboard slides over them.
         // Resize the viewport once at the destination, not on every IME frame.

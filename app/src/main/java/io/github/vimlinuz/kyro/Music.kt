@@ -94,7 +94,7 @@ private fun IdleNote() {
     var explain by remember { mutableStateOf(false) }
     IconButton(onClick = {
         if (context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)) {
-            Toast.makeText(context, "No active media session", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Start playback in a music app", Toast.LENGTH_SHORT).show()
         } else {
             explain = true
         }
@@ -107,7 +107,7 @@ private fun IdleNote() {
             title = { Text("Enable music controls?") },
             text = {
                 Text(
-                    "Android requires notification access to find media sessions. Kyro uses it only to show and control playback. You can revoke access in Settings.",
+                    "Allow notification access for Kyro to control playback. Notification indicators and previews have separate switches in Kyro settings.",
                 )
             },
             confirmButton = {
@@ -118,7 +118,7 @@ private fun IdleNote() {
                     } catch (_: android.content.ActivityNotFoundException) {
                         Toast.makeText(context, "Notification settings unavailable", Toast.LENGTH_SHORT).show()
                     }
-                }) { Text("Open settings") }
+                }) { Text("Manage notification access") }
             },
             dismissButton = { TextButton({ explain = false }) { Text("Cancel") } },
         )
