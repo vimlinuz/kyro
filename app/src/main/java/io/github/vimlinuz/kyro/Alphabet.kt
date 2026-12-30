@@ -111,20 +111,44 @@ internal fun Modifier.browseEdges(
 }
 
 @Composable
+private fun rememberRailPaint(): Paint {
+    val resources = LocalResources.current
+    return remember(resources) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = resources.getFont(R.font.jetbrains_mono)
+            textAlign = Paint.Align.CENTER
+        }
+    }
+}
+
+// Draw the preview without composing or measuring text on each section crossing.
+@Composable
+internal fun AlphabetPreview(
+    modifier: Modifier,
+    letters: List<Char>,
+    alphabet: Alphabet,
+) {
+    val paint = rememberRailPaint()
+    val foreground = MaterialTheme.colorScheme.primary.toArgb()
+    val labels = remember(letters) { letters.map(Char::toString) }
+    val selected by remember(alphabet, letters) { androidx.compose.runtime.derivedStateOf { alphabet.index(letters.size) } }
+    Canvas(modifier.graphicsLayer {}) {
+        val index = selected ?: return@Canvas
+        paint.color = foreground
+        paint.textSize = 48.sp.toPx()
+        val baseline = center.y - (paint.ascent() + paint.descent()) / 2
+        drawContext.canvas.nativeCanvas.drawText(labels[index], center.x, baseline, paint)
+    }
+}
+
+@Composable
 internal fun AlphabetRail(
     letters: List<Char>,
     alphabet: Alphabet,
     waveStrength: androidx.compose.runtime.State<Float>,
     current: () -> Int,
 ) {
-    val resources = LocalResources.current
-    val paint =
-        remember(resources) {
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = resources.getFont(R.font.jetbrains_mono)
-                textAlign = Paint.Align.CENTER
-            }
-        }
+    val paint = rememberRailPaint()
     val labels = remember(letters) { letters.map(Char::toString) }
     val foreground = MaterialTheme.colorScheme.primary.toArgb()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()

@@ -5,6 +5,19 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AlphabetTest {
+    @Test fun jumpOffsetsAndWarmupFollowDisplayedOrder() {
+        val sections = DrawerSections(listOf("Alpha", "Beta", "Arc", "Zoom")) { it.first() }
+        assertEquals(listOf("Alpha", "Arc", "Beta"), sections.firstApps(3))
+        assertEquals("ABZ".toList(), sections.letters)
+        assertEquals(listOf(0, 3, 5), sections.offsets)
+        val rail = Alphabet()
+        rail.track(100f, 100)
+        rail.held = false
+        assertEquals(5, sections.offsets[requireNotNull(rail.index(sections.letters.size))])
+        rail.fraction = null
+        assertNull(rail.index(sections.letters.size))
+    }
+
     @Test fun pressSelectsImmediatelyAndDraggingPastEdgesStaysInBounds() {
         val rail = Alphabet()
         rail.track(50f, 100)

@@ -22,6 +22,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
@@ -63,8 +64,9 @@ internal class AppCatalog(
     private val context: Context,
 ) {
     private val launcher by lazy { requireNotNull(context.getSystemService(LauncherApps::class.java)) }
+    private val iconBudget = (Runtime.getRuntime().maxMemory() / 32).coerceIn(2L shl 20, 6L shl 20).toInt()
     private val icons =
-        object : LruCache<Pair<String, Boolean>, ImageBitmap>(6 * 1024 * 1024) {
+        object : LruCache<Pair<String, Boolean>, ImageBitmap>(iconBudget) {
             override fun sizeOf(
                 key: Pair<String, Boolean>,
                 value: ImageBitmap,
@@ -202,9 +204,11 @@ internal class AppCatalog(
         cachedIcon(app, themed) ?: withContext(iconLoader) {
             locks[app.iconKey.hashCode() and 15].withLock {
                 cachedIcon(app, themed)?.let { return@withLock it }
+                coroutineContext.ensureActive()
                 val size = (32 * context.resources.displayMetrics.density).toInt()
-                runCatching {
+                try {
                     val raw = app.info.getIcon(0)
+                    coroutineContext.ensureActive()
                     val mask = if (themed && Build.VERSION.SDK_INT >= 33) (raw as? AdaptiveIconDrawable)?.monochrome else null
                     val drawable =
                         if (mask != null) {
@@ -217,11 +221,15 @@ internal class AppCatalog(
                     val pixels = createBitmap(size, size)
                     val paint = android.graphics.Paint().apply { colorFilter = grayscale }
                     android.graphics.Canvas(pixels).drawBitmap(source, null, android.graphics.Rect(0, 0, size, size), paint)
+                    coroutineContext.ensureActive()
                     pixels.prepareToDraw()
                     pixels
                         .asImageBitmap()
                         .also { icons.put(app.iconKey to themed, it) }
-                }.getOrNull()
+                } catch (failure: RuntimeException) {
+                    coroutineContext.ensureActive()
+                    null
+                }
             }
         }
 

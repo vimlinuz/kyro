@@ -194,12 +194,20 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     val suggestions = remember(apps, values) { lazy { values.suggestions(apps, App::key) } }
+                    val sections = remember(apps) { DrawerSections(apps, App::letter) }
                     val themed = values[adaptive] != false
                     LaunchedEffect(apps, themed, suggestions) {
                         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
                             // Prime a single viewport after the first home frame.
                             androidx.compose.runtime.withFrameNanos {}
-                            for (app in apps.take(12)) catalog.icon(app, themed)
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                val first = sections.firstApps(16)
+                                repeat(2) { lane ->
+                                    launch {
+                                        for (i in lane until first.size step 2) catalog.icon(first[i], themed)
+                                    }
+                                }
+                            }
                             // Warm at most six other icons before the first search swipe.
                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                                 if (Provider.Apps in values.providers()) {
@@ -328,7 +336,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Drawer -> {
-                                    Drawer(apps, catalog, alphabet, launch, menu)
+                                    Drawer(sections, catalog, alphabet, launch, menu)
                                 }
                             }
                         }
