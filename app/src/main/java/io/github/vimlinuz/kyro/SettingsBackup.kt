@@ -31,6 +31,8 @@ internal object SettingsBackup {
     private val local =
         setOf(
             hiddenApps.name,
+            MusicPage.Home.visual.reactive.key.name,
+            MusicPage.Widgets.visual.reactive.key.name,
             Provider.Contacts.key.name,
             Provider.Shortcuts.key.name,
             previews.key.name,

@@ -26,6 +26,8 @@ if len(sys.argv) > 2:
     badging = Path(sys.argv[2]).read_text()
     approved = {
         "android.permission.READ_CONTACTS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
         "com.android.alarm.permission.SET_ALARM",
         "io.github.vimlinuz.kyro.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
     }

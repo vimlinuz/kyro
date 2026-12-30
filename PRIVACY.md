@@ -12,6 +12,7 @@ Search queries, contact results, notification contents, shortcuts and media meta
 
 ## Optional access
 
+- **Audio-reactive visualizer** is off by default. Android requires microphone permission and the install-time audio settings permission for the output mix. Kyro uses Android’s Visualizer effect to read low-resolution waveform or frequency data from device playback, which can include other apps. It does not open the microphone, store audio or transmit samples. Visualization stops when the widget is hidden or playback pauses. Previews use simulated data.
 - **Contacts** allows local matching when you enable contact search. Selecting a result opens the system contact viewer.
 - **Notification access** lets Kyro control compatible media sessions. Android grants broad access to notifications. Indicators, previews, conversation shortcuts, actions and dismissal have separate controls and start off. Kyro excludes secret notifications, ongoing entries and group summaries. Private notifications may appear on an unlocked phone when previews are enabled. Actions run only when tapped, through the issuing app’s Android intent.
 - **Kyro gestures** uses Android accessibility global actions for Recents, notifications and locking. The service does not request window content or accessibility events.

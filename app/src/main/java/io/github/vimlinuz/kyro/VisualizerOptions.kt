@@ -22,6 +22,7 @@ internal data class VisualOptions(
     val sensitivity: Float,
     val intensity: Float,
     val artworkColor: Boolean,
+    val reactive: Boolean,
 ) {
     val enabled get() = style != VisualStyle.Off
 }
@@ -42,7 +43,8 @@ internal class VisualSettings(
     val sensitivity = Scale(prefix + "VisualGain", "Sensitivity", 100, 25..200, "%")
     val intensity = Scale(prefix + "VisualMotion", "Animation intensity", 75, 10..100, "%")
     val tint = Toggle(booleanPreferencesKey(prefix + "VisualTint"), "Artwork color for visualizer", false)
-    val settings = listOf(style, placement, height, sensitivity, intensity, tint)
+    val reactive = Toggle(booleanPreferencesKey(prefix + "VisualReactive"), "Audio-reactive mode", false)
+    val settings = listOf(style, reactive, placement, height, sensitivity, intensity, tint)
 
     fun read(
         values: Preferences,
@@ -80,6 +82,7 @@ internal class VisualSettings(
             sensitivity.number() / 100f,
             intensity.number() / 100f,
             values[tint.key] == true,
+            values[reactive.key] == true,
         )
     }
 }

@@ -246,7 +246,7 @@ internal fun MusicLayout(
     val header = options.image != "None" || showTitle || showArtist
     val largeText = LocalDensity.current.fontScale >= 1.3f
     val inline = options.inline && options.controls && header && !largeText
-    val visual = options.visual
+    val visual = if (media == null) options.visual.copy(reactive = false) else options.visual
     val position = if (visual.enabled) visual.position else null
     val beside = position == VisualPosition.Beside && (showTitle || showArtist)
     val strip = visual.enabled && position != VisualPosition.Ring && !beside

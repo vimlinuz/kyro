@@ -89,7 +89,14 @@ internal fun MusicVisualizer(
     val levels = remember(count) { FloatArray(count) }
     var frame by remember { mutableIntStateOf(0) }
     if (running) {
-        LaunchedEffect(levels) {
+        val context = LocalContext.current
+        LaunchedEffect(levels, options.reactive, style) {
+            if (options.reactive) {
+                captureLevels(context, count, style == VisualStyle.Waveform) { samples ->
+                    samples.copyInto(levels)
+                    frame++
+                }
+            }
             while (true) {
                 val time = android.os.SystemClock.uptimeMillis() % 60000 * 0.001f
                 for (i in levels.indices) {
@@ -125,7 +132,12 @@ internal fun MusicVisualizer(
                 path.rewind()
                 var last = Offset.Zero
                 for (i in levels.indices) {
-                    val level = if (running) (levels[i] * options.sensitivity).coerceIn(0f, 1f) else 0f
+                    val level =
+                        when {
+                            !running -> if (style == VisualStyle.Waveform) 0.5f else 0f
+                            style == VisualStyle.Waveform -> ((levels[i] - 0.5f) * options.sensitivity + 0.5f).coerceIn(0f, 1f)
+                            else -> (levels[i] * options.sensitivity).coerceIn(0f, 1f)
+                        }
                     val amplitude = 0.08f + level * options.intensity * 0.92f
                     val x = center.x - width / 2 + step * (i + 0.5f)
                     if (spokes != null) {

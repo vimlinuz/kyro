@@ -1,5 +1,8 @@
 package io.github.vimlinuz.kyro
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +40,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -122,7 +127,7 @@ internal fun MusicSettings(
                         }
 
                         is Toggle -> {
-                            SettingToggle(setting, values)
+                            if (setting == current.visual.reactive) AudioMode(setting, values) else SettingToggle(setting, values)
                         }
 
                         else -> {
@@ -208,4 +213,45 @@ private fun MusicPreview(options: MusicOptions) {
             }
         }
     }
+}
+
+@Composable
+private fun AudioMode(
+    setting: Toggle,
+    values: Preferences,
+) {
+    val context = LocalContext.current
+    val scope = LocalLifecycleOwner.current.lifecycleScope
+    var granted by remember { mutableStateOf(context.canVisualize()) }
+    var denied by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        granted = context.canVisualize()
+    }
+
+    fun save(enabled: Boolean) {
+        scope.launch { context.saveOptions { it[setting.key] = enabled } }
+    }
+    val request =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+            granted = allowed
+            denied = !allowed
+            save(allowed)
+        }
+    ToggleRow(setting.title, values[setting.key] == true && granted, { enabled ->
+        if (enabled && !context.canVisualize()) {
+            request.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            denied = false
+            save(enabled)
+        }
+    }) {}
+    Text(
+        if (denied || (!granted && values[setting.key] == true)) {
+            "Using simulated motion. Allow microphone access in Android app settings to use audio-reactive mode."
+        } else {
+            "Android requires microphone permission to visualize device audio, including sounds from other apps. Kyro saves no audio. Preview and unsupported devices use simulated motion."
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
