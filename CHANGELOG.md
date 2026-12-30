@@ -4,6 +4,8 @@
 
 ### Interaction and accessibility
 
+- Music and clock settings open one group at a time. Search opens the matching group or shows the control that enables a hidden option.
+
 - Choose from seven optional music visualizers with per-page placement, size, intensity and color. The preview uses simulated motion. Audio-reactive mode requires separate consent.
 
 - Configure **Clock and date** and **Music** with separate Home and Widgets previews. Each component can follow Home while keeping visibility independent. Turning off sharing restores the previous Widgets choices.

@@ -7,13 +7,13 @@ bars on Home. Swipe from the screen edge to reveal them temporarily.
 **App drawer → Row height → Auto** adapts spacing to the screen and icon size.
 
 Long-press empty space on Home to open settings. Search for an option by name,
-then tap the result to open its section. Tap an option to choose a value in a
+then tap the result to open its group. If a feature is off, search can take you to the switch or picker that enables it. Tap an option to choose a value in a
 bottom sheet. Sliders preview changes as you drag and save on release. Use the
 reset arrow beside a changed preference to restore its default.
 
 **Home screen** previews the clock over the current wallpaper as you change the content position and wallpaper dimming.
 
-**Clock and date** has separate **Home** and **Widgets** tabs. Select a stacked or inline clock, set its size, typeface and alignment, and choose a date preset or enter a pattern such as `EEE, MMM d`. Each tab has its own switches for the clock, date and next alarm. The preview uses an example alarm. The launcher only shows an alarm when Android reports one.
+**Clock and date** has separate **Home** and **Widgets** tabs. Open **Clock style** to select a stacked or inline clock and set its size, typeface and alignment. Under **Date style**, choose a date preset or enter a pattern such as `EEE, MMM d`. Each tab has its own switches for the clock, date and next alarm. The preview uses an example alarm. The launcher only shows an alarm when Android reports one.
 
 In **Clock and date** and **Music**, open **Widgets → Use Home settings** to link that component. This is off by default. Visibility stays separate. Switch sharing off to recover your saved Widgets settings.
 
@@ -103,17 +103,17 @@ Choose a **Layout** to start.
 - **Standard** adds a seek bar. Drag it when the player supports seeking.
 - **Detailed** also shows elapsed and total time.
 
-Choose album artwork, the playing app’s icon or no image. Switch the title, artist, previous and next buttons, play/pause, seek bar and timestamps on or off independently. **Custom** means your combination differs from the four presets. Choosing another preset keeps your gesture, color and visibility preferences. Use **Reset Home music settings** or **Reset Widgets music settings** to restore that page’s defaults.
+Choose a **Layout** preset or open **Appearance** to customize artwork, text and colors. Under **Playback controls**, switch the buttons, seek bar and timestamps on or off independently. **Custom** means your combination differs from the four presets. Choosing another preset keeps your gesture, color and visibility preferences. Use **Reset Home music settings** or **Reset Widgets music settings** to restore that page’s defaults.
 
-Under **Settings → Music**, choose **Home** or **Widgets** and scroll to **Artwork and song text**. Assign tap, long press, swipe left and swipe right separately. Each can open the app, switch players, play or pause, skip to either adjacent track or be turned off. Switching players requires multiple sessions. Unassigned swipes remain available for page navigation. The seek bar and transport buttons keep their usual controls.
+Under **Settings → Music**, choose **Home** or **Widgets** and open **Gestures**. Assign tap, long press, swipe left and swipe right separately. Each can open the app, switch players, play or pause, skip to either adjacent track or be turned off. Switching players requires multiple sessions. Unassigned swipes remain available for page navigation. The seek bar and transport buttons keep their usual controls.
 
-By default the widget disappears when there’s no session. **Hide after pause** applies to both pages. Turn off **Show music widget** on both pages to stop listening for playback sessions.
+By default the widget disappears when there’s no session. **Auto-hide → Hide after pause** applies to both pages. Turn off **Show music widget** on both pages to stop listening for playback sessions.
 
 The bar updates roughly once per pixel during playback. Dragging follows your finger directly. With only the times visible, the display updates once per playback second. Hiding both stops periodic progress updates without pausing your music.
 
 ### Music visualizer
 
-Open **Settings → Music → Home** or **Widgets** and select **Visualizer**. It starts off. Choose Equalizer, Waveform, Spectrum, Circular, Dots, Mirror or Minimal. Automatic placement puts Circular around the artwork and Minimal beside the song text. Other styles appear above the controls. If the chosen artwork or text is missing, the visualizer uses a separate row. **Replace seek bar** temporarily hides the seek bar and preserves its setting. Adjust height, sensitivity, intensity and artwork color in the live preview.
+Open **Settings → Music → Home** or **Widgets** and open **Visualizer → Visualizer style**. It starts off. Choose Equalizer, Waveform, Spectrum, Circular, Dots, Mirror or Minimal. Automatic placement puts Circular around the artwork and Minimal beside the song text. Other styles appear above the controls. If the chosen artwork or text is missing, the visualizer uses a separate row. **Replace seek bar** temporarily hides the seek bar and preserves its setting. Adjust height, sensitivity, intensity and artwork color in the live preview.
 
 Motion is simulated by default. **Audio-reactive mode** uses the device output mix, including other apps, and requests microphone access. Previews always use simulated data. If Android denies access or cannot start the effect, simulated motion continues. Some players may supply silent data. Animation stops on pause, when hidden, in Battery Saver and with system animations disabled. The audio opt-in stays on this device.
 
