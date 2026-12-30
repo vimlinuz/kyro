@@ -40,7 +40,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 internal val chargingAnimation =
-    Pick("chargingAnimation", "Charging animation", "Off", listOf("Off", "Bolt", "Charge ring", "Ripple", "Flow"), "battery power port")
+    Pick(
+        "chargingAnimation",
+        "Charging animation",
+        "Off",
+        listOf("Off", "Bolt", "Charge ring", "Ripple", "Flow", "Breathe", "Rise"),
+        "battery power port",
+    )
 
 internal fun chargingPercent(
     status: Int,
@@ -119,6 +125,25 @@ internal fun ChargingAnimation(
                     if (style == "Bolt") return@onDrawBehind
                     val t = progress.value
                     when (style) {
+                        "Breathe" -> {
+                            val pulse = sin(PI * t).toFloat()
+                            val half = Offset((8 + 20 * pulse * pulse) * unit, 0f)
+                            val middle = port - Offset(0f, 5 * unit)
+                            drawLine(ink, middle - half, middle + half, 2 * unit, StrokeCap.Round, alpha = 0.45f + 0.55f * pulse)
+                        }
+
+                        "Rise" -> {
+                            repeat(2) { i ->
+                                val phase = (t + i * 0.5f) % 1f
+                                val peak = port - Offset(0f, (6 + phase * 24) * unit)
+                                val opacity = sin(PI * phase).toFloat()
+                                for (side in -1..1 step 2) {
+                                    val end = peak + Offset(side * 7 * unit, 5 * unit)
+                                    drawLine(ink, peak, end, stroke.width, StrokeCap.Round, alpha = opacity)
+                                }
+                            }
+                        }
+
                         "Charge ring" -> {
                             drawCircle(ink, radius, alpha = 0.35f, style = stroke)
                             drawArc(ink, -90f, percent * 3.6f, false, ringOrigin, ringSize, style = stroke)
