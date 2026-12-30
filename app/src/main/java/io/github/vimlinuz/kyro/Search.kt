@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,10 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -108,7 +111,7 @@ internal fun Search(
                 emptyList(),
             )
         }
-    var matches by remember(initial, index, providers, enabled) { mutableStateOf(initial) }
+    var matches by remember(initial, index, providers) { mutableStateOf(initial) }
     val list = rememberLazyListState()
     LaunchedEffect(index, providers, initial, actionIndex, enabled) {
         snapshotFlow { input.text.toString() }.collectLatest { term ->
@@ -142,7 +145,8 @@ internal fun Search(
     val suggest = showApps && query.isBlank() && recent.isNotEmpty()
     val context = LocalContext.current
     val allowed = active && Provider.Contacts in providers && canReadContacts()
-    val contacts = contactMatches(active && Provider.Contacts in providers && allowed, query)
+    val contactResults = contactMatches(allowed, query)
+    val contacts = contactResults.orEmpty()
     val first =
         providers.firstOrNull {
             when (it) {
@@ -154,10 +158,15 @@ internal fun Search(
         }
     val focus = remember { FocusRequester() }
     val manager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focused = remember { mutableStateOf(false) }
     androidx.compose.runtime.DisposableEffect(active) {
         if (active) focus.requestFocus()
         onDispose {
-            if (active) manager.clearFocus()
+            if (active && focused.value) {
+                keyboard?.hide()
+                manager.clearFocus()
+            }
         }
     }
     LaunchedEffect(index, active, showApps) {
@@ -169,7 +178,7 @@ internal fun Search(
         }
     }
     // Go can arrive before ranking finishes. Only launch from the submitted query.
-    LaunchedEffect(submitted, matches, active, first, actionIndex) {
+    LaunchedEffect(submitted, matches, active, first, actionIndex, contactResults) {
         val term = submitted ?: return@LaunchedEffect
         if (!active || input.text.toString() != term) {
             submitted = null
@@ -177,6 +186,7 @@ internal fun Search(
         }
         if (term != query) return@LaunchedEffect
         val firstPosition = first?.let(providers::indexOf) ?: providers.size
+        if (contactResults == null && providers.indexOf(Provider.Contacts) < firstPosition) return@LaunchedEffect
         if (enabled && term.trim().length >= 2 && !matches.actionsReady && providers.indexOf(Provider.Shortcuts) < firstPosition) {
             return@LaunchedEffect
         }
@@ -191,12 +201,13 @@ internal fun Search(
     }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(top = 12.dp)) {
-        SearchField(input, focus) { submitted = input.text.toString() }
-        if (first == null) {
+        SearchField(input, focus, focused) { submitted = input.text.toString() }
+        if (first == null && contactResults != null && active) {
             val message =
                 when {
                     providers.isEmpty() -> "Enable a provider in Search and history"
                     query.trim().length < 2 && Provider.Apps !in providers -> "Type at least two characters"
+                    Provider.Contacts in providers && !allowed -> "Allow contact access in Search and history to include contacts"
                     else -> "No matches"
                 }
             Text(message, Modifier.padding(24.dp), color = colors.onSurfaceVariant)
@@ -292,6 +303,7 @@ private fun SearchHeading(title: String) {
 private fun SearchField(
     input: TextFieldState,
     focus: FocusRequester,
+    focused: androidx.compose.runtime.MutableState<Boolean>,
     onGo: () -> Unit,
 ) {
     val empty by remember(input) { androidx.compose.runtime.derivedStateOf { input.text.isEmpty() } }
@@ -302,7 +314,12 @@ private fun SearchField(
         val style = MaterialTheme.typography.titleLarge
         BasicTextField(
             input,
-            Modifier.weight(1f).padding(horizontal = 12.dp).focusRequester(focus),
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+                .focusRequester(focus)
+                .onFocusChanged { focused.value = it.isFocused }
+                .semantics { contentDescription = "Search" },
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = style.copy(color = colors.onBackground),
             cursorBrush = SolidColor(colors.primary),
@@ -315,7 +332,10 @@ private fun SearchField(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             onKeyboardAction = { onGo() },
         )
-        if (!empty) {
+        if (empty) {
+            androidx.compose.foundation.layout
+                .Spacer(Modifier.width(touchTarget))
+        } else {
             IconButton({
                 input.clearText()
                 focus.requestFocus()

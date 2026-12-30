@@ -67,12 +67,12 @@ internal fun canReadContacts(): Boolean {
 internal fun contactMatches(
     enabled: Boolean,
     query: String,
-): List<Pair<String, Uri>> {
+): List<Pair<String, Uri>>? {
     val context = LocalContext.current
     val term = query.trim()
-    var matches by remember(enabled, term) { mutableStateOf(emptyList<Pair<String, Uri>>()) }
+    if (!enabled || term.length < 2) return emptyList()
+    var matches by remember(term) { mutableStateOf<List<Pair<String, Uri>>?>(null) }
     LaunchedEffect(enabled, term) {
-        if (!enabled || term.length < 2) return@LaunchedEffect
         delay(120)
         matches =
             withContext(Dispatchers.IO) {
