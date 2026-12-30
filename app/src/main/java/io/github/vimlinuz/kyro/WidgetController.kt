@@ -53,7 +53,7 @@ internal class WidgetController(
                 appWidgetId: Int,
                 appWidget: AppWidgetProviderInfo,
             ) {
-                super.onProviderChanged(appWidgetId, appWidget)
+                widgetOperation("Refresh provider") { super.onProviderChanged(appWidgetId, appWidget) }
                 revision.intValue++
             }
 
@@ -100,7 +100,10 @@ internal class WidgetController(
     fun restore(state: Bundle?): Boolean {
         pending = state?.getInt("binding") ?: 0
         if (state?.containsKey("widgetPin") == true) {
-            val pin = WidgetPin.from(activity, BundleCompat.getParcelable(state, "widgetPin", LauncherApps.PinItemRequest::class.java))
+            val pin =
+                runCatching {
+                    WidgetPin.from(activity, BundleCompat.getParcelable(state, "widgetPin", LauncherApps.PinItemRequest::class.java))
+                }.getOrNull()
             if (pending == 0) confirmation = pin else bindingPin = pin
             if (pin == null) failed()
         }

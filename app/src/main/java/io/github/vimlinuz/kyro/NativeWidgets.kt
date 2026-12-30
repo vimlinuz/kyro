@@ -74,7 +74,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -87,10 +87,10 @@ internal fun NativeWidgets(
     val order = LocalOptions.current[widgetOrder]
     val list = remember(order) { slots(order) }
     if (list.isNotEmpty()) {
-        LifecycleStartEffect(controller) {
+        LifecycleResumeEffect(controller) {
             controller.revision.intValue++
             widgetOperation("Start listening") { controller.host.startListening() }
-            onStopOrDispose { widgetOperation("Stop listening") { controller.host.stopListening() } }
+            onPauseOrDispose { widgetOperation("Stop listening") { controller.host.stopListening() } }
         }
         val groups = remember(list) { list.groups() }
         val gap = (LocalOptions.current.choice("widgetGap", "16").toIntOrNull() ?: 16).coerceIn(0, 32)
