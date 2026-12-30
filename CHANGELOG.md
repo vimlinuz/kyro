@@ -4,6 +4,7 @@
 
 ### Interaction and accessibility
 
+- Adjust the alphabet rail height on either edge to reach more letters with a shorter swipe.
 - Choose a looping charging effect at the bottom of Home. Bolt, Charge ring, Ripple and Flow run only during active charging. The default remains Off.
 - Reverse a closing page through Home without resetting its position. With Android animations disabled, swipes switch pages on release and the alphabet stays in place.
 - Select a letter on touch-down in the drawer. The alphabet wave and list now move together.

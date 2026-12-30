@@ -30,7 +30,9 @@ apps. Search text is never written to disk.
 Open **Setup and permissions** from Kyro settings to revisit first-run setup.
 All access is optional. Change the six home gestures in settings. If you
 reassign long press, a single tap on empty space opens settings. The alphabet
-rail supports either edge, both, or neither. Change **Settings → Gestures → Swipe up** to Apps if you prefer the drawer. Android handles swipes starting on the navigation bar itself.
+rail supports either edge, both, or neither. Under **Settings → App drawer → Alphabet rail height**, choose 50–100%. The shorter rail stays centered. At 50%, the same swipe crosses twice as many letters within the rail. Reset to 100% for the original spacing.
+
+Change **Settings → Gestures → Swipe up** to Apps if you prefer the drawer. Android handles swipes starting on the navigation bar itself.
 
 - Change clock size, typeface and alignment, wallpaper dimming, status bar,
   list size and spacing, and gesture feedback. System colors require Android 12. Android 13 can use themed icon masks. Other icons use grayscale.
