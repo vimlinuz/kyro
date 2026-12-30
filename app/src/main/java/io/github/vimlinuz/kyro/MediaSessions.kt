@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import kotlinx.coroutines.channels.awaitClose
@@ -13,6 +14,7 @@ internal data class Media(
     val controller: MediaController,
     val metadata: MediaMetadata?,
     val playback: PlaybackState,
+    val transitioning: Boolean = false,
 ) {
     val playing get() = playback.state == PlaybackState.STATE_PLAYING
 }
@@ -23,14 +25,36 @@ internal fun Context.mediaSessions() =
         val listener = ComponentName(this@mediaSessions, MediaAccess::class.java)
         val callbacks = mutableMapOf<MediaController, MediaController.Callback>()
 
-        fun update() {
-            val sessions =
-                callbacks.keys.mapNotNull { controller ->
-                    val state = runCatching { controller.playbackState }.getOrNull() ?: return@mapNotNull null
-                    if (state.state != PlaybackState.STATE_PLAYING && state.state != PlaybackState.STATE_PAUSED) return@mapNotNull null
-                    Media(controller, runCatching { controller.metadata }.getOrNull(), state)
+        val current = mutableMapOf<MediaSession.Token, Media>()
+
+        fun publish() {
+            trySend(callbacks.keys.mapNotNull { current[it.sessionToken] })
+        }
+
+        fun update(
+            controller: MediaController,
+            state: PlaybackState?,
+            metadata: MediaMetadata?,
+        ) {
+            val token = controller.sessionToken
+            val previous = current[token]
+            when (state?.state) {
+                PlaybackState.STATE_PLAYING, PlaybackState.STATE_PAUSED -> {
+                    current[token] = Media(controller, metadata, state)
                 }
-            trySend(sessions)
+
+                // Keep an existing player mounted while it changes tracks. Don't promote idle sessions.
+                PlaybackState.STATE_BUFFERING, PlaybackState.STATE_SKIPPING_TO_NEXT,
+                PlaybackState.STATE_SKIPPING_TO_PREVIOUS, PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM,
+                -> {
+                    if (previous == null) return
+                    current[token] = previous.copy(controller = controller, metadata = metadata ?: previous.metadata, transitioning = true)
+                }
+
+                else -> {
+                    current.remove(token)
+                }
+            }
         }
 
         fun unregister(block: () -> Unit) {
@@ -52,18 +76,42 @@ internal fun Context.mediaSessions() =
                 controllers.orEmpty().forEach { controller ->
                     val callback =
                         object : MediaController.Callback() {
-                            override fun onMetadataChanged(metadata: MediaMetadata?) = update()
+                            override fun onMetadataChanged(metadata: MediaMetadata?) {
+                                if (controller !in callbacks) return
+                                val token = controller.sessionToken
+                                val previous = current[token] ?: return
+                                if (metadata == null && previous.transitioning) return
+                                current[token] = previous.copy(metadata = metadata)
+                                publish()
+                            }
 
-                            override fun onPlaybackStateChanged(state: PlaybackState?) = update()
+                            override fun onPlaybackStateChanged(state: PlaybackState?) {
+                                if (controller !in callbacks) return
+                                val previous = current[controller.sessionToken]
+                                val metadata =
+                                    previous?.takeUnless { it.transitioning }?.metadata ?: runCatching { controller.metadata }.getOrNull()
+                                update(controller, state, metadata)
+                                publish()
+                            }
 
                             override fun onSessionDestroyed() {
-                                callbacks.remove(controller)?.let { unregister { controller.unregisterCallback(it) } }
-                                update()
+                                val removed = callbacks.remove(controller) ?: return
+                                unregister { controller.unregisterCallback(removed) }
+                                current.remove(controller.sessionToken)
+                                publish()
                             }
                         }
-                    if (runCatching { controller.registerCallback(callback) }.isSuccess) callbacks[controller] = callback
+                    if (runCatching { controller.registerCallback(callback) }.isSuccess) {
+                        callbacks[controller] = callback
+                        update(
+                            controller,
+                            runCatching { controller.playbackState }.getOrNull(),
+                            runCatching { controller.metadata }.getOrNull(),
+                        )
+                    }
                 }
-                update()
+                current.keys.retainAll(callbacks.keys.map { it.sessionToken }.toSet())
+                publish()
             }
         try {
             manager.addOnActiveSessionsChangedListener(changes, listener)

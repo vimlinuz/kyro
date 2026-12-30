@@ -64,7 +64,7 @@ internal fun Progress(
     val ticks =
         remember(media, duration, running, pixels, times) {
             flow {
-                val moving = media.playing && state.lastPositionUpdateTime > 0 && state.playbackSpeed > 0f
+                val moving = !media.transitioning && media.playing && state.lastPositionUpdateTime > 0 && state.playbackSpeed > 0f
                 do {
                     val elapsed = if (moving) SystemClock.elapsedRealtime() - state.lastPositionUpdateTime else 0L
                     val position = (state.position + (elapsed * state.playbackSpeed).toLong()).coerceIn(0L, duration)
