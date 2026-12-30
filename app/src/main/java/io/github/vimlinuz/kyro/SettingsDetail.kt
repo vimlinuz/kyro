@@ -94,8 +94,17 @@ internal fun SettingsDetail(
             else -> {}
         }
     }
-    val overview = if (section == Section.Clock) clockOverview(widgetTab, values.linkedClock) else settings
-    val rows = rememberSettingRows(overview, settings.getOrNull(start))
+    val overview =
+        remember(settings, section, widgetTab, values) {
+            if (section == Section.Clock) {
+                clockOverview(widgetTab, values.linkedClock)
+            } else {
+                settings.filter { it.prerequisite(values) == null }
+            }
+        }
+    val target = settings.getOrNull(start)
+    val prerequisite = target?.prerequisite(values)
+    val rows = rememberSettingRows(overview, prerequisite ?: target)
     LazyColumn(
         Modifier.fillMaxSize().background(Color.Black),
         state = rows.list,
@@ -117,13 +126,7 @@ internal fun SettingsDetail(
                 }
 
                 is Toggle -> {
-                    if ((setting == notificationActions || setting == dismissal) && values[previews.key] != true) {
-                        if (setting == notificationActions) {
-                            Text("Enable notifications in app menus to configure actions and dismissal.")
-                        }
-                    } else {
-                        SettingToggle(setting, values)
-                    }
+                    SettingToggle(setting, values)
                 }
 
                 is Scale -> {
@@ -155,6 +158,13 @@ internal fun SettingsDetail(
                     TextButton({ picker = true }, enabled = values[widgetsPaused] != true) { Text("Add widget") }
                     if (picker) WidgetPicker(widgets) { picker = false }
                 }
+            }
+            if (setting == prerequisite) {
+                Text(
+                    "Turn on ${setting.title} to change ${target?.title}.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         if (section == Section.Notifications) {

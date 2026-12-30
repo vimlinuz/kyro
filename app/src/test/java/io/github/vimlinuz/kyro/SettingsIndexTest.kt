@@ -1,5 +1,7 @@
 package io.github.vimlinuz.kyro
 
+import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,5 +51,17 @@ class SettingsIndexTest {
             }
         }
         assertEquals(widgetClockVisibility, clockOverview(true, true))
+    }
+
+    @Test fun hiddenDetailsPointSearchToTheirParentControl() {
+        val values = mutablePreferencesOf(stringPreferencesKey(railSide.key) to "Off")
+        assertEquals(railSide, railHeight.prerequisite(values))
+        assertEquals(chargingAnimation, chargingSize.prerequisite(values))
+        assertEquals(previews, dismissal.prerequisite(values))
+        assertEquals(previews, notificationActions.prerequisite(values))
+        values[previews.key] = true
+        values[stringPreferencesKey(chargingAnimation.key)] = "Bolt"
+        values[stringPreferencesKey(railSide.key)] = "Both"
+        assertTrue(listOf(railHeight, chargingSize, dismissal, notificationActions).all { it.prerequisite(values) == null })
     }
 }

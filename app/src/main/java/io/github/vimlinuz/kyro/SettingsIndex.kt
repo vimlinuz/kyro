@@ -53,7 +53,17 @@ internal class Scale(
     val unit: String,
 ) : Setting(title)
 
+internal val railSide = Pick("rail", "Alphabet edge", "Both", listOf("Both", "Left", "Right", "Off"), "rail")
 internal val railHeight = Scale("railHeight", "Alphabet rail height", 100, 50..100, "%")
+
+// Search stays complete even when a parent control currently hides its details.
+internal fun Setting.prerequisite(values: Preferences): Setting? =
+    when (this) {
+        chargingSize -> chargingAnimation.takeIf { values.choice(it.key, it.default) == it.default }
+        railHeight -> railSide.takeIf { values.choice(it.key, it.default) == "Off" }
+        notificationActions, dismissal -> previews.takeUnless { values[it.key] == true }
+        else -> null
+    }
 
 internal object AddWidget : Setting("Add widget")
 
@@ -84,7 +94,7 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 add(Scale("icons", "Icon size", 32, 24..48, "dp"))
                 add(Scale("text", "App label size", 17, 14..22, "sp"))
                 add(Pick("spacing", "Row height", "Auto", listOf("Auto", "48", "56", "64", "72"), "spacing"))
-                add(Pick("rail", "Alphabet edge", "Both", listOf("Both", "Left", "Right", "Off"), "rail"))
+                add(railSide)
                 add(railHeight)
                 add(Pick("font", "App typeface", "System", fonts, "font"))
                 add(FontImport("font"))
