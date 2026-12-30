@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 internal val chargingAnimation =
@@ -107,23 +108,22 @@ internal fun ChargingAnimation(
                 val radius = 12 * unit
                 val ringOrigin = Offset(size.width / 2, size.height / 2) - Offset(radius, radius)
                 val ringSize = Size(radius * 2, radius * 2)
+                val tip =
+                    if (style == "Charge ring") {
+                        val angle = percent * (2 * PI / 100)
+                        Offset(size.width / 2 + radius * sin(angle).toFloat(), size.height / 2 - radius * cos(angle).toFloat())
+                    } else {
+                        Offset.Zero
+                    }
                 onDrawBehind {
                     if (style == "Bolt") return@onDrawBehind
                     val t = progress.value
                     when (style) {
                         "Charge ring" -> {
-                            drawCircle(ink, radius, alpha = 0.2f, style = stroke)
+                            drawCircle(ink, radius, alpha = 0.35f, style = stroke)
                             drawArc(ink, -90f, percent * 3.6f, false, ringOrigin, ringSize, style = stroke)
-                            drawArc(
-                                ink,
-                                t * 360f,
-                                24f,
-                                false,
-                                ringOrigin - Offset(3 * unit, 3 * unit),
-                                Size(30 * unit, 30 * unit),
-                                style = stroke,
-                                alpha = 0.9f,
-                            )
+                            val pulse = sin(PI * t).toFloat()
+                            drawCircle(ink, (1.3f + 1.2f * pulse * pulse) * unit, tip)
                         }
 
                         "Ripple" -> {
