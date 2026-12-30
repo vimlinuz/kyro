@@ -8,12 +8,11 @@ internal val searchPrefixes = booleanPreferencesKey("searchPrefixes")
 internal enum class SearchPrefix(
     val symbol: Char,
     val label: String,
-    val provider: Provider? = null,
 ) {
     Contacts('@', "Contacts"),
     Files('/', "Files"),
     Calculator('=', "Calculator"),
-    Settings(':', "System settings", Provider.Settings),
+    Settings(':', "System settings"),
     Web('?', "Web search"),
     ;
 

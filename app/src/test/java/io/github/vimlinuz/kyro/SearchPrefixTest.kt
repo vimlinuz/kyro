@@ -21,12 +21,21 @@ class SearchPrefixTest {
     @Test fun contactPrefixAndRegularSearchAreIndependent() {
         val values = mutablePreferencesOf(searchContacts to false)
         assertEquals(SearchPrefix.Contacts, values.prefixFor("@alex"))
-        assertNull(SearchPrefix.Contacts.provider)
         assertEquals(false, Provider.Contacts in values.providers())
         values[searchContacts] = true
         values[SearchPrefix.Contacts.key] = false
         assertNull(values.prefixFor("@alex"))
         assertEquals(true, Provider.Contacts in values.providers())
+    }
+
+    @Test fun settingsPrefixAndRegularSearchAreIndependent() {
+        val values = mutablePreferencesOf()
+        assertEquals(SearchPrefix.Settings, values.prefixFor(":wifi"))
+        assertEquals(false, Provider.Settings in values.providers())
+        values[Provider.Settings.key] = true
+        values[SearchPrefix.Settings.key] = false
+        assertNull(values.prefixFor(":wifi"))
+        assertEquals(true, Provider.Settings in values.providers())
     }
 
     @Test fun masterSwitchPreservesPreferencesAndWebConsentIsLocal() {

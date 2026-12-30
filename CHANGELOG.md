@@ -4,7 +4,7 @@
 
 ### Search
 
-- Choose individual search prefixes for contacts, files, calculations, Android settings and web search. System settings and web search start off.
+- Choose individual search prefixes for contacts, files, calculations, Android settings and web search. Use `@` and `:` independently of regular contact and settings results. Regular System settings results and web search start off.
 
 ### Interaction and accessibility
 

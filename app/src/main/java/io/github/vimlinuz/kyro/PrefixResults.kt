@@ -40,11 +40,6 @@ internal fun PrefixResults(
     LaunchedEffect(raw, submitted) {
         if (submitted != null && submitted != raw) consume()
     }
-    val required = prefix.provider
-    if (required != null && required !in values.providers()) {
-        EmptyState("Enable ${required.label} in Search and history")
-        return
-    }
 
     fun external(
         label: String,

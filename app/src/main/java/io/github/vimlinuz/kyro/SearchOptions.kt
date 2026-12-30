@@ -152,7 +152,7 @@ private fun PrefixOptions(
                 val note =
                     when {
                         prefix == SearchPrefix.Contacts -> "Works even when Contacts is off in regular search."
-                        prefix.provider != null && prefix.provider !in values.providers() -> "Requires ${prefix.provider.label} above"
+                        prefix == SearchPrefix.Settings -> "Works even when System settings is off in regular search."
                         prefix == SearchPrefix.Web -> "Only sends your query to a search app when you tap the result or press Go"
                         else -> null
                     }

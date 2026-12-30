@@ -75,7 +75,7 @@ Start a query with a symbol to search one category. Delete the symbol to return 
 | `@alex`       | Find contacts after two characters. Grant access when prompted. Leave Contacts off under Search providers for @ only.                                            |
 | `/report`     | Choose a folder under **Choose prefixes** first. After two characters, match up to 20 filenames directly in that folder. Use **Forget folder** to revoke access. |
 | `=1250 * 12%` | Calculate locally. Tap the answer or press Go to copy it. Supports arithmetic, parentheses and percentages.                                                      |
-| `:wifi`       | Search Android settings. Turn on **System settings** first.                                                                                                      |
+| `:wifi`       | Search Android settings even when **System settings** is off under Search providers.                                                                             |
 | `?weather`    | Hand a query to a compatible web search app only on tap or Go. Off by default.                                                                                   |
 
 ## Manage apps
