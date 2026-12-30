@@ -102,7 +102,6 @@ internal fun SettingsDetail(
         }
         val note =
             when (section) {
-                Section.Music -> "Tap to open the player. Swipe artwork to skip. Long-press to switch players."
                 Section.Gestures -> "If you change long press, tap an empty spot on Home for settings."
                 Section.Widgets -> "Opacity requires a separate widget background."
                 else -> null

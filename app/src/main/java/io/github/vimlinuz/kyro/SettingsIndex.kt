@@ -17,7 +17,7 @@ internal enum class Section(
         R.drawable.settings_search,
         "contacts providers order system settings clear usage history recent frequent apps",
     ),
-    Music("Music", "Components", R.drawable.settings_music),
+    Music("Music", "Components", R.drawable.settings_music, "layout presets compact minimal standard detailed progress widgets"),
     Widgets("Widgets", "Components", R.drawable.settings_widgets),
     Manage("Manage apps", "General", R.drawable.settings_apps, "hide hidden show restore search aliases"),
     Backup("Backup and restore", "General", R.drawable.settings_backup, "export import settings file"),
@@ -108,22 +108,12 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 }
                 add(Toggle(vibrate, "Gesture feedback"))
             },
-        Section.Music to
-            listOf(
-                Toggle(homeProgress, "Home progress bar", false),
-                Toggle(homeTimes, "Home playback times", false),
-                Toggle(hideMusic, "Hide music without a session", false),
-                Pick("pauseTimeout", "Hide after pause", "Never", listOf("Never", "1", "5", "15", "30", "60"), "timeout"),
-                Toggle(artworkColor, "Use artwork colors", false),
-            ),
+        Section.Music to MusicPage.Home.settings + pauseTimeout,
         Section.Widgets to
             listOf(
                 AddWidget,
                 Toggle(widgetClock, "Show clock"),
                 Toggle(widgetDate, "Show date"),
-                Toggle(widgetMusic, "Show music controls"),
-                Toggle(widgetProgress, "Music progress bar", false),
-                Toggle(widgetTimes, "Music playback times", false),
                 Scale("widgetRadius", "Corner radius", 0, 0..32, "dp"),
                 Scale("widgetOpacity", "Background opacity", 100, 0..100, "%"),
                 Scale("widgetGap", "Widget spacing", 16, 0..32, "dp"),

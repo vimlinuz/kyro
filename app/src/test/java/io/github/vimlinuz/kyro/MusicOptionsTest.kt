@@ -37,6 +37,18 @@ class MusicOptionsTest {
         assertEquals(mutablePreferencesOf(widgetTimes to true), prefs)
     }
 
+    @Test fun backupKeepsBothConfigurations() {
+        home.applyPreset(prefs, MusicPreset.Minimal)
+        widgets.applyPreset(prefs, MusicPreset.Detailed)
+        prefs[widgets.swipe.key] = false
+        prefs[home.enabled.key] = false
+        prefs[widgets.tint.key] = true
+        val restored = SettingsBackup.decode(SettingsBackup.encode(prefs).inputStream())
+        assertEquals(prefs, restored)
+        assertEquals(MusicPreset.Minimal, home.read(restored).preset)
+        assertEquals(MusicPreset.Detailed, widgets.read(restored).preset)
+    }
+
     @Test fun emptyLayoutHasNoContent() {
         val options = home.read(prefs)
         assertFalse(options.copy(enabled = false).visible)

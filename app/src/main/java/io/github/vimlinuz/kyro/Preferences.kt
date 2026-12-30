@@ -176,6 +176,10 @@ internal fun LauncherSettings(
                     }
                 }
 
+                Section.Music -> {
+                    MusicSettings(values, start)
+                }
+
                 Section.Backup -> {
                     BackupSettings(values)
                 }

@@ -16,7 +16,7 @@ import java.util.zip.CRC32
 internal object SettingsBackup {
     private const val MAGIC = "Kyro settings 1"
     private const val LIMIT = 1024 * 1024
-    private val controls = settingsIndex(33).values.flatten()
+    private val controls = settingsIndex(33).values.flatten() + MusicPage.Widgets.settings
     private val toggles =
         controls.filterIsInstance<Toggle>().map { it.key.name } - widgetsPaused.name +
             Provider.entries.map { it.key.name }
