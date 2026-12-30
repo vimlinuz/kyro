@@ -2,7 +2,7 @@
 
 Kyro uses the system wallpaper’s primary color and
 wallpaper dimming to choose light or dark text. If Android supplies no color,
-Kyro keeps light text. **Home and clock → Immersive home** hides both system
+Kyro keeps light text. **Home screen → Immersive home** hides both system
 bars on Home. Swipe from the screen edge to reveal them temporarily.
 **App drawer → Row height → Auto** adapts spacing to the screen and icon size.
 
@@ -11,12 +11,16 @@ then tap the result to open its section. Tap an option to choose a value in a
 bottom sheet. Sliders preview changes as you drag and save on release. Use the
 reset arrow beside a changed preference to restore its default.
 
-**Home and clock** previews
-the clock over the current wallpaper. Choose a vertical position and alignment,
-select a date preset or enter a pattern such as `EEE, MMM d`. On Home or Widgets, tap the clock
-to open alarms, hold it for timers or tap the date to open today in your calendar. Tap **Next alarm** on Widgets to open the scheduled alarm when its app supports it. Kyro needs no calendar permission.
+**Home screen** previews the clock over the current wallpaper as you change the content position and wallpaper dimming.
 
-Under **Home and clock → Charging animation**, choose a pulsing **Bolt**, expanding **Ripple** arcs, rising **Flow** dots, a **Breathe** line that expands and contracts or **Rise** chevrons that drift upward. **Charge ring** pulses at the current battery level on the circle. Tap **Preview charging animation** for a short sample. The effect loops just above the navigation area while Home is in focus and Android reports active charging. It stops when charging pauses or finishes, when you leave Home or when system animations are disabled. Choose **Off** (the default) to disable it. Samsung and other manufacturers may still show their own plug-in animation.
+**Clock and date** has separate **Home** and **Widgets** tabs. Select a stacked or inline clock, set its size, typeface and alignment, and choose a date preset or enter a pattern such as `EEE, MMM d`. Each tab has its own switches for the clock, date and next alarm. The preview uses an example alarm. The launcher only shows an alarm when Android reports one.
+
+In **Clock and date** and **Music**, open **Widgets → Use Home settings** to link that component. This is off by default. Visibility stays separate. Switch sharing off to recover your saved Widgets settings.
+
+On Home or Widgets, tap the clock
+to open alarms, hold it for timers or tap the date to open today in your calendar. Tap **Next alarm** to open the scheduled alarm when its app supports it. Kyro needs no calendar permission.
+
+Under **Home screen → Charging animation**, choose a pulsing **Bolt**, expanding **Ripple** arcs, rising **Flow** dots, a **Breathe** line that expands and contracts or **Rise** chevrons that drift upward. **Charge ring** pulses at the current battery level on the circle. Tap **Preview charging animation** for a short sample. The effect loops just above the navigation area while Home is in focus and Android reports active charging. It stops when charging pauses or finishes, when you leave Home or when system animations are disabled. Choose **Off** (the default) to disable it. Samsung and other manufacturers may still show their own plug-in animation.
 
 **App drawer** previews two visible apps. Each screen
 can import its own local TTF or OTF file (up to 16 MB). A new import replaces
@@ -90,7 +94,7 @@ Choose **Restore from file** and confirm to replace those preferences. A backup 
 
 ## Music layout
 
-Open **Settings → Music** and select **Home** or **Widgets**. Each page has its own settings. The preview uses a sample track and works without notification access. To control real playback, grant notification access in **Setup and permissions**.
+Open **Settings → Music** and select **Home** or **Widgets**. Linking the Widgets tab to Home shares layout, colors and gestures. **Show music widget** and **Hide without a session** stay separate. The pause timeout applies to both pages. The preview uses a sample track and works without notification access. To control real playback, grant notification access in **Setup and permissions**.
 
 Choose a **Layout** to start.
 
@@ -107,8 +111,8 @@ By default the widget disappears when there’s no session. **Hide after pause**
 
 The bar updates roughly once per pixel during playback. Dragging follows your finger directly. With only the times visible, the display updates once per playback second. Hiding both stops periodic progress updates without pausing your music.
 
-## Widgets page clock
+## Widgets page
 
 In **Settings → Widgets**, turn off **Show Edit button** to remove the toolbar and reclaim its space. You can still add widgets from Settings. Turn the button back on to move, resize or remove widgets.
 
-Choose an inline or stacked clock, set its size and alignment, and preview changes above the controls. Typeface, time format and date format follow Home by default. Choose a different font, import one, switch between 12 and 24 hours or enter a custom date without changing Home. The next alarm uses the Widgets time format. You can hide the clock, date and alarm separately. If Home hides the date, choose a specific Widgets date format to show it here.
+Under **Clock and date → Widgets**, the typeface, time format and date format each have a **Follow Home** option. Use these to share just one or two choices while keeping your own clock layout, size and alignment. The next alarm uses the Widgets time format.

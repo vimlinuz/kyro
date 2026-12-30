@@ -4,6 +4,9 @@
 
 ### Interaction and accessibility
 
+- Configure **Clock and date** and **Music** with separate Home and Widgets previews. Each component can follow Home while keeping visibility independent. Turning off sharing restores the previous Widgets choices.
+- Choose an inline or stacked Home clock and show or hide the time, date and next alarm separately. Find wallpaper and charging controls under **Home screen**.
+
 - Customize music gestures independently on Home and Widgets. The artwork, track text and music buttons now use the clock’s subtle press feedback.
 - Adjust the alphabet rail height on either edge to reach more letters with a shorter swipe.
 - Choose a looping charging effect at the bottom of Home. Bolt, Charge ring, Ripple, Flow, Breathe and Rise run only during active charging. The default remains Off.
