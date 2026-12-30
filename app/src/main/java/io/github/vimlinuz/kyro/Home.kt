@@ -58,6 +58,14 @@ internal fun Home(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = BiasAlignment(0f, LocalOptions.current.bias())) {
         val prefs = LocalOptions.current
+        val portSpace =
+            if (prefs.choice(chargingAnimation.key, chargingAnimation.default) != chargingAnimation.default &&
+                motionEnabled()
+            ) {
+                24.dp
+            } else {
+                0.dp
+            }
         val alignment =
             when (prefs.choice("alignment", "Center")) {
                 "Start" -> Alignment.Start;
@@ -84,7 +92,8 @@ internal fun Home(
             Modifier
                 .fillMaxWidth()
                 .animateContentSize(spring(dampingRatio = 1f, stiffness = 480f))
-                .padding(horizontal = 28.dp, vertical = 12.dp),
+                .padding(horizontal = 28.dp, vertical = 12.dp)
+                .padding(top = if (prefs.bias() == 0f) portSpace else 0.dp, bottom = portSpace),
             horizontalAlignment = alignment,
         ) {
             Clock(scale, use24)

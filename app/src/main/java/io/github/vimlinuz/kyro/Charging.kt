@@ -5,20 +5,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,22 +23,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlin.math.PI
+import kotlin.math.sin
 
 internal val chargingAnimation =
-    Pick("chargingAnimation", "Charging animation", "Off", listOf("Off", "Bolt", "Charge ring", "Ripple"), "battery power")
+    Pick("chargingAnimation", "Charging animation", "Off", listOf("Off", "Bolt", "Charge ring", "Ripple", "Flow"), "battery power port")
+
+internal fun chargingPercent(
+    status: Int,
+    level: Int,
+    scale: Int,
+): Int? {
+    if (status != BatteryManager.BATTERY_STATUS_CHARGING || scale <= 0 || level !in 0..scale) return null
+    return (level * 100L / scale).toInt()
+}
 
 @Composable
 internal fun BoxScope.ChargingIndicator(style: String) {
-    if (style == chargingAnimation.default || !motionEnabled()) return
+    if (style == chargingAnimation.default || !motionEnabled() || !LocalWindowInfo.current.isWindowFocused) return
     val context = LocalContext.current
     var level by remember { mutableStateOf<Int?>(null) }
     LifecycleResumeEffect(context) {
@@ -52,30 +63,21 @@ internal fun BoxScope.ChargingIndicator(style: String) {
                     intent: Intent,
                 ) {
                     level =
-                        if (intent.action == BatteryManager.ACTION_CHARGING) {
-                            context
-                                .getSystemService(BatteryManager::class.java)
-                                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                                ?.takeIf { it in 0..100 }
-                        } else {
-                            null
-                        }
+                        chargingPercent(
+                            intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1),
+                            intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
+                            intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1),
+                        )
                 }
             }
-        context.registerReceiver(
-            receiver,
-            IntentFilter(BatteryManager.ACTION_CHARGING).apply {
-                addAction(BatteryManager.ACTION_DISCHARGING)
-            },
-        )
+        // This sticky broadcast also reports a cable connected before Home became visible.
+        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         onPauseOrDispose {
             context.unregisterReceiver(receiver)
             level = null
         }
     }
-    level?.let { percent ->
-        ChargingAnimation(style, percent, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) { level = null }
-    }
+    level?.let { ChargingAnimation(style, it, Modifier.align(Alignment.BottomCenter)) }
 }
 
 @Composable
@@ -83,40 +85,71 @@ internal fun ChargingAnimation(
     style: String,
     percent: Int,
     modifier: Modifier,
-    finished: () -> Unit,
 ) {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(2000, easing = LinearEasing))
-        finished()
-    }
+    val cycle = rememberInfiniteTransition(label = "Charging")
+    val progress =
+        cycle.animateFloat(
+            0f,
+            1f,
+            infiniteRepeatable(tween(2400, easing = LinearEasing)),
+            label = "Port pulse",
+        )
+    val ink = LocalContentColor.current
     Box(
         modifier
-            .size(80.dp)
-            .graphicsLayer {
-                val t = progress.value
-                alpha = minOf(t / 0.12f, (1f - t) / 0.2f, 1f)
-                if (style == "Bolt") translationY = 20.dp.toPx() * (1f - alpha)
-            }.background(Color.Black.copy(alpha = 0.88f), CircleShape)
+            .size(88.dp, 36.dp)
+            .semantics { contentDescription = "Charging, $percent%" }
+            .graphicsLayer()
             .drawWithCache {
-                val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
+                val unit = 1.dp.toPx()
+                val stroke = Stroke(1.6f * unit, cap = StrokeCap.Round)
+                val port = Offset(size.width / 2, size.height - 3 * unit)
+                val radius = 12 * unit
+                val ringOrigin = Offset(size.width / 2, size.height / 2) - Offset(radius, radius)
+                val ringSize = Size(radius * 2, radius * 2)
                 onDrawBehind {
+                    if (style == "Bolt") return@onDrawBehind
                     val t = progress.value
                     when (style) {
                         "Charge ring" -> {
-                            drawCircle(Color.White.copy(alpha = 0.2f), style = stroke)
-                            drawArc(Color.White, -90f, 3.6f * percent * (t / 0.52f).coerceAtMost(1f), false, style = stroke)
+                            drawCircle(ink, radius, alpha = 0.2f, style = stroke)
+                            drawArc(ink, -90f, percent * 3.6f, false, ringOrigin, ringSize, style = stroke)
+                            drawArc(
+                                ink,
+                                t * 360f,
+                                24f,
+                                false,
+                                ringOrigin - Offset(3 * unit, 3 * unit),
+                                Size(30 * unit, 30 * unit),
+                                style = stroke,
+                                alpha = 0.9f,
+                            )
                         }
 
                         "Ripple" -> {
-                            repeat(2) { index ->
-                                val phase = ((t - index * 0.22f) / 0.75f).coerceIn(0f, 1f)
-                                drawCircle(
-                                    Color.White,
-                                    size.minDimension * (0.35f + 0.15f * phase),
-                                    alpha = if (phase == 0f) 0f else 1f - phase,
+                            repeat(3) { i ->
+                                val phase = (t + i / 3f) % 1f
+                                val r = (3 + 28 * phase) * unit
+                                drawArc(
+                                    ink,
+                                    192f,
+                                    156f,
+                                    false,
+                                    port - Offset(r, r),
+                                    Size(2 * r, 2 * r),
+                                    alpha = sin(PI * phase).toFloat() * (1 - phase),
                                     style = stroke,
                                 )
+                            }
+                        }
+
+                        "Flow" -> {
+                            for (lane in -1..1) {
+                                repeat(3) { i ->
+                                    val phase = (t + i / 3f + (lane + 1) * 0.13f) % 1f
+                                    val point = port + Offset(lane * (4 + phase * 10) * unit, -30 * phase * unit)
+                                    drawCircle(ink, 1.6f * unit, point, alpha = sin(PI * phase).toFloat())
+                                }
                             }
                         }
                     }
@@ -124,9 +157,16 @@ internal fun ChargingAnimation(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (style == "Bolt") Icon(painterResource(R.drawable.bolt), "Charging", tint = Color.White)
-            Text("$percent%", color = Color.White, fontSize = 16.sp, fontFamily = mono)
+        if (style == "Bolt") {
+            Icon(
+                painterResource(R.drawable.bolt),
+                null,
+                Modifier.graphicsLayer {
+                    val pulse = sin(PI * progress.value).toFloat()
+                    alpha = 0.46f + 0.54f * pulse
+                    translationY = (0.5f - pulse) * 6.dp.toPx()
+                },
+            )
         }
     }
 }

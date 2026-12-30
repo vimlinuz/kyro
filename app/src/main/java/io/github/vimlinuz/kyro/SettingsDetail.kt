@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +49,8 @@ internal fun SettingsDetail(
     widgets: WidgetController,
 ) {
     val chargeStyle = values.choice(chargingAnimation.key, chargingAnimation.default)
-    var playChargingPreview by remember(chargeStyle) { mutableStateOf(false) }
+    val allowPreview = motionEnabled()
+    var playChargingPreview by remember(chargeStyle, allowPreview) { mutableStateOf(false) }
     var draft by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val dim = LocalDimPreview.current
     DisposableEffect(Unit) { onDispose { dim.value = null } }
@@ -62,8 +64,12 @@ internal fun SettingsDetail(
             Section.Home -> {
                 WallpaperContent {
                     Box(Modifier.fillMaxWidth().height(176.dp)) {
-                        if (playChargingPreview && chargeStyle != chargingAnimation.default) {
-                            ChargingAnimation(chargeStyle, 72, Modifier.align(Alignment.Center)) { playChargingPreview = false }
+                        if (playChargingPreview && allowPreview) {
+                            LaunchedEffect(chargeStyle) {
+                                kotlinx.coroutines.delay(4800)
+                                playChargingPreview = false
+                            }
+                            ChargingAnimation(chargeStyle, 72, Modifier.align(Alignment.BottomCenter))
                         } else {
                             HomePreview(preview)
                         }
@@ -93,7 +99,9 @@ internal fun SettingsDetail(
                 is Pick -> {
                     OptionPicker(setting, values)
                     if (setting == chargingAnimation && chargeStyle != chargingAnimation.default) {
-                        TextButton({ playChargingPreview = true }, enabled = !playChargingPreview) { Text("Preview charging animation") }
+                        TextButton({ playChargingPreview = true }, enabled = !playChargingPreview && allowPreview) {
+                            Text("Preview charging animation")
+                        }
                     }
                 }
 
