@@ -25,6 +25,7 @@ internal class Players(
     val current: Media?,
     val sessions: List<Media>,
     val expired: Boolean,
+    val automatic: Boolean,
     val select: (Media?) -> Unit,
 )
 
@@ -50,7 +51,7 @@ internal fun rememberPlayers(
     LaunchedEffect(expired, sessions) {
         if (expired && sessions.any { it.playing }) chosen = null
     }
-    return Players(current, sessions, expired) { chosen = it?.controller?.sessionToken }
+    return Players(current, sessions, expired, automatic = manual == null) { chosen = it?.controller?.sessionToken }
 }
 
 @Composable

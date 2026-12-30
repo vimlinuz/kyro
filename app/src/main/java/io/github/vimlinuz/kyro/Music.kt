@@ -131,33 +131,7 @@ private fun NowPlaying(
     val context = LocalContext.current
     var switching by remember { mutableStateOf(false) }
     if (switching) {
-        AlertDialog(onDismissRequest = { switching = false }, title = { Text("Music player") }, text = {
-            Column {
-                TextButton({
-                    players.select(null)
-                    switching = false
-                }) { Text("Automatic") }
-                players.sessions.forEach { player ->
-                    val name = player.controller.packageName
-                    val label =
-                        remember(name) {
-                            runCatching {
-                                context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(name, 0)).toString()
-                            }.getOrDefault(name)
-                        }
-                    TextButton({
-                        players.select(player)
-                        switching = false
-                    }) {
-                        Text(
-                            label + " · " + (player.metadata?.description?.title ?: "Paused"),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }, confirmButton = { TextButton({ switching = false }) { Text("Close") } })
+        PlayerPicker(players) { switching = false }
     }
 
     fun perform(action: MusicAction) {
