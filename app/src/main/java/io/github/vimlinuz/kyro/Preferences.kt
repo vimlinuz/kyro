@@ -61,6 +61,7 @@ internal val Context.preferences by preferencesDataStore(
 internal val twentyFour = booleanPreferencesKey("clock24")
 internal val homeProgress = booleanPreferencesKey("homeProgress")
 internal val homeTimes = booleanPreferencesKey("homeTimes")
+internal val widgetEditButton = booleanPreferencesKey("widgetEditButton")
 internal val widgetClock = booleanPreferencesKey("widgetClock")
 internal val widgetDate = booleanPreferencesKey("widgetDate")
 internal val widgetMusic = booleanPreferencesKey("widgetMusic")

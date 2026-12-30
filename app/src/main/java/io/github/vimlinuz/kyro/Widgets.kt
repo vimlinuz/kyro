@@ -72,11 +72,13 @@ internal fun Widgets(
     val scroll = rememberScrollState()
 
     val paused = values[widgetsPaused] == true
-    var edit by rememberSaveable(paused) { mutableStateOf(false) }
+    val showEdit = !paused && values[widgetEditButton] != false
+    var editing by rememberSaveable(showEdit) { mutableStateOf(false) }
+    val edit = showEdit && editing
     var picker by rememberSaveable(paused) { mutableStateOf(false) }
-    BackHandler(active && edit) { edit = false }
+    BackHandler(active && edit) { editing = false }
     Column(Modifier.fillMaxSize()) {
-        if (!paused) {
+        if (showEdit) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = if (edit) Arrangement.SpaceBetween else Arrangement.End,
@@ -87,7 +89,7 @@ internal fun Widgets(
                         Text("Add widget", Modifier.padding(start = 8.dp))
                     }
                 }
-                TextButton({ edit = !edit }) { Text(if (edit) "Done" else "Edit") }
+                TextButton({ editing = !edit }) { Text(if (edit) "Done" else "Edit") }
             }
         }
         Column(

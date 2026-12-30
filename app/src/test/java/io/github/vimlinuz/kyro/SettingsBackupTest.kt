@@ -21,7 +21,7 @@ class SettingsBackupTest {
         )
 
     @Test fun restoresIndependentHomeAndWidgetVisibility() {
-        val keys = listOf(homeProgress, homeTimes, widgetClock, widgetDate, widgetMusic, widgetProgress, widgetTimes)
+        val keys = listOf(homeProgress, homeTimes, widgetEditButton, widgetClock, widgetDate, widgetMusic, widgetProgress, widgetTimes)
         val prefs = preferencesOf(*keys.map { it to false }.toTypedArray())
         val decoded = SettingsBackup.decode(SettingsBackup.encode(prefs).inputStream())
         keys.forEach { assertEquals(false, decoded[it]) }

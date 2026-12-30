@@ -112,6 +112,7 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
         Section.Widgets to
             listOf(
                 AddWidget,
+                Toggle(widgetEditButton, "Show Edit button"),
                 Toggle(widgetClock, "Show clock"),
                 Toggle(widgetDate, "Show date"),
                 Scale("widgetRadius", "Corner radius", 0, 0..32, "dp"),
