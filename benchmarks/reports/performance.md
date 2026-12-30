@@ -53,3 +53,28 @@ Five `typeQuery` iterations per optimized build, highlighted first, with the sam
 Plain labels cut measured text work by about 52%. The traces recorded 11 annotated text measurements per highlighted burst and 7–10 simple text measurements per plain burst. These totals span several frames and cannot be subtracted from frame percentiles. Both sets of traces contained invalid scheduler states and dropped timestamps.
 
 Overall typing performance was inconclusive. Median CPU frame time barely changed and p95 moved in opposite directions for CPU duration and deadline overrun. The earlier 81.5 ms CPU p95 on the same highlighted APK illustrates run-to-run variation. Keep plain labels for simplicity.
+
+## Visible pages and search input · Galaxy A32 · Android 13
+
+The [main control](../history/2026-12-30-46f6a38.json) and [32 ms drawer experiment](../history/2026-12-30-f7fa866-scrub32.json) each ran five iterations per scenario on the same phone. Both used optimized builds and existing ART compilation. An interrupted instrumentation run produced no measurements and was excluded.
+
+| Interaction      | Control CPU p95 | Experiment CPU p95 | Control overrun p95 | Experiment overrun p95 |
+| ---------------- | --------------: | -----------------: | ------------------: | ---------------------: |
+| Open search      |         25.5 ms |            24.8 ms |             26.2 ms |                26.1 ms |
+| Type calc        |         77.6 ms |            68.0 ms |             92.8 ms |                78.3 ms |
+| Dismiss keyboard |         44.1 ms |            41.7 ms |             51.1 ms |                42.2 ms |
+| Scrub alphabet   |         22.4 ms |            30.6 ms |             17.7 ms |                24.5 ms |
+
+Typing and dismissal still exceed frame deadlines. The typing scenario measures frame duration during an input burst. It does not measure the delay between a keystroke and the first correct result. The differences combine input, lifecycle, icon and compilation changes. They do not isolate any single cause.
+
+During dismissal, median cumulative wait times across five Perfetto traces per build decreased for GPU completion fences (126.24 to 87.31 ms), buffer acquisition (225.33 to 206.02 ms) and UI handoff (242.28 to 210.35 ms). These overlapping phases vary with frame counts. Perfetto reported dropped timestamps and invalid scheduler states. Treat the numbers as diagnostic estimates.
+
+Settings produced the same cropped screenshot digest on reopening. A short smoke test opened Calculator, exercised search and widgets twice and observed zero Home frames over 15 idle seconds. The device was charging. No power saving or cold-start improvement is established by these checks.
+
+### Follow-up on alphabet scrubbing
+
+Both p95 metrics triggered regression alerts for the 32 ms experiment. The [80 ms retest](../history/2026-12-30-d5833e1-rail80.json) still measured 29.83 ms CPU p95 and 22.94 ms overrun. The [final isolated run](../history/2026-12-30-8e2176b-rail-settle.json) measured 21.68 ms CPU p95 and 16.02 ms overrun. It uses eight positions per letter for the 72 ms dwell timer. The wave continues to follow the finger, and release selects the final target immediately. This run stayed within the control thresholds, although its 65.68 ms p99 overrun shows that long frames remain.
+
+Only scrubbing was retested on the last two builds. An Android cold launch after the final in-place install reported 657 ms total time. This is a single observation with no matched cold-start control.
+
+The final optimized build matched the earlier Settings digest, rendered one frame in a 60-second idle sample and completed two more navigation cycles without a process restart. The phone remained connected to USB throughout.
