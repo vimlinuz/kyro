@@ -31,6 +31,8 @@ Kyro supports **Android 10 and newer on ARM64 devices**.
 
 **Moving from a debug or benchmark build?** Save a backup under **Settings → Backup and restore** before uninstalling it. Android requires a fresh install because the release uses a different signing key. [See what the backup includes](docs/guide.md#backup-and-restore).
 
+See the [configuration guide](docs/guide.md) to [change Home gestures](docs/guide.md#gestures), [style the clock](docs/guide.md#clock-and-date) or [choose search providers](docs/guide.md#search-and-history).
+
 ## Home gestures
 
 | Gesture                | Default action                     |
@@ -49,7 +51,7 @@ Android handles gestures that start on the navigation bar. Customize swipes in *
 
 - **Search** shows recent and frequent apps before you type. Try [search prefixes](docs/guide.md#search-prefixes) to calculate or find files. Add aliases, hide apps or clear launch history in settings. Long-press an app for App info and Android shortcuts, or enable [app action search](docs/guide.md#app-actions).
 - **Music** follows your active player. Tap the track to open its app or swipe the artwork to change tracks. Choose a [music layout](docs/guide.md#music-layout) for each page and turn on seeking or timestamps if you want them.
-- **Widgets** live on a separate page. Choose **Edit → Add widget** to place a widget from an installed app. Drag to move or resize it.
+- [**Widgets**](docs/guide.md#widgets-page) live on a separate page. Choose **Edit → Add widget** to place a widget from an installed app. Drag to move or resize it.
 - **Appearance** lets you adjust clock position, typography, wallpaper dimming, icons and spacing. Tap the clock for alarms, hold it for timers or tap the date for your calendar.
 
 ## Privacy and permissions
