@@ -14,7 +14,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -489,14 +488,7 @@ private fun HostedView(
                     },
                 )
 
-                if (edit) {
-                    Box(
-                        Modifier.matchParentSize().pointerInput(Unit) {
-                            // Prevent accidental launches while arranging widgets. Leave drags to the scroll container.
-                            detectTapGestures(onTap = {})
-                        },
-                    )
-                }
+                if (edit) WidgetEditShield()
                 if (edit && (horizontal || vertical)) {
                     val active = moving
                     val ink = MaterialTheme.colorScheme.primary

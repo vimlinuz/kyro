@@ -10,7 +10,10 @@ import android.provider.AlarmClock
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +35,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -139,25 +145,31 @@ internal fun Widgets(
                 .padding(horizontal = pageInset, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            WidgetClock(values)
-            Music(media, active && !picker, widgets = true)
-            if (values[showAlarm] != false) {
-                alarm?.let { next ->
-                    val time = DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", next.triggerTime)
-                    Text(
-                        "Next alarm    $time",
-                        Modifier
-                            .clickable(onClickLabel = "Open next alarm") {
-                                try {
-                                    next.showIntent?.send() ?: context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                                } catch (_: PendingIntent.CanceledException) {
-                                    context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                                }
-                            }.padding(vertical = 14.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center,
-                    )
+            Box {
+                val readOnly = if (edit) Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier
+                Column(readOnly, horizontalAlignment = Alignment.CenterHorizontally) {
+                    WidgetClock(values)
+                    Music(media, active && !picker && !edit, widgets = true)
+                    if (values[showAlarm] != false) {
+                        alarm?.let { next ->
+                            val time = DateFormat.format(if (use24) "EEE · HH:mm" else "EEE · hh:mm a", next.triggerTime)
+                            Text(
+                                "Next alarm    $time",
+                                Modifier
+                                    .clickable(onClickLabel = "Open next alarm") {
+                                        try {
+                                            next.showIntent?.send() ?: context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                                        } catch (_: PendingIntent.CanceledException) {
+                                            context.openExternal(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                                        }
+                                    }.padding(vertical = 14.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                 }
+                if (edit) WidgetEditShield()
             }
             if (paused) {
                 EmptyState("Android widgets are paused. Resume them in Settings → Widgets.")
@@ -179,3 +191,9 @@ internal fun Preferences.widgetClockFont() =
         "Imported" -> importedFont(this, "widgetClockFont")
         else -> font("widgetClockFont")
     }
+
+@Composable
+internal fun BoxScope.WidgetEditShield() {
+    // Hit-test above widget content while leaving drags to the scrolling parent.
+    Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures(onTap = {}) })
+}
