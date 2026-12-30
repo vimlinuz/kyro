@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +31,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
@@ -263,21 +265,24 @@ internal fun Search(
         }
         // Keep the top-anchored rows still while the keyboard slides over them.
         // Resize the viewport once at the destination, not on every IME frame.
-        LazyColumn(
-            trace?.results(viewport, matches.edit) ?: viewport,
-            state = list,
-        ) {
-            if (suggest) {
+        val resultsViewport = trace?.results(viewport, matches.edit) ?: viewport
+        if (suggest) {
+            // Recent and Frequent have at most three apps each. Compose them in one pass.
+            Column(resultsViewport.verticalScroll(rememberScrollState())) {
                 listOf("Recent" to recent, "Frequent" to frequent).forEach { (title, entries) ->
                     if (entries.isNotEmpty()) {
-                        item(title, contentType = "heading") { SearchHeading(title) }
-                        items(entries, key = { it.key }, contentType = { "app" }) {
-                            AppRow(it, catalog, launch, menu, badge, counts.forApp(it))
+                        SearchHeading(title)
+                        for (app in entries) {
+                            androidx.compose.runtime.key(app.key) {
+                                AppRow(app, catalog, launch, menu, badge, counts.forApp(app))
+                            }
                         }
                     }
                 }
-                return@LazyColumn
             }
+            return@Column
+        }
+        LazyColumn(resultsViewport, state = list) {
             for (provider in providers) {
                 when (provider) {
                     Provider.Apps -> {
