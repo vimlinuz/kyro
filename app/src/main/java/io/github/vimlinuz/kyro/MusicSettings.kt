@@ -91,7 +91,11 @@ internal fun MusicSettings(
         val rows = rememberSettingRows(overview, target, if (pinned) 0 else 1)
         Column(Modifier.fillMaxSize()) {
             if (pinned) MusicPreview(options)
-            LazyColumn(Modifier.fillMaxSize(), state = rows.list, contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = rows.list,
+                contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp),
+            ) {
                 if (!pinned) item("preview") { MusicPreview(options) }
                 items(rows.items, key = { it.title }, contentType = { it.javaClass }) { setting ->
                     when (setting) {
