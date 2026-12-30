@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    val needsMusic = remember(stored) { stored != null && MusicPage.entries.any { it.read(values).visible } }
                     val sessions =
                         remember {
                             kotlinx.coroutines.flow.flow {
@@ -189,7 +190,7 @@ class MainActivity : ComponentActivity() {
                                 emitAll(applicationContext.mediaSessions())
                             }
                         }
-                    val players by sessions.collectAsStateWithLifecycle(emptyList())
+                    val players = if (needsMusic) sessions.collectAsStateWithLifecycle(emptyList()).value else emptyList()
                     val media = rememberPlayers(players, values.choice("pauseTimeout", "Never"))
                     val menu =
                         remember {
