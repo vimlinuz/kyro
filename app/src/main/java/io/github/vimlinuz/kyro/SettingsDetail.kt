@@ -64,7 +64,9 @@ internal fun SettingsDetail(
             Section.Home -> {
                 WallpaperContent {
                     Box(Modifier.fillMaxWidth().height(176.dp)) {
-                        if (playChargingPreview && allowPreview) {
+                        if (allowPreview && chargeStyle != chargingAnimation.default &&
+                            (playChargingPreview || draft?.first == chargingSize.key)
+                        ) {
                             LaunchedEffect(chargeStyle) {
                                 kotlinx.coroutines.delay(4800)
                                 playChargingPreview = false

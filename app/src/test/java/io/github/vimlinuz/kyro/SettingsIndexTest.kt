@@ -13,6 +13,8 @@ class SettingsIndexTest {
         assertEquals(Section.Setup, index.findSettings("accessibility").single().section)
         val sizes = index.findSettings(" SIZE  clock ").map { (index.getValue(it.section)[it.index] as Scale).key }
         assertEquals(listOf("clockSize", "widgetClockSize"), sizes)
+        val charging = index.findSettings("charging size").single()
+        assertEquals(chargingSize, index.getValue(charging.section)[charging.index])
         assertTrue(index.findSettings("nonexistent").isEmpty())
     }
 

@@ -45,6 +45,17 @@ class SettingsBackupTest {
         assertNull(decoded[stringPreferencesKey("widgetClockFont")])
     }
 
+    @Test fun chargingSizeDefaultsToOriginalAndRestoresWithinBounds() {
+        val key = stringPreferencesKey(chargingSize.key)
+        assertEquals(1f, preferencesOf().chargingScale())
+        for (percent in listOf(50, 100, 150)) {
+            val data = SettingsBackup.encode(preferencesOf(key to percent.toString()))
+            assertEquals(percent / 100f, SettingsBackup.decode(data.inputStream()).chargingScale())
+        }
+        assertEquals(1.5f, preferencesOf(key to "200").chargingScale())
+        assertEquals(0.5f, preferencesOf(key to "0").chargingScale())
+    }
+
     @Test fun chargingAnimationDefaultsOffAndRestoresEveryStyle() {
         assertEquals("Off", chargingAnimation.default)
         val key = stringPreferencesKey(chargingAnimation.key)

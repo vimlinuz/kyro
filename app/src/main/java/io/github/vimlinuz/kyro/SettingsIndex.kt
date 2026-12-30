@@ -90,6 +90,7 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
                 add(Toggle(status, "Show status bar"))
                 add(Toggle(immersive, "Immersive home", false))
                 add(chargingAnimation)
+                add(chargingSize)
                 if (sdk >= 31) add(Toggle(accent, "System accent color", false))
             },
         Section.Drawer to
@@ -163,7 +164,8 @@ internal fun Map<Section, List<Setting>>.findSettings(query: String): List<Setti
                 add(SettingsResult(section))
             } else {
                 this@findSettings[section].orEmpty().forEachIndexed { index, setting ->
-                    val text = "$heading ${setting.title} ${setting.terms}".lowercase()
+                    val prefix = if (setting == chargingSize || setting == chargingAnimation) "home" else heading
+                    val text = "$prefix ${setting.title} ${setting.terms}".lowercase()
                     if (words.all { it in text }) add(SettingsResult(section, index))
                 }
             }

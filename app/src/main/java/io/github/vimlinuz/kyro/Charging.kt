@@ -34,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlin.math.PI
 import kotlin.math.cos
@@ -47,6 +48,13 @@ internal val chargingAnimation =
         listOf("Off", "Bolt", "Charge ring", "Ripple", "Flow", "Breathe", "Rise"),
         "battery power port",
     )
+
+internal val chargingSize = Scale("chargingSize", "Charging animation size", 100, 50..150, "%")
+
+internal fun Preferences.chargingScale(): Float {
+    val percent = choice(chargingSize.key, chargingSize.default.toString()).toIntOrNull() ?: chargingSize.default
+    return percent.coerceIn(chargingSize.range) / 100f
+}
 
 internal fun chargingPercent(
     status: Int,
@@ -102,13 +110,14 @@ internal fun ChargingAnimation(
             label = "Port pulse",
         )
     val ink = LocalContentColor.current
+    val scale = LocalOptions.current.chargingScale()
     Box(
         modifier
-            .size(88.dp, 36.dp)
+            .size(88.dp * scale, 36.dp * scale)
             .semantics { contentDescription = "Charging, $percent%" }
             .graphicsLayer()
             .drawWithCache {
-                val unit = 1.dp.toPx()
+                val unit = 1.dp.toPx() * scale
                 val stroke = Stroke(1.6f * unit, cap = StrokeCap.Round)
                 val port = Offset(size.width / 2, size.height - 3 * unit)
                 val radius = 12 * unit
@@ -186,10 +195,10 @@ internal fun ChargingAnimation(
             Icon(
                 painterResource(R.drawable.bolt),
                 null,
-                Modifier.graphicsLayer {
+                Modifier.size(24.dp * scale).graphicsLayer {
                     val pulse = sin(PI * progress.value).toFloat()
                     alpha = 0.46f + 0.54f * pulse
-                    translationY = (0.5f - pulse) * 6.dp.toPx()
+                    translationY = (0.5f - pulse) * 6.dp.toPx() * scale
                 },
             )
         }

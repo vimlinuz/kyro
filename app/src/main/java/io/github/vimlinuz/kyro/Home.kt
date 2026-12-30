@@ -62,7 +62,7 @@ internal fun Home(
             if (prefs.choice(chargingAnimation.key, chargingAnimation.default) != chargingAnimation.default &&
                 motionEnabled()
             ) {
-                24.dp
+                24.dp * prefs.chargingScale()
             } else {
                 0.dp
             }
