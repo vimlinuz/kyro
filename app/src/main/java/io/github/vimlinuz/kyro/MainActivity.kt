@@ -84,6 +84,16 @@ class MainActivity : ComponentActivity() {
 
     private val catalog by lazy { AppCatalog(applicationContext) }
 
+    override fun dump(
+        prefix: String,
+        fd: java.io.FileDescriptor?,
+        writer: java.io.PrintWriter,
+        args: Array<out String>?,
+    ) {
+        super.dump(prefix, fd, writer, args)
+        writer.println(prefix + catalog.cacheStats())
+    }
+
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
@@ -191,16 +201,17 @@ class MainActivity : ComponentActivity() {
                         }
                     val suggestions = remember(apps, values) { lazy { values.suggestions(apps, App::key) } }
                     val themed = values[adaptive] != false
-                    LaunchedEffect(apps, themed, suggestions) {
+                    val size = with(androidx.compose.ui.platform.LocalDensity.current) { values.iconSize().roundToPx() }
+                    LaunchedEffect(apps, themed, suggestions, size) {
                         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
                             // Prime a single viewport after the first home frame.
                             androidx.compose.runtime.withFrameNanos {}
-                            for (app in apps.take(12)) catalog.icon(app, themed)
+                            for (i in 0 until minOf(12, apps.size)) catalog.icon(apps[i], themed, size)
                             // Warm at most six other icons before the first search swipe.
                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                                 if (Provider.Apps in values.providers()) {
                                     val (recent, frequent) = suggestions.value
-                                    for (app in recent + frequent) catalog.icon(app, themed)
+                                    for (app in recent + frequent) catalog.icon(app, themed, size)
                                 }
                             }
                         }

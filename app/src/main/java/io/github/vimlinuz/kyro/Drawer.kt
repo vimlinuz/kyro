@@ -138,11 +138,12 @@ internal fun AppIcon(
     catalog: AppCatalog,
 ) {
     val themed = LocalOptions.current[adaptive] != false
+    val size = with(LocalDensity.current) { LocalOptions.current.iconSize().roundToPx() }
     val icon =
-        catalog.cachedIcon(app, themed)
-            ?: androidx.compose.runtime.key(app, themed) {
+        catalog.cachedIcon(app, themed, size)
+            ?: androidx.compose.runtime.key(app, themed, size) {
                 produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) {
-                    if (value == null) value = catalog.icon(app, themed)
+                    if (value == null) value = catalog.icon(app, themed, size)
                 }.value
             }
     icon?.let { Image(it, null, Modifier.fillMaxSize()) }
@@ -157,7 +158,7 @@ internal fun ResultRow(
     icon: @Composable () -> Unit,
 ) {
     val options = LocalOptions.current
-    val iconSize = (options.choice("icons", "32").toIntOrNull() ?: 32).dp
+    val iconSize = options.iconSize()
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height / density.density
     val labelSize = (options.choice("text", "17").toIntOrNull() ?: 17).sp
@@ -193,3 +194,5 @@ internal fun ResultRow(
         }
     }
 }
+
+internal fun androidx.datastore.preferences.core.Preferences.iconSize() = (choice("icons", "32").toIntOrNull() ?: 32).coerceIn(24, 48).dp

@@ -365,11 +365,11 @@ private fun PlayerImage(
     media: Media,
     options: MusicOptions,
 ) {
+    val size = with(LocalDensity.current) { 48.dp.roundToPx() }
     val cover =
         if (options.image == "App icon") {
             val context = LocalContext.current
             val name = media.controller.packageName
-            val size = with(LocalDensity.current) { 48.dp.roundToPx() }
             val icon by produceState<Bitmap?>(null, name, size) {
                 value =
                     withContext(Dispatchers.IO) {
@@ -378,7 +378,30 @@ private fun PlayerImage(
             }
             icon
         } else {
-            media.metadata?.description?.iconBitmap
+            val source = media.metadata?.description?.iconBitmap
+            val thumbnail by produceState<Bitmap?>(null, source, size) {
+                value =
+                    source?.let { bitmap ->
+                        withContext(Dispatchers.Default) {
+                            val side = minOf(bitmap.width, bitmap.height)
+                            val scale = minOf(1f, size.toFloat() / side)
+                            try {
+                                Bitmap.createBitmap(
+                                    bitmap,
+                                    (bitmap.width - side) / 2,
+                                    (bitmap.height - side) / 2,
+                                    side,
+                                    side,
+                                    android.graphics.Matrix().apply { setScale(scale, scale) },
+                                    true,
+                                )
+                            } catch (_: RuntimeException) {
+                                null
+                            }
+                        }
+                    }
+            }
+            thumbnail
         }
     var displayed by remember(media.controller.sessionToken, options.image) { mutableStateOf(cover) }
     LaunchedEffect(cover, media.controller.sessionToken, options.image) {
@@ -392,7 +415,7 @@ private fun PlayerImage(
     ) {
         Crossfade(displayed, animationSpec = kyroSpring(480f), label = "Artwork") { art ->
             if (art != null) {
-                Image(art.asImageBitmap(), null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                Image(remember(art) { art.asImageBitmap() }, null, Modifier.size(48.dp).clip(CircleShape), contentScale = ContentScale.Crop)
             } else {
                 Icon(painterResource(R.drawable.note), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
