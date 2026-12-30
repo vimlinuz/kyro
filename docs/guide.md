@@ -16,6 +16,8 @@ the clock over the current wallpaper. Choose a vertical position and alignment,
 select a date preset or enter a pattern such as `EEE, MMM d`. On Home or Widgets, tap the clock
 to open alarms or the date to open today in your calendar. Kyro needs no calendar permission.
 
+Under **Home and clock → Charging animation**, choose **Bolt**, **Charge ring** or **Ripple**. Tap **Preview charging animation** to replay a sample at 72%. When charging starts while Home is open, your actual battery percentage appears briefly. Choose **Off** (the default) to disable the animation.
+
 **App drawer** previews two visible apps. Each screen
 can import its own local TTF or OTF file (up to 16 MB). A new import replaces
 that section's previous font.
