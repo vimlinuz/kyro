@@ -50,6 +50,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,6 +79,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -298,7 +300,9 @@ private fun WidgetActions(
     stacked: Boolean,
     extra: List<WidgetAction>,
 ) {
-    var open by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var open by remember(slot.id) { mutableStateOf(false) }
+    var configurable by remember(slot.id) { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     if (stacked) {
         TextButton({ controller.change { it.detach(slot.id) } }, Modifier.widthIn(max = 124.dp)) { Text("Unstack") }
@@ -306,8 +310,19 @@ private fun WidgetActions(
         TextButton({ controller.change { it.stackAbove(slot.id) } }, Modifier.widthIn(max = 124.dp)) { Text("Stack above") }
     }
     Box {
-        IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, "Actions for $label") }
+        IconButton({
+            scope.launch {
+                configurable = controller.canConfigureAgain(slot.id)
+                open = true
+            }
+        }) { Icon(Icons.Outlined.MoreVert, "Actions for $label") }
         DropdownMenu(open, { open = false }, shadowElevation = 0.dp) {
+            if (configurable) {
+                DropdownMenuItem(text = { Text("Widget settings") }, onClick = {
+                    open = false
+                    controller.configureAgain(slot.id)
+                })
+            }
             extra.forEach { (title, action) ->
                 DropdownMenuItem(text = { Text(title) }, onClick = {
                     open = false
@@ -416,11 +431,6 @@ private fun HostedView(
             val actions =
                 remember(slot, info, available, width, rtl) {
                     buildList<WidgetAction> {
-                        if (info.configure != null &&
-                            info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
-                        ) {
-                            add("Widget settings" to { controller.configureAgain(slot.id) })
-                        }
                         if (width < available) {
                             Placement.entries.filter { it != slot.placement }.forEach { position ->
                                 val side =

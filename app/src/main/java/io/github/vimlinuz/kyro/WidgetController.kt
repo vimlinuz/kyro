@@ -5,7 +5,9 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +19,7 @@ import androidx.core.os.BundleCompat
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -35,6 +38,12 @@ internal inline fun widgetOperation(
         android.util.Log.w("KyroWidgets", "$operation failed (${error.javaClass.simpleName})")
     }
 }
+
+internal inline fun widgetAppAvailable(
+    enabled: Boolean,
+    flags: Int,
+    activityEnabled: () -> Boolean,
+): Boolean = enabled && flags and ApplicationInfo.FLAG_INSTALLED != 0 && flags and ApplicationInfo.FLAG_SUSPENDED == 0 && activityEnabled()
 
 internal class WidgetController(
     private val activity: MainActivity,
@@ -133,6 +142,42 @@ internal class WidgetController(
             failed()
         }
     }
+
+    suspend fun canConfigureAgain(id: Int): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val info = manager.getAppWidgetInfo(id) ?: return@withContext false
+                val target = info.configure ?: return@withContext false
+                val profile = info.profile
+                if (info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE == 0 ||
+                    !activity.profileAvailable(profile)
+                ) {
+                    return@withContext false
+                }
+
+                val apps = activity.getSystemService(LauncherApps::class.java) ?: return@withContext false
+
+                fun available(
+                    name: String,
+                    checkActivity: Boolean,
+                ): Boolean {
+                    val app =
+                        try {
+                            apps.getApplicationInfo(name, PackageManager.MATCH_DISABLED_COMPONENTS, profile)
+                        } catch (_: PackageManager.NameNotFoundException) {
+                            // Package visibility can hide a bound widget's app from the launcher.
+                            return true
+                        }
+                    return widgetAppAvailable(app.enabled, app.flags) {
+                        !checkActivity || apps.isActivityEnabled(target, profile)
+                    }
+                }
+                val provider = info.provider.packageName
+                (provider == target.packageName || available(provider, false)) && available(target.packageName, true)
+            } catch (_: RuntimeException) {
+                false
+            }
+        }
 
     fun configureAgain(id: Int) {
         try {
