@@ -37,6 +37,7 @@ rail supports either edge, both, or neither. Change **Settings → Gestures → 
 - On the widget page, tap **Edit → Add widget** or use **Settings → Widgets → Add widget**.
   Search by app or widget name, then tap a preview row. Android may ask for
   approval or open the app's configuration screen. Kyro reveals the saved widget.
+- When Kyro is your default launcher, you can also use **Add widget** from apps that support pinning. Review the preview and provider, then tap **Add widget** to place it on the Widgets page. Android may ask for permission to bind it. Cancel or dismiss the sheet to leave your layout unchanged. If widgets are paused, resume them in **Settings → Widgets** and retry from the app.
 - In **Edit**, drag a widget's heading to move it. Drag the corner grip to resize
   along supported axes. Use the three-dot menu for step-by-step sizing, moving,
   placement of narrow widgets, provider settings, stacking and removal.
