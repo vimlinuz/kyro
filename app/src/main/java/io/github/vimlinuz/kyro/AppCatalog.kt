@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +85,11 @@ internal class AppCatalog(
             .keys
             .filter { it.first.startsWith(prefix) }
             .forEach { icons.remove(it) }
+    }
+
+    // Apply the monochrome transform once on the icon worker before uploading.
+    private val grayscale by lazy {
+        android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
     }
 
     private val locks = Array(16) { kotlinx.coroutines.sync.Mutex() }
@@ -207,10 +213,12 @@ internal class AppCatalog(
                         } else {
                             raw
                         }
-                    context.packageManager
-                        .getUserBadgedIcon(drawable, app.info.user)
-                        .toBitmap(size, size)
-                        .also { it.prepareToDraw() }
+                    val source = context.packageManager.getUserBadgedIcon(drawable, app.info.user).toBitmap(size, size)
+                    val pixels = createBitmap(size, size)
+                    val paint = android.graphics.Paint().apply { colorFilter = grayscale }
+                    android.graphics.Canvas(pixels).drawBitmap(source, null, android.graphics.Rect(0, 0, size, size), paint)
+                    pixels.prepareToDraw()
+                    pixels
                         .asImageBitmap()
                         .also { icons.put(app.iconKey to themed, it) }
                 }.getOrNull()

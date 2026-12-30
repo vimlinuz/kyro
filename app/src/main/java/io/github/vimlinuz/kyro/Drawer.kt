@@ -28,8 +28,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -146,7 +144,7 @@ internal fun AppIcon(
                     if (value == null) value = catalog.icon(app, themed)
                 }.value
             }
-    icon?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = grayscale) }
+    icon?.let { Image(it, null, Modifier.fillMaxSize()) }
 }
 
 @Composable
@@ -191,5 +189,3 @@ internal fun ResultRow(
         }
     }
 }
-
-private val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
