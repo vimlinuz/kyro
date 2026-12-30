@@ -26,15 +26,15 @@ internal fun Context.mediaSessions() =
         fun update() {
             val sessions =
                 callbacks.keys.mapNotNull { controller ->
-                    val state = controller.playbackState ?: return@mapNotNull null
+                    val state = runCatching { controller.playbackState }.getOrNull() ?: return@mapNotNull null
                     if (state.state != PlaybackState.STATE_PLAYING && state.state != PlaybackState.STATE_PAUSED) return@mapNotNull null
-                    Media(controller, controller.metadata, state)
+                    Media(controller, runCatching { controller.metadata }.getOrNull(), state)
                 }
             trySend(sessions)
         }
 
         fun clear() {
-            callbacks.forEach { (controller, callback) -> controller.unregisterCallback(callback) }
+            callbacks.forEach { (controller, callback) -> runCatching { controller.unregisterCallback(callback) }.getOrNull() }
             callbacks.clear()
         }
 
@@ -49,24 +49,23 @@ internal fun Context.mediaSessions() =
                             override fun onPlaybackStateChanged(state: PlaybackState?) = update()
 
                             override fun onSessionDestroyed() {
-                                callbacks.remove(controller)?.let { controller.unregisterCallback(it) }
+                                callbacks.remove(controller)?.let { runCatching { controller.unregisterCallback(it) }.getOrNull() }
                                 update()
                             }
                         }
-                    callbacks[controller] = callback
-                    controller.registerCallback(callback)
+                    if (runCatching { controller.registerCallback(callback) }.isSuccess) callbacks[controller] = callback
                 }
                 update()
             }
         try {
             manager.addOnActiveSessionsChangedListener(changes, listener)
             changes.onActiveSessionsChanged(manager.getActiveSessions(listener))
-        } catch (_: SecurityException) {
+        } catch (_: RuntimeException) {
             trySend(emptyList())
             close()
         }
         awaitClose {
-            manager.removeOnActiveSessionsChangedListener(changes)
+            runCatching { manager.removeOnActiveSessionsChangedListener(changes) }.getOrNull()
             clear()
         }
     }
