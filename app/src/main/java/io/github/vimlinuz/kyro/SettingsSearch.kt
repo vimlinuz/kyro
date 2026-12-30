@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -28,7 +29,7 @@ internal fun SettingsSearch(
     TextField(
         value = query,
         onValueChange = update,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { contentDescription = hint },
         singleLine = true,
         placeholder = { Text(hint) },
         leadingIcon = { Icon(Icons.Outlined.Search, null) },

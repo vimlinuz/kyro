@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -157,7 +158,9 @@ internal fun ResultRow(
 ) {
     val options = LocalOptions.current
     val iconSize = (options.choice("icons", "32").toIntOrNull() ?: 32).dp
-    val windowHeight = LocalWindowInfo.current.containerSize.height / LocalDensity.current.density
+    val density = LocalDensity.current
+    val windowHeight = LocalWindowInfo.current.containerSize.height / density.density
+    val labelSize = (options.choice("text", "17").toIntOrNull() ?: 17).sp
     val rowHeight = options.choice("spacing", "Auto").toIntOrNull() ?: ((windowHeight / 56).toInt() * 4).coerceIn(48, 64)
     Row(
         modifier
@@ -172,10 +175,11 @@ internal fun ResultRow(
             name,
             Modifier.weight(1f, fill = false),
             fontFamily = options.font("font"),
-            fontSize = (options.choice("text", "17").toIntOrNull() ?: 17).sp,
+            fontSize = labelSize,
+            lineHeight = 1.2.em,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
+            maxLines = if (with(density) { labelSize.toDp() } >= 21.dp) 2 else 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         if (count > 0 && badge != "Off") {

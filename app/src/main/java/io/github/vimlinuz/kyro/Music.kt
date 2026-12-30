@@ -227,7 +227,8 @@ internal fun MusicLayout(
     val showTitle = options.title && !song.isNullOrBlank()
     val showArtist = options.artist && !artist.isNullOrBlank()
     val header = options.image != "None" || showTitle || showArtist
-    val inline = options.inline && options.controls && header
+    val largeText = LocalDensity.current.fontScale >= 1.3f
+    val inline = options.inline && options.controls && header && !largeText
     if (header) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val weight = if (inline) Modifier.weight(1f, fill = false) else Modifier
@@ -245,7 +246,7 @@ internal fun MusicLayout(
                                     title,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 16.sp,
-                                    maxLines = 1,
+                                    maxLines = if (largeText) 2 else 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = MaterialTheme.colorScheme.primary,
                                 )

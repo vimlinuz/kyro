@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -175,7 +177,9 @@ internal fun Clock(
                 ).clearAndSetSemantics { contentDescription = time },
             fontFamily = if (widgets) options.widgetClockFont() else options.font("clockFont"),
             fontSize = (80 * scale).sp,
-            lineHeight = (82 * scale).sp,
+            lineHeight = 1.025.em,
+            maxLines = if (stacked) 2 else 1,
+            autoSize = if (widgets) TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = (80 * scale).sp, stepSize = 1.sp) else null,
             letterSpacing = (-1.5).sp,
             color = MaterialTheme.colorScheme.onBackground,
         )
