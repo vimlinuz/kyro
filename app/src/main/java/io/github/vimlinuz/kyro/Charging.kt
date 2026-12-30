@@ -41,7 +41,7 @@ internal val chargingAnimation =
 
 @Composable
 internal fun BoxScope.ChargingIndicator(style: String) {
-    if (style == chargingAnimation.default) return
+    if (style == chargingAnimation.default || !motionEnabled()) return
     val context = LocalContext.current
     var level by remember { mutableStateOf<Int?>(null) }
     LifecycleResumeEffect(context) {

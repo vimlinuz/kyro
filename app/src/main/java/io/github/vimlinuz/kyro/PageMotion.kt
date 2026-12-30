@@ -2,7 +2,6 @@ package io.github.vimlinuz.kyro
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -13,10 +12,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -26,6 +27,20 @@ import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+
+@Composable
+internal fun motionEnabled() = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor != 0f
+
+internal fun settleVelocity(
+    speed: Float,
+    goal: Float,
+) = if (goal == 0f) minOf(speed, 0f) else maxOf(speed, 0f)
+
+internal fun dragProgress(
+    start: Float,
+    distance: Float,
+    span: Int,
+) = (start + distance / span.coerceAtLeast(1)).coerceIn(-1f, 1f)
 
 internal enum class Page { Home, Drawer, Search, Widgets, Settings }
 
@@ -101,6 +116,7 @@ internal fun Pages(
     home: () -> Unit,
     content: @Composable (Page) -> Unit,
 ) {
+    val motion = motionEnabled()
     val active by rememberUpdatedState(page)
     val mapping by rememberUpdatedState(action)
     val invokeAction by rememberUpdatedState(perform)
@@ -114,7 +130,7 @@ internal fun Pages(
 
     var releaseId by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(page, dragging, other, releaseId) {
+    LaunchedEffect(page, dragging, other, releaseId, motion) {
         settled = false
         if (dragging) return@LaunchedEffect
         if (page != Page.Home && page != other) {
@@ -128,12 +144,14 @@ internal fun Pages(
             amount = 0f
         }
         val goal = if (page == Page.Home) 0f else 1f
-        if (amount != goal) {
+        if (!motion) {
+            amount = goal
+        } else if (amount != goal) {
             animate(
                 amount,
                 goal,
-                initialVelocity = speed,
-                animationSpec = spring(dampingRatio = 1f, stiffness = 740f, visibilityThreshold = 0.001f),
+                initialVelocity = settleVelocity(speed, goal),
+                animationSpec = kyroSpring(visibilityThreshold = 0.001f),
             ) { value, _ ->
                 amount = value.coerceIn(0f, 1f)
             }
@@ -147,7 +165,7 @@ internal fun Pages(
     Box(
         modifier
             .preferredFrameRate(if (dragging || (other != null && !settled)) FrameRateCategory.High else FrameRateCategory.Default)
-            .pointerInput(Unit) {
+            .pointerInput(motion) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val source = active
@@ -158,6 +176,7 @@ internal fun Pages(
                     var released = false
                     var destination = Action.None
                     var start = amount
+                    var original: Page? = null
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.singleOrNull() ?: break
@@ -176,13 +195,15 @@ internal fun Pages(
                                 } else {
                                     destination = mapping(gesture)
                                     if (destination == Action.None) break
-                                    if (destination.destination != other) amount = 0f
-                                    other = destination.destination
-                                    axis = gesture.axis
                                 }
-                                speed = 0f
-                                start = amount
-                                dragging = true
+                                if (returning || destination.destination != null) {
+                                    // Keep the signed offset when re-grabbing a closing page.
+                                    original = other
+                                    start = if (returning) amount else amount * axis.project(gesture.axis)
+                                    if (!returning && amount > 0f && start == 0f) break
+                                    speed = 0f
+                                    dragging = true
+                                }
                             }
                             change.consume()
                             if (opensShadeImmediately(gesture, destination, delta.x / density, delta.y / density) ||
@@ -198,18 +219,30 @@ internal fun Pages(
                             }
                             val distance = delta.project(gesture.axis)
                             val span = if (gesture.axis.x == 0f) size.height else size.width
-                            if (other != null) {
-                                amount = (start + (if (returning) -distance else distance) / span.coerceAtLeast(1)).coerceIn(0f, 1f)
+                            if (dragging && motion) {
+                                if (returning) {
+                                    amount = dragProgress(start, -distance, span).coerceAtLeast(0f)
+                                } else {
+                                    val progress = dragProgress(start, distance, span)
+                                    val previous = start < 0f && progress < 0f && original != null
+                                    other = if (previous) original else destination.destination
+                                    axis = if (previous) -gesture.axis else gesture.axis
+                                    amount = if (previous) -progress else progress.coerceAtLeast(0f)
+                                }
                             }
                             if (!change.pressed) {
                                 released = true
                                 tracker.addPosition(change.uptimeMillis, change.position)
                                 val velocity = tracker.calculateVelocity()
                                 val release = Offset(velocity.x, velocity.y).project(gesture.axis) / density
-                                speed = (release * density / span.coerceAtLeast(1) * (if (returning) -1 else 1)).coerceIn(-6f, 6f)
+                                if (dragging) {
+                                    speed =
+                                        (release * density / span.coerceAtLeast(1) * (if (returning) -1 else 1)).coerceIn(-6f, 6f)
+                                }
                                 // An interrupted spring needs only the remaining distance.
                                 val remaining = if (returning) start else 1f - start
-                                if (commits(distance / density, release, remaining)) {
+                                val travel = distance + minOf(start, 0f) * span
+                                if (commits(travel / density, release, remaining)) {
                                     if (feedback) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                     if (returning) home() else invokeAction(destination)
                                 }
@@ -219,7 +252,7 @@ internal fun Pages(
                         }
                     } finally {
                         // Cancellation, a second pointer or a child taking over must not fling.
-                        if (!released) speed = 0f
+                        if (!released && dragging) speed = 0f
                         if (dragging) releaseId++
                         dragging = false
                     }

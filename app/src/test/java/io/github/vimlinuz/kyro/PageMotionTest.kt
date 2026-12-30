@@ -8,6 +8,20 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageMotionTest {
+    @Test fun reverseAcrossHomeRetainsTheClosingOffset() {
+        assertEquals(-0.25f, dragProgress(-0.5f, 25f, 100))
+        assertEquals(0f, dragProgress(-0.5f, 50f, 100))
+        assertEquals(0.25f, dragProgress(-0.5f, 75f, 100))
+        assertEquals(1f, dragProgress(0.5f, 100f, 100))
+    }
+
+    @Test fun releaseMomentumNeverPushesAwayFromTheDestination() {
+        assertEquals(0f, settleVelocity(3f, 0f))
+        assertEquals(-3f, settleVelocity(-3f, 0f))
+        assertEquals(0f, settleVelocity(-3f, 1f))
+        assertEquals(3f, settleVelocity(3f, 1f))
+    }
+
     @Test fun interruptedSpringKeepsMinimumSlopAndRejectsReverseFlings() {
         assertEquals(true, commits(24f, 0f, 0.3f))
         assertEquals(false, commits(12f, 0f, 0.1f))

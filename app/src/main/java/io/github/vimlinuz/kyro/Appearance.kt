@@ -29,7 +29,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 internal val pageInset = 24.dp
 internal val touchTarget = 48.dp
 
-internal fun <T> kyroSpring(stiffness: Float = 900f) = spring<T>(dampingRatio = 1f, stiffness = stiffness)
+internal fun <T> kyroSpring(
+    stiffness: Float = 900f,
+    visibilityThreshold: T? = null,
+) = spring(dampingRatio = 1f, stiffness = stiffness, visibilityThreshold = visibilityThreshold)
 
 internal val accent = booleanPreferencesKey("accent")
 internal val immersive = booleanPreferencesKey("immersive")
