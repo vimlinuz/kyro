@@ -2,17 +2,23 @@ package io.github.vimlinuz.kyro
 
 import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imeAnimationSource
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -24,8 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -34,11 +38,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -120,8 +124,6 @@ internal fun Search(
                         )
                     }
                 }
-            // Publish at most one ranked snapshot per display frame during bursts.
-            if (term.isNotBlank()) withFrameNanos {}
             if (input.value == term) {
                 // A stable item key can otherwise anchor the old first app below a new top match.
                 if (list.canScrollBackward || list.isScrollInProgress || matches.apps.firstOrNull() != next.apps.firstOrNull()) {
@@ -136,7 +138,7 @@ internal fun Search(
     val counts = notificationCounts(badge)
     val suggest = showApps && query.isBlank() && recent.isNotEmpty()
     val context = LocalContext.current
-    val allowed = canReadContacts()
+    val allowed = active && Provider.Contacts in providers && canReadContacts()
     val contacts = contactMatches(active && Provider.Contacts in providers && allowed, query)
     val first =
         providers.firstOrNull {
@@ -202,7 +204,10 @@ internal fun Search(
         }
         // Keep the top-anchored rows still while the keyboard slides over them.
         // Resize the viewport once at the destination, not on every IME frame.
-        LazyColumn(Modifier.windowInsetsPadding(WindowInsets.imeAnimationTarget).imeNestedScroll(), state = list) {
+        LazyColumn(
+            Modifier.windowInsetsPadding(WindowInsets.imeAnimationTarget.union(WindowInsets.imeAnimationSource)).imeNestedScroll(),
+            state = list,
+        ) {
             if (suggest) {
                 listOf("Recent" to recent, "Frequent" to frequent).forEach { (title, entries) ->
                     if (entries.isNotEmpty()) {
@@ -294,31 +299,31 @@ private fun SearchField(
     val query = input.value
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = MaterialTheme.colorScheme
-    TextField(
-        query,
-        onChange,
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
-        singleLine = true,
-        textStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onBackground),
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-        placeholder = { Text("Search", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant) },
-        leadingIcon = { Icon(Icons.Outlined.Search, null) },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton({
-                    onChange("")
-                    focus.requestFocus()
-                    keyboard?.show()
-                }) { Icon(Icons.Outlined.Close, "Clear search") }
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { onGo() }),
-    )
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.Search, null, tint = colors.onSurfaceVariant)
+        val style = MaterialTheme.typography.titleLarge
+        BasicTextField(
+            query,
+            onChange,
+            Modifier.weight(1f).padding(horizontal = 12.dp).focusRequester(focus),
+            singleLine = true,
+            textStyle = style.copy(color = colors.onBackground),
+            cursorBrush = SolidColor(colors.primary),
+            decorationBox = { field ->
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) Text("Search", style = style, color = colors.onSurfaceVariant)
+                    field()
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { onGo() }),
+        )
+        if (query.isNotEmpty()) {
+            IconButton({
+                onChange("")
+                focus.requestFocus()
+                keyboard?.show()
+            }) { Icon(Icons.Outlined.Close, "Clear search") }
+        }
+    }
 }
