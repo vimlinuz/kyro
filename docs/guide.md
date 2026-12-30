@@ -2,7 +2,7 @@
 
 **Long-press empty space on Home to open Kyro settings.** If you assigned long press to another action, tap empty space once instead. Swipe left or right to close settings and return Home. All paths below start in Kyro settings unless they mention Android.
 
-This guide follows the current source tree. Check the [changelog](../CHANGELOG.md) for features marked **Unreleased** if your installed version looks different.
+See the [release history](../CHANGELOG.md) or [installation instructions](../README.md#install) to get started.
 
 | I want to… | Where to start |
 | --- | --- |
@@ -113,6 +113,13 @@ Before you type, Kyro shows up to three recent apps and up to three other apps l
 ### Search prefixes
 
 Type a prefix or tap the icon at the start of the search bar to choose an enabled mode. Switching modes keeps your query. Choose **Regular search** or delete the prefix to go back.
+
+Try typing `=12+34` to see the result. Tap **46 · Copy** to copy it.
+
+<p>
+  <img src="screenshots/modes.webp" width="32%" alt="Search mode picker showing the prefix for each mode">
+  <img src="screenshots/search.webp" width="32%" alt="Calculator showing 46 below the query =12+34">
+</p>
 
 Under **Search and history**, turn off **Search prefixes** or expand **Choose prefixes** to change individual switches. Disabled symbols are ordinary text. The master switch remembers your choices.
 

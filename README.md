@@ -5,7 +5,7 @@
 <h1 align="center">Kyro</h1>
 
 <p align="center">
-  A minimal Android launcher with a stacked clock, local search and an alphabetical app drawer.
+  A minimal Android launcher with a customizable clock, local search and an alphabetical app drawer.
 </p>
 
 <p align="center">
@@ -21,13 +21,23 @@
 
 Kyro keeps your wallpaper, clock and music controls on Home. Slide a finger along the edge to jump to a letter, or swipe left and type a few characters. Press **Go** to open the first match.
 
+<p align="center">
+  <img src="docs/screenshots/home.webp" width="30%" alt="Home with a stacked clock and date over a dark wallpaper">
+  <img src="docs/screenshots/modes.webp" width="30%" alt="Search mode picker with contacts, files, calculator, system settings and web search">
+  <img src="docs/screenshots/music.webp" width="30%" alt="Music settings with a compact player preview and separate Home and Widgets tabs">
+</p>
+
 ## Install
 
 Kyro supports **Android 10 and newer on ARM64 devices**.
 
-1. Open [GitHub Releases](https://github.com/vimlinuz/kyro/releases) and look for the ARM64 APK. You can also [build a debug APK](docs/development.md#build-and-run) from source.
+1. Download the file ending in `-arm64-v8a.apk` from the [latest release](https://github.com/vimlinuz/kyro/releases/latest).
 2. Install the APK and open Kyro from your current launcher. You can try it before making it your default.
 3. Long-press empty space on Home and open **Setup and permissions**. Choose Kyro as your home app when ready. Switch back in Android’s default app settings.
+
+To verify the download, save the matching `.apk.sha256` file beside the APK. For 1.0.0, run `sha256sum -c Kyro-1.0.0-arm64-v8a.apk.sha256` in that folder.
+
+You can also [build a debug APK](docs/development.md#build-and-run) from source.
 
 **Moving from a debug or benchmark build?** Save a backup under **Settings → Backup and restore** before uninstalling it. Android requires a fresh install because the release uses a different signing key. [See what the backup includes](docs/guide.md#backup-and-restore).
 

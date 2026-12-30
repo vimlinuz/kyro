@@ -61,9 +61,9 @@ the version and benchmark tool tests, Android unit tests, debug and release lint
 optimized ARM64 APK. It checks the app ID, minimum SDK, ABI and alignment, and rejects debuggable builds or builds requesting internet access. Pushes with unchanged versions publish nothing.
 
 To publish, change `versionName` and increase `versionCode` together in
-`app/build.gradle.kts`, for example `0.1.0-alpha.1` and `2`. Once the change reaches
+`app/build.gradle.kts`, as in the first release (`1.0.0`, code `2`). Once the change reaches
 `main` and checks pass, a separate job signs the checked build and publishes
-`Kyro-0.1.0-alpha.1-arm64-v8a.apk` and its `.sha256` file under `v0.1.0-alpha.1` on
+`Kyro-1.0.0-arm64-v8a.apk` and its `.sha256` file under `v1.0.0` on
 [GitHub Releases](https://github.com/vimlinuz/kyro/releases) with installation instructions and generated notes. A suffix such as `-rc.1` marks a prerelease.
 
 The signing job reads four GitHub Actions repository secrets.
