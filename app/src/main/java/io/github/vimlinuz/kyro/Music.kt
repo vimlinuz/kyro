@@ -210,7 +210,7 @@ private fun NowPlaying(
             null
         },
         media,
-        headerModifier.musicSwipe(media.controller, left, right, ::perform),
+        headerModifier.musicSwipe(media, left, right, ::perform),
         image = { PlayerImage(media, options) },
         progress = { Progress(media, active && !switching, options.bar, options.times) },
     )
