@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -114,12 +113,6 @@ internal fun Pages(
     var speed by remember { mutableFloatStateOf(0f) }
 
     var releaseId by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    // Keep the measured drawer available between swipes, outside hit testing and semantics.
-    var warm by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(300)
-        warm = true
-    }
     var settled by remember { mutableStateOf(false) }
     LaunchedEffect(page, dragging, other, releaseId) {
         settled = false
@@ -235,8 +228,8 @@ internal fun Pages(
     ) {
         for (screen in Page.entries) {
             val isHome = screen == Page.Home
-            if (!isHome && screen != other && !(warm && screen == Page.Drawer)) continue
-            val parked = if (isHome) !dragging && page != Page.Home && settled else screen != other
+            // Dispose settled offscreen pages, including their effects and listeners.
+            if (!pageVisible(screen, page, other, dragging, settled)) continue
             androidx.compose.runtime.key(screen) {
                 val inactive = screen != page
                 val shield =
@@ -250,10 +243,7 @@ internal fun Pages(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .layout { measurable, constraints ->
-                            val child = measurable.measure(constraints)
-                            layout(child.width, child.height) { if (!parked) child.place(0, 0) }
-                        }.graphicsLayer {
+                        .graphicsLayer {
                             clip = true
                             val offset = if (isHome) amount else amount - 1f
                             translationX = axis.x * offset * size.width
@@ -264,3 +254,11 @@ internal fun Pages(
         }
     }
 }
+
+internal fun pageVisible(
+    screen: Page,
+    page: Page,
+    other: Page?,
+    dragging: Boolean,
+    settled: Boolean,
+): Boolean = if (screen == Page.Home) page == Page.Home || dragging || !settled else screen == other

@@ -66,4 +66,19 @@ class PageMotionTest {
         assertNull(swipeGesture(0f, -48f, 48f))
         assertNull(swipeGesture(64f, -64f, 48f))
     }
+
+    @Test fun onlyTransitionParticipantsStayMounted() {
+        for (page in Page.entries - Page.Home) {
+            fun visible(
+                active: Page,
+                other: Page?,
+                dragging: Boolean,
+                settled: Boolean,
+            ) = Page.entries.filter { pageVisible(it, active, other, dragging, settled) }.toSet()
+            org.junit.Assert.assertEquals(setOf(page), visible(page, page, false, true))
+            org.junit.Assert.assertEquals(setOf(Page.Home, page), visible(page, page, true, true))
+            org.junit.Assert.assertEquals(setOf(Page.Home, page), visible(Page.Home, page, false, false))
+            org.junit.Assert.assertEquals(setOf(Page.Home), visible(Page.Home, null, false, false))
+        }
+    }
 }

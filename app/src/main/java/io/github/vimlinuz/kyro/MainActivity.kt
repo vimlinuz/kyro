@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                         window.decorView.postOnAnimation { resume.resumeWith(Result.success(Unit)) }
                     }
                     emitAll(catalog.apps)
-                }.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(5000), emptyList())
+                }.stateIn(lifecycleScope, SharingStarted.WhileSubscribed(), emptyList())
 
         fun launched(app: App) {
             lifecycleScope.launch { saveOptions { it.recordLaunch(app.key, System.currentTimeMillis()) } }
@@ -190,16 +190,25 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    val needsMusic = remember(stored) { stored != null && MusicPage.entries.any { it.read(values).visible } }
                     val sessions =
                         remember {
-                            kotlinx.coroutines.flow.flow {
-                                androidx.compose.runtime.withFrameNanos {}
-                                emitAll(applicationContext.mediaSessions())
-                            }
+                            applicationContext.mediaSessions().stateIn(lifecycleScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
                         }
-                    val players = if (needsMusic) sessions.collectAsStateWithLifecycle(emptyList()).value else emptyList()
-                    val media = rememberPlayers(players, values.choice("pauseTimeout", "Never"))
+                    val selection = remember { mutableStateOf<android.media.session.MediaSession.Token?>(null) }
+
+                    @androidx.compose.runtime.Composable
+                    fun media(surface: MusicPage): Players {
+                        val enabled = remember(surface, stored) { stored != null && surface.read(values).visible }
+                        val players =
+                            if (enabled) {
+                                sessions
+                                    .collectAsStateWithLifecycle(minActiveState = androidx.lifecycle.Lifecycle.State.RESUMED)
+                                    .value
+                            } else {
+                                emptyList()
+                            }
+                        return rememberPlayers(players, values.choice("pauseTimeout", "Never"), selection)
+                    }
                     val menu =
                         remember {
                             AppMenu { app, shortcut -> if (catalog.launch(app, shortcut)) launched(app) }
@@ -268,7 +277,7 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                     ) {
-                                        Home(values[twentyFour] ?: true, media, page == Page.Home)
+                                        Home(values[twentyFour] ?: true, media(MusicPage.Home), page == Page.Home)
                                         if (page ==
                                             Page.Home
                                         ) {
@@ -282,7 +291,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Page.Widgets -> {
-                                    Widgets(values, media, widgets, page == Page.Widgets)
+                                    Widgets(values, media(MusicPage.Widgets), widgets, page == Page.Widgets)
                                 }
 
                                 Page.Search -> {

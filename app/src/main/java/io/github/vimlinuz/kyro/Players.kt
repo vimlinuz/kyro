@@ -32,10 +32,11 @@ internal class Players(
 internal fun rememberPlayers(
     sessions: List<Media>,
     timeout: String,
+    selection: androidx.compose.runtime.MutableState<MediaSession.Token?>,
 ): Players {
-    var chosen by remember { mutableStateOf<MediaSession.Token?>(null) }
+    var chosen by selection
     val manual = sessions.firstOrNull { it.controller.sessionToken == chosen }
-    LaunchedEffect(manual == null, chosen) { if (manual == null) chosen = null }
+    LaunchedEffect(manual == null, chosen, sessions.isEmpty()) { if (manual == null && sessions.isNotEmpty()) chosen = null }
     val current = manual ?: sessions.firstOrNull { it.playing } ?: sessions.firstOrNull()
     val token = current?.controller?.sessionToken
     var expired by remember(token, current?.playing, timeout) { mutableStateOf(false) }
