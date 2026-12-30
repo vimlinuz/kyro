@@ -83,6 +83,7 @@ internal fun LauncherSettings(
 ) {
     val index = remember { settingsIndex(Build.VERSION.SDK_INT) }
     var section by rememberSaveable { mutableStateOf<Section?>(null) }
+    var startOnWidgets by rememberSaveable { mutableStateOf(false) }
     var start by rememberSaveable { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
@@ -135,9 +136,10 @@ internal fun LauncherSettings(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            items(rows, key = { it.section.name + it.index }) { result ->
+                            items(rows, key = { it.section.name + it.widgets + it.index }) { result ->
                                 val page = result.section
-                                val setting = index[page]?.getOrNull(result.index)
+                                val settings = if (result.widgets) page.widgetSettings() else index[page].orEmpty()
+                                val setting = settings.getOrNull(result.index)
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
@@ -146,6 +148,7 @@ internal fun LauncherSettings(
                                             if (page == Section.Setup) {
                                                 setup()
                                             } else {
+                                                startOnWidgets = result.widgets
                                                 start = result.index.coerceAtLeast(0)
                                                 section = page
                                             }
@@ -156,11 +159,15 @@ internal fun LauncherSettings(
                                     Icon(painterResource(page.icon), null, Modifier.size(24.dp))
                                     Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                                         Text(setting?.title ?: page.title, style = MaterialTheme.typography.titleMedium)
-                                        if (setting !=
-                                            null
-                                        ) {
+                                        if (setting != null || result.widgets) {
+                                            val tab =
+                                                when {
+                                                    result.widgets -> " · Widgets"
+                                                    page.widgetSettings().isNotEmpty() -> " · Home"
+                                                    else -> ""
+                                                }
                                             Text(
-                                                page.title,
+                                                page.title + tab,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -178,7 +185,7 @@ internal fun LauncherSettings(
                 }
 
                 Section.Music -> {
-                    MusicSettings(values, start)
+                    MusicSettings(values, start, startOnWidgets)
                 }
 
                 Section.Backup -> {

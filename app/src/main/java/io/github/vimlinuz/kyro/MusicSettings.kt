@@ -1,12 +1,5 @@
 package io.github.vimlinuz.kyro
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,31 +15,21 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -62,58 +44,34 @@ internal val pauseTimeout =
 internal fun MusicSettings(
     values: Preferences,
     start: Int,
+    startOnWidgets: Boolean,
 ) {
     val context = LocalContext.current
     val scope = LocalLifecycleOwner.current.lifecycleScope
-    var page by rememberSaveable { mutableStateOf(MusicPage.Home) }
     val pinned = LocalWindowInfo.current.containerSize.height > with(LocalDensity.current) { 540.dp.roundToPx() }
-    val homeList = rememberLazyListState(initialFirstVisibleItemIndex = if (start == 0) 0 else start + if (pinned) 1 else 2)
-    val widgetsList = rememberLazyListState()
-    Row(Modifier.selectableGroup().padding(horizontal = pageInset), verticalAlignment = Alignment.CenterVertically) {
-        MusicPage.entries.forEach { tab ->
-            val labelColor by animateColorAsState(
-                if (page == tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                kyroSpring(),
-                label = "Music tab color",
-            )
-            Text(
-                tab.label,
-                Modifier
-                    .weight(1f)
-                    .selectable(page == tab, role = Role.Tab) {
-                        page = tab
-                        (if (tab == MusicPage.Home) homeList else widgetsList).requestScrollToItem(0)
-                    }.heightIn(min = touchTarget)
-                    .padding(vertical = 12.dp),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium,
-                color = labelColor,
-            )
-        }
-    }
-    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
-    AnimatedContent(
-        targetState = page,
-        transitionSpec = {
-            val sign = if (targetState == MusicPage.Widgets) direction else -direction
-            (slideInHorizontally(kyroSpring()) { sign * it / 8 } + fadeIn(kyroSpring())) togetherWith
-                (slideOutHorizontally(kyroSpring()) { -sign * it / 8 } + fadeOut(kyroSpring()))
-        },
-        label = "Music settings page",
-    ) { current ->
+    ComponentTabs(startOnWidgets) { widgets ->
+        val current = if (widgets) MusicPage.Widgets else MusicPage.Home
         val options = current.read(values)
-        val list = if (current == MusicPage.Home) homeList else widgetsList
+        val linked = widgets && values[linkMusic.key] == true
+        val first = if (widgets != startOnWidgets || start == 0 || linked) 0 else start + if (pinned) 0 else 1
+        val list = rememberLazyListState(initialFirstVisibleItemIndex = first)
         Column(Modifier.fillMaxSize()) {
             if (pinned) MusicPreview(options)
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp)) {
                 if (!pinned) item("preview") { MusicPreview(options) }
-                item {
-                    ChoiceSheet("Layout", options.preset?.name ?: "Custom", MusicPreset.Compact.name, MusicPreset.entries.map { it.name }) {
-                        val target = current
-                        scope.launch { context.saveOptions { prefs -> target.applyPreset(prefs, MusicPreset.valueOf(it)) } }
+                val rows = if (linked) current.visibility else current.settings
+                items(rows, key = { it.title }, contentType = { it.javaClass }) { setting ->
+                    if (setting == current.inline) {
+                        ChoiceSheet(
+                            "Layout",
+                            options.preset?.name ?: "Custom",
+                            MusicPreset.Compact.name,
+                            MusicPreset.entries.map { it.name },
+                        ) {
+                            val target = current
+                            scope.launch { context.saveOptions { prefs -> target.applyPreset(prefs, MusicPreset.valueOf(it)) } }
+                        }
                     }
-                }
-                items(current.settings, key = { it.title }, contentType = { it.javaClass }) { setting ->
                     if (setting == current.tap) {
                         Text(
                             "Artwork and song text",
@@ -144,12 +102,23 @@ internal fun MusicSettings(
                         }
                     }
                 }
+                if (linked) {
+                    item {
+                        Text(
+                            "Layout, colors and gestures follow Home. Turn off sharing to restore your Widgets choices.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 item { OptionPicker(pauseTimeout, values) }
-                item {
-                    TextButton({
-                        val target = current
-                        scope.launch { context.saveOptions(target::reset) }
-                    }) { Text("Reset ${current.label} music settings") }
+                if (!linked) {
+                    item {
+                        TextButton({
+                            val target = current
+                            scope.launch { context.saveOptions(target::reset) }
+                        }) { Text("Reset ${current.label} music settings") }
+                    }
                 }
             }
         }

@@ -52,6 +52,8 @@ internal enum class MusicAction(
 
 internal enum class MusicPreset { Minimal, Compact, Standard, Detailed }
 
+internal val linkMusic = Toggle(booleanPreferencesKey("linkWidgetMusic"), "Use Home settings", false)
+
 internal enum class MusicPage(
     val label: String,
     prefix: String,
@@ -81,7 +83,8 @@ internal enum class MusicPage(
     val left = Pick(prefix + "MusicLeft", "Swipe left", MusicAction.Next.label, actions, "gesture artwork")
     val right = Pick(prefix + "MusicRight", "Swipe right", MusicAction.Previous.label, actions, "gesture artwork")
     val gestures = listOf(tap, hold, left, right)
-    val settings = listOf(enabled, inline, image, title, artist, bar, times, skip, play, tint, hide) + gestures
+    val visibility = listOfNotNull(enabled, hide, linkMusic.takeIf { prefix == "widget" })
+    val settings = visibility + listOf(inline, image, title, artist, bar, times, skip, play, tint) + gestures
 
     fun action(
         setting: Pick,
@@ -99,6 +102,9 @@ internal enum class MusicPage(
 
     fun read(values: Preferences): MusicOptions {
         fun Toggle.checked() = values[key] ?: default
+        if (this == Widgets && values[linkMusic.key] == true) {
+            return Home.read(values).copy(enabled = enabled.checked(), hide = hide.checked())
+        }
         return MusicOptions(
             enabled.checked(),
             inline.checked(),

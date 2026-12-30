@@ -17,7 +17,7 @@ internal enum class Section(
         R.drawable.settings_search,
         "contacts providers app actions shortcuts order system settings clear usage history recent frequent apps",
     ),
-    Music("Music", "Components", R.drawable.settings_music, "layout presets compact minimal standard detailed progress widgets"),
+    Music("Music", "Components", R.drawable.settings_music, "layout presets compact minimal standard detailed progress"),
     Notifications("Notifications", "Components", R.drawable.settings_notifications),
     Widgets("Widgets", "Components", R.drawable.settings_widgets),
     Manage("Manage apps", "General", R.drawable.settings_apps, "hide hidden show restore search aliases"),
@@ -153,7 +153,14 @@ internal fun settingsIndex(sdk: Int): Map<Section, List<Setting>> {
 internal data class SettingsResult(
     val section: Section,
     val index: Int = -1,
+    val widgets: Boolean = false,
 )
+
+internal fun Section.widgetSettings(): List<Setting> =
+    when (this) {
+        Section.Music -> MusicPage.Widgets.settings
+        else -> emptyList()
+    }
 
 internal fun Map<Section, List<Setting>>.findSettings(query: String): List<SettingsResult> {
     val words = query.lowercase().split(' ').filter(String::isNotBlank)
@@ -162,12 +169,31 @@ internal fun Map<Section, List<Setting>>.findSettings(query: String): List<Setti
             val heading = (section.title + " " + section.keywords).lowercase()
             if (words.all { it in heading }) {
                 add(SettingsResult(section))
-            } else {
-                this@findSettings[section].orEmpty().forEachIndexed { index, setting ->
-                    val prefix = if (setting == chargingSize || setting == chargingAnimation) "home" else heading
-                    val text = "$prefix ${setting.title} ${setting.terms}".lowercase()
-                    if (words.all { it in text }) add(SettingsResult(section, index))
+                continue
+            }
+            val widgetRows = section.widgetSettings()
+
+            fun match(
+                rows: List<Setting>,
+                tab: String,
+                widgets: Boolean,
+            ) {
+                val prefix = "$heading $tab"
+                if (words.all { it in prefix }) {
+                    add(SettingsResult(section, widgets = widgets))
+                    return
                 }
+                rows.forEachIndexed { index, setting ->
+                    val category = if (setting == chargingSize || setting == chargingAnimation) "home" else prefix
+                    val text = "$category ${setting.title} ${setting.terms}".lowercase()
+                    if (words.all { it in text }) add(SettingsResult(section, index, widgets))
+                }
+            }
+            if (widgetRows.isEmpty()) {
+                match(this@findSettings[section].orEmpty(), "", false)
+            } else {
+                match(this@findSettings.getValue(section), "home", false)
+                match(widgetRows, "widgets", true)
             }
         }
     }

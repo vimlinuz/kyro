@@ -91,4 +91,18 @@ class MusicOptionsTest {
         assertFalse(empty.visible)
         assertTrue(empty.copy(times = true).visible)
     }
+
+    @Test fun linkingPreservesVisibilityAndRestoresOverridesAcrossBackup() {
+        widgets.applyPreset(prefs, MusicPreset.Detailed)
+        prefs[home.enabled.key] = false
+        prefs[widgets.hide.key] = false
+        prefs[linkMusic.key] = true
+        home.applyPreset(prefs, MusicPreset.Minimal)
+        prefs[stringPreferencesKey(home.left.key)] = MusicAction.Toggle.label
+        val restored = SettingsBackup.decode(SettingsBackup.encode(prefs).inputStream()).toMutablePreferences()
+        assertEquals(home.read(restored).copy(enabled = true, hide = false), widgets.read(restored))
+        restored[linkMusic.key] = false
+        assertEquals(MusicPreset.Detailed, widgets.read(restored).preset)
+        assertEquals(MusicAction.Next, widgets.read(restored).left)
+    }
 }
