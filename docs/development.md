@@ -26,7 +26,7 @@ See the [benchmark history](../benchmarks/README.md) for device results and reco
 
 Build the optimized, debug-signed APK with
 `nix develop -c ./gradlew testDebugUnitTest lintDebug assembleBenchmark`.
-The hand-authored baseline and startup profiles live in `app/src/main`.
+The device-generated baseline and hand-authored startup profiles live in `app/src/main`.
 Inspect the expanded rules under `app/build/intermediates/r8_art_profile`.
 Kyro requests a high frame rate during page motion and alphabet navigation
 on supported devices and leaves the idle refresh rate to Android.
@@ -94,7 +94,7 @@ nix develop -c python3 tools/performance.py --cycles 5
 
 Compare repeated runs on the same device at the same refresh rate. The JSON lines report Android's jank counters and p95 frame time for each round trip plus process PSS and cumulative per-UID battery estimates. Use a long run on wireless ADB, unplugged, for battery comparisons. Missing estimates are null. Charging, rounding and other device activity can mask short-run changes. These samples do not reset system statistics.
 
-The initial Baseline Profile targets compiled Kyro startup, alphabet and search methods. To refresh from ART on a phone supporting `pm dump-profiles --dump-classes-and-methods`, build with `-PcollectProfile` added to the Gradle command, install that unminified benchmark APK, then add `--profile` to the Python command. Review the resulting `app/src/main/baseline-prof.txt` and run `nix develop -c profgen validate app/src/main/baseline-prof.txt`. Rebuild and reinstall the optimized benchmark before measuring. Release builds always use R8.
+The Baseline Profile covers Kyro startup, alphabet, search and widgets. To refresh from ART on a phone supporting `pm dump-profiles --dump-classes-and-methods`, build with `-PcollectProfile` added to the Gradle command, install that unminified benchmark APK, then add `--profile` to the Python command. Review the resulting `app/src/main/baseline-prof.txt` and run `nix develop -c profgen validate app/src/main/baseline-prof.txt`. Rebuild and reinstall the optimized benchmark before measuring. Release builds always use R8.
 
 ## Isolate frame costs
 
@@ -115,3 +115,18 @@ trace_processor /tmp/kyro.perfetto-trace -q tools/frame-costs.sql
 ```
 
 Check trace import errors first. FrameTimeline tags overlap and may be missing on older Android versions. The GPU completion and HWC release rows show fence waits on devices that expose them. A long wait alone cannot establish GPU saturation. Layout, drawing and waiting times can be nested. Compare the same phase across iterations. Keep traces private because they can contain device and process details.
+
+## Device regression checks
+
+Use the same unlocked test phone, wallpaper, locale, display size, font and default gestures between runs. Close media playback. The following commands assume an English phone with Calculator. The first creates a local digest of the middle of Settings, excluding status and navigation bars. No screenshot is saved. The second checks that digest, measures idle frames and exercises search and widgets repeatedly. Add `--launch` to open Calculator once and update local launch history.
+
+```sh
+nix develop -c python3 -B tools/device_checks.py --snapshot benchmarks/raw/settings.sha256 --record
+nix develop -c python3 -B tools/device_checks.py --snapshot benchmarks/raw/settings.sha256 --idle 60 --cycles 30
+```
+
+The idle guard reports Android’s cumulative battery estimate and flags unexpected redraws. For energy comparisons use matching screen brightness, refresh rate and unplugged intervals. A short USB-powered run cannot establish battery drain.
+
+On a disposable profile, test a synthetic app with notification access off and on, secret and ordinary alerts, dismissal, revoked permissions and hidden shortcuts. Repeat after pausing and resuming the work profile. Check that settings and widget IDs survive a reboot and an in-place provider update. Use a test device for destructive recovery tests.
+
+Validate release mappings, manifest classes and embedded profiles after building with `nix develop -c python3 -B tools/check_release.py app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk`.
