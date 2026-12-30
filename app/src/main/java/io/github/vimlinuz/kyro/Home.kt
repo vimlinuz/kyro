@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.provider.AlarmClock
+import android.provider.CalendarContract
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
@@ -142,9 +143,23 @@ internal fun Clock(
         )
     }
     if (!showDate) return
+    val dateAction =
+        if (preview) {
+            Modifier
+        } else {
+            Modifier.clickable(onClickLabel = "Open calendar") {
+                val today =
+                    CalendarContract.CONTENT_URI
+                        .buildUpon()
+                        .appendPath("time")
+                        .appendPath(System.currentTimeMillis().toString())
+                        .build()
+                context.openExternal(Intent(Intent.ACTION_VIEW, today))
+            }
+        }
     Text(
         formatDate(now, pattern, locale),
-        Modifier.padding(
+        dateAction.padding(
             top =
                 if (!showTime) {
                     0.dp
