@@ -21,6 +21,12 @@
 
 Kyro keeps your wallpaper, clock and music controls on Home. Slide a finger along the edge to jump to a letter, or swipe left and type a few characters. Press **Go** to open the first match.
 
+<p align="center">
+  <img src="docs/screenshots/home-music-playing.png" width="23%" alt="Kyro Home with the clock, music visualizer and playback controls">
+  <img src="docs/screenshots/app-drawer.png" width="23%" alt="App drawer with Y highlighted and YT Music visible">
+  <img src="docs/screenshots/search.png" width="23%" alt="Search results for music showing Samsung Music and YT Music">
+</p>
+
 ## Install
 
 Kyro supports **Android 10 and newer on ARM64 devices**.

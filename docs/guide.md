@@ -92,6 +92,11 @@ Open **Clock and date → Home → Clock style**, **Clock and date → Widgets �
 
 Drag along either side edge of Home to jump to a letter. Under **App drawer**, use the two-app preview to check **Icon size**, **App label size** and **App typeface**. **Row height → Auto** adapts to the screen and icon size. Choose a fixed height for consistent spacing. Android 13 and later also offer **Use themed icon masks**.
 
+<p align="center">
+  <img src="screenshots/app-selection-swipe.png" width="32%" alt="The letter M appears while dragging along the alphabet rail">
+  <img src="screenshots/app-drawer.png" width="32%" alt="The app drawer shows YT Music under Y">
+</p>
+
 To reach more letters with a shorter swipe, set **Alphabet edge** to **Left**, **Right** or **Both**, then reduce **Alphabet rail height**. At 50%, the rail stays centered and the same drag covers twice as many letters as at 100%. If you turn the edge **Off**, assign [a gesture to Apps](#gestures) for drawer access.
 
 ## Manage apps
