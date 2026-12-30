@@ -37,6 +37,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
@@ -120,6 +121,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        val history = lifecycleScope.async { exitHistory() }
         setContent {
             val options =
                 remember {
@@ -134,6 +136,16 @@ class MainActivity : ComponentActivity() {
                         }.catch { if (it is java.io.IOException) emit(emptyPreferences()) else throw it }
                 }
             val stored by options.collectAsStateWithLifecycle(null)
+            val exits by androidx.compose.runtime.produceState<ExitHistory?>(null) { value = history.await() }
+            var retry by remember { mutableStateOf(false) }
+            val startup = exits ?: return@setContent
+            if (startup.repeated && !retry) {
+                SafeStart {
+                    goHome()
+                    retry = true
+                }
+                return@setContent
+            }
             val values = stored ?: emptyPreferences()
             Appearance(values, page == Page.Home) { dim ->
                 Box(
@@ -150,7 +162,7 @@ class MainActivity : ComponentActivity() {
                             lifecycleScope.launch { saveOptions { it[introduced] = true } }
                         }
                     }
-                    if (values[introduced] == true && !access) Recovery(values)
+                    if (values[introduced] == true && !access) Recovery(values, startup.latest)
                     val pin = widgets.confirmation
                     if (pin != null && stored != null && !access && values[introduced] == true) {
                         androidx.compose.runtime.key(pin) {

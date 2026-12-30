@@ -9,7 +9,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -36,31 +35,59 @@ internal suspend fun Context.saveOptions(change: (MutablePreferences) -> Unit) {
     }
 }
 
-// Use Android's exit record. Never intercept fatal exceptions or restart in a loop.
-@Composable
-internal fun MainActivity.Recovery(values: Preferences) {
-    if (Build.VERSION.SDK_INT < 30 || values[widgetOrder].isNullOrEmpty() || values[widgetsPaused] == true) return
-    var crash by remember { mutableLongStateOf(0L) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        crash =
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val previous =
-                        getSystemService(ActivityManager::class.java)
-                            ?.getHistoricalProcessExitReasons(packageName, 0, 1)
-                            ?.firstOrNull()
-                    when (previous?.reason) {
-                        ApplicationExitInfo.REASON_CRASH,
-                        ApplicationExitInfo.REASON_CRASH_NATIVE,
-                        ApplicationExitInfo.REASON_ANR,
-                        -> previous.timestamp
+internal fun repeatedFailure(
+    newest: Long,
+    previous: Long,
+    now: Long,
+): Boolean = previous > 0 && newest - previous in 0L..120_000L && now - newest in 0L..300_000L
 
-                        else -> 0L
-                    }
-                }.getOrDefault(0L)
+internal data class ExitHistory(
+    val latest: Long = 0,
+    val repeated: Boolean = false,
+)
+
+// Check before applying custom fonts, media and third-party widgets. A normal kill breaks the streak.
+internal suspend fun Context.exitHistory(): ExitHistory =
+    withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < 30) return@withContext ExitHistory()
+        try {
+            val exits = getSystemService(ActivityManager::class.java)?.getHistoricalProcessExitReasons(packageName, 0, 2).orEmpty()
+
+            fun failure(index: Int): Long {
+                val exit = exits.getOrNull(index) ?: return 0
+                return when (exit.reason) {
+                    ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR -> exit.timestamp
+                    else -> 0
+                }
             }
+            val latest = failure(0)
+            ExitHistory(latest, repeatedFailure(latest, failure(1), System.currentTimeMillis()))
+        } catch (_: RuntimeException) {
+            ExitHistory()
+        }
     }
+
+@Composable
+internal fun MainActivity.SafeStart(retry: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Kyro stopped repeatedly") },
+        text = { Text("Your settings and widgets are saved. Retry Kyro or choose a different Home app.") },
+        confirmButton = { TextButton(retry) { Text("Retry Kyro") } },
+        dismissButton = {
+            TextButton({ openExternal(android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) }) { Text("Home settings") }
+        },
+    )
+}
+
+@Composable
+internal fun MainActivity.Recovery(
+    values: Preferences,
+    latest: Long,
+) {
+    if (values[widgetOrder].isNullOrEmpty() || values[widgetsPaused] == true) return
+    var crash by remember(latest) { mutableLongStateOf(latest) }
+    val scope = rememberCoroutineScope()
     if (crash <= (values[lastHandled] ?: 0L)) return
 
     fun resolve(pause: Boolean) {
