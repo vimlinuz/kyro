@@ -18,7 +18,7 @@ class NotificationSettingsTest {
         assertTrue(conversations !in settingsIndex(30).getValue(Section.Notifications))
     }
 
-    @Test fun badgeSurfacesAndMenuPermissionsRestoreIndependently() {
+    @Test fun restoringPreferencesCannotEnableNotificationAccess() {
         val prefs =
             preferencesOf(
                 stringPreferencesKey(drawerBadge.key) to "Dot",
@@ -28,11 +28,7 @@ class NotificationSettingsTest {
                 conversations.key to true,
             )
         val restored = SettingsBackup.decode(SettingsBackup.encode(prefs).inputStream())
-        assertEquals("Dot", restored.badgeStyle(false))
-        assertEquals("Count", restored.badgeStyle(true))
-        assertEquals(true, restored[previews.key])
-        assertEquals(true, restored[conversations.key])
-        assertEquals(false, restored[dismissal.key])
-        assertEquals(null, restored[notificationActions.key])
+        assertTrue(restored.asMap().isEmpty())
+        assertEquals(prefs, SettingsBackup.restore(prefs, restored))
     }
 }

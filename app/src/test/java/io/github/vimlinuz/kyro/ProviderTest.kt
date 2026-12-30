@@ -24,8 +24,9 @@ class ProviderTest {
         fun restore() = SettingsBackup.decode(SettingsBackup.encode(values).inputStream()).providers()
         assertEquals(listOf(Provider.Settings, Provider.Apps), restore())
         values[Provider.Shortcuts.key] = true
-        assertEquals(Provider.Shortcuts, restore().last())
+        assertEquals(Provider.Shortcuts, values.providers().last())
+        assertEquals(false, Provider.Shortcuts in restore())
         values[order] = "Shortcuts,Apps,Contacts,Settings"
-        assertEquals(Provider.Shortcuts, restore().first())
+        assertEquals(Provider.Shortcuts, values.providers().first())
     }
 }

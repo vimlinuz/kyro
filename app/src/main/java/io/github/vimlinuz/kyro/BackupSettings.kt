@@ -79,11 +79,11 @@ internal fun BackupSettings(values: Preferences) {
         }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(pageInset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            "Save your appearance, gestures, search preferences, hidden apps and aliases. The file is unencrypted. Keep it private.",
+            "Save your appearance, gestures and search preferences. The file is unencrypted. Keep it private.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            "Widget bindings, permissions, usage history and imported font files stay on this device.",
+            "Hidden apps, aliases, privacy controls, widgets, history and imported fonts stay on this device.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TextButton({ export.launch("Kyro.kyro") }, enabled = !busy) { Text("Save backup") }
@@ -92,7 +92,7 @@ internal fun BackupSettings(values: Preferences) {
     }
     pending?.let { backup ->
         AlertDialog(onDismissRequest = { pending = null }, title = { Text("Replace settings?") }, text = {
-            Text("This replaces your current preferences, hidden apps and aliases. Your widgets and history will stay in place.")
+            Text("This replaces your current appearance and other portable preferences. Your privacy settings, widgets and history will stay in place.")
         }, confirmButton = {
             TextButton({
                 pending = null

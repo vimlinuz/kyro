@@ -23,9 +23,18 @@ internal object SettingsBackup {
     private val choices = controls.filterIsInstance<Pick>().associateBy { it.key }
     private val scales = controls.filterIsInstance<Scale>().associateBy { it.key }
 
-    private fun portable(name: String) =
+    private fun recognized(name: String) =
         name in toggles || name in choices || name in scales ||
             name == "providerOrder" || name == hiddenApps.name || name.startsWith("aliases:")
+
+    // Parse old backups, but keep identity data and access decisions device-local.
+    private val local = setOf(
+        hiddenApps.name, Provider.Contacts.key.name, Provider.Shortcuts.key.name,
+        previews.key.name, notificationActions.key.name, dismissal.key.name, conversations.key.name,
+        drawerBadge.key, searchBadge.key,
+    )
+
+    private fun portable(name: String) = recognized(name) && name !in local && !name.startsWith("aliases:")
 
     private fun valid(
         name: String,
@@ -122,7 +131,7 @@ internal object SettingsBackup {
         val seen = mutableSetOf<String>()
         repeat(stream.readInt().also { require(it in 0..size / 3) }) {
             val name = stream.readUTF()
-            require(portable(name) && seen.add(name))
+            require(recognized(name) && seen.add(name))
             when {
                 name in toggles -> {
                     output[booleanPreferencesKey(name)] = stream.readUnsignedByte().also { require(it <= 1) } == 1
@@ -140,7 +149,7 @@ internal object SettingsBackup {
             }
         }
         require(stream.available() == 0)
-        return output
+        return output.apply { asMap().keys.filterNot { portable(it.name) }.forEach { remove(it) } }
     }
 
     fun restore(
@@ -156,6 +165,7 @@ internal object SettingsBackup {
             putAll(
                 *backup
                     .asMap()
+                    .filterKeys { portable(it.name) }
                     .map { (key, value) ->
                         @Suppress("UNCHECKED_CAST")
                         (key as Preferences.Key<Any>) to value

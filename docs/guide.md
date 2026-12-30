@@ -81,9 +81,9 @@ Kyro keeps notification content in memory only while needed. Notification text i
 
 ## Backup and restore
 
-Open **Settings → Backup and restore → Save backup** and save the file outside Kyro’s app storage. Keep the file private. It is unencrypted and includes your appearance, gestures, search preferences, hidden apps and aliases.
+Open **Settings → Backup and restore → Save backup** and save the file outside Kyro’s app storage. Keep the file private. It is unencrypted and includes your appearance, gestures, search preferences and widget styling.
 
-Choose **Restore from file** and confirm to replace those preferences. A backup excludes widget bindings, permissions, usage history and imported font files. After a fresh install, add widgets, import fonts and grant optional permissions again.
+Choose **Restore from file** and confirm to replace those preferences. A backup excludes hidden apps, aliases, notification controls, contact and shortcut opt-ins, widget bindings, permissions, usage history and imported font files. After a fresh install, add widgets, import fonts and grant optional permissions again.
 
 ## Music layout
 
