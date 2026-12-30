@@ -13,8 +13,10 @@ reset arrow beside a changed preference to restore its default.
 
 **Home and clock** previews
 the clock over the current wallpaper. Choose a vertical position and alignment,
-select a date preset or enter a pattern such as `EEE, MMM d`. Tap the clock
-on Home to open alarms. **App drawer** previews two visible apps. Each screen
+select a date preset or enter a pattern such as `EEE, MMM d`. On Home or Widgets, tap the clock
+to open alarms or the date to open today in your calendar. Kyro needs no calendar permission.
+
+**App drawer** previews two visible apps. Each screen
 can import its own local TTF or OTF file (up to 16 MB). A new import replaces
 that section's previous font.
 
