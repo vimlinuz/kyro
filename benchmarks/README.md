@@ -18,6 +18,6 @@ Each scenario stores CPU frame duration and deadline overrun in milliseconds at 
 
 ## Regression checks
 
-CI compares newly added or changed full reports with the [A32 control](history/2026-12-30-46f6a38.json). A CPU or deadline overrun p95 increase exceeding both 20% and 5 ms fails the check. These are initial noise tolerances. Repeat a flagged run under the same conditions and inspect traces before attributing the change to code. CI checks submitted measurements and does not operate a phone. An experiment is informational.
+CI compares newly added or changed full reports with the [A32 control](history/2026-12-30-46f6a38.json). A CPU or deadline overrun p95 increase exceeding both 20% and 5 ms fails the check. These are initial noise tolerances. Repeat a flagged run under the same conditions and inspect traces before attributing the change to code. CI checks submitted measurements and does not operate a phone. The checker reports regressions in full experiments without failing CI. It skips partial experiments.
 
 Run locally with `nix develop -c python3 -B tools/check_performance.py benchmarks/history/2026-12-30-46f6a38.json path/to/new.json`.

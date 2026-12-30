@@ -29,9 +29,10 @@ if __name__ == "__main__":
     failed = False
     for path in paths:
         candidate = json.loads(Path(path).read_text())
-        if "experiment" in candidate:
+        if "experiment" in candidate and set(candidate["results"]) != SCENARIOS:
             continue
         for finding in compare(reference, candidate):
             print(f"{path} {finding}")
-            failed = True
+            if "experiment" not in candidate:
+                failed = True
     sys.exit(int(failed))
