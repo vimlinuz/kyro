@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -95,14 +94,19 @@ internal fun SettingsDetail(
             else -> {}
         }
     }
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
+    val overview = if (section == Section.Clock) clockOverview(widgetTab, values.linkedClock) else settings
+    val rows = rememberSettingRows(overview, settings.getOrNull(start))
     LazyColumn(
         Modifier.fillMaxSize().background(Color.Black),
-        state = list,
+        state = rows.list,
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
     ) {
-        items(settings, key = { it.title }) { setting ->
+        items(rows.items, key = { it.title }) { setting ->
             when (setting) {
+                is SettingGroup -> {
+                    GroupHeader(setting, rows)
+                }
+
                 is Pick -> {
                     OptionPicker(setting, values)
                     if (setting == chargingAnimation && chargeStyle != chargingAnimation.default) {

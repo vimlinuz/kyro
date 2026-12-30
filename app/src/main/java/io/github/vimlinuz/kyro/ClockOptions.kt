@@ -14,17 +14,23 @@ private val dates = listOf("EEEE · dd MMM", "EEE, MMM d", "dd/MM/yyyy", "yyyy-M
 private val alignments = listOf("Start", "Center", "End")
 private val layouts = listOf("Inline", "Stacked")
 
-internal val homeClockSettings =
+private val homeClockVisibility =
     listOf(
         Toggle(homeClock, "Show clock"),
         Toggle(homeDate, "Show date"),
         Toggle(homeAlarm, "Next alarm", false),
+    )
+private val homeClockStyle =
+    listOf(
         Toggle(twentyFour, "24-hour clock"),
         Pick("clockLayout", "Clock layout", "Stacked", layouts),
         Scale("clockSize", "Clock size", 80, 56..112, "sp"),
         Pick("clockFont", "Clock typeface", "Mono", fonts, "font"),
         FontImport("clockFont"),
         Pick("alignment", "Clock alignment", "Center", alignments),
+    )
+private val homeDateStyle =
+    listOf(
         Pick("date", "Date format", dates.first(), dates),
         DateEditor("date"),
     )
@@ -36,18 +42,36 @@ internal val widgetClockVisibility =
         Toggle(showAlarm, "Next alarm"),
         linkClock,
     )
-internal val widgetClockSettings =
-    widgetClockVisibility +
+private val widgetClockStyle =
+    listOf(
+        Pick("widgetTime", "Time format", FOLLOW_HOME, listOf(FOLLOW_HOME, "12-hour", "24-hour"), "clock"),
+        Pick("widgetLayout", "Clock layout", "Inline", layouts),
+        Scale("widgetClockSize", "Clock size", 44, 24..80, "sp"),
+        Pick("widgetClockFont", "Clock typeface", FOLLOW_HOME, listOf(FOLLOW_HOME) + fonts, "font"),
+        FontImport("widgetClockFont"),
+        Pick("widgetAlignment", "Clock alignment", "Center", alignments),
+    )
+private val widgetDateStyle =
+    listOf(
+        Pick("widgetDateFormat", "Date format", FOLLOW_HOME, listOf(FOLLOW_HOME) + dates),
+        DateEditor("widgetDateFormat"),
+    )
+
+internal val homeClockSettings = homeClockVisibility + homeClockStyle + homeDateStyle
+internal val widgetClockSettings = widgetClockVisibility + widgetClockStyle + widgetDateStyle
+
+internal fun clockOverview(
+    widgets: Boolean,
+    linked: Boolean,
+): List<Setting> {
+    if (widgets && linked) return widgetClockVisibility
+    val visibility = if (widgets) widgetClockVisibility else homeClockVisibility
+    return visibility +
         listOf(
-            Pick("widgetTime", "Time format", FOLLOW_HOME, listOf(FOLLOW_HOME, "12-hour", "24-hour"), "clock"),
-            Pick("widgetLayout", "Clock layout", "Inline", layouts),
-            Scale("widgetClockSize", "Clock size", 44, 24..80, "sp"),
-            Pick("widgetClockFont", "Clock typeface", FOLLOW_HOME, listOf(FOLLOW_HOME) + fonts, "font"),
-            FontImport("widgetClockFont"),
-            Pick("widgetAlignment", "Clock alignment", "Center", alignments),
-            Pick("widgetDateFormat", "Date format", FOLLOW_HOME, listOf(FOLLOW_HOME) + dates),
-            DateEditor("widgetDateFormat"),
+            SettingGroup("Clock style", "Time format, layout, size and font", if (widgets) widgetClockStyle else homeClockStyle),
+            SettingGroup("Date style", "Format and custom pattern", if (widgets) widgetDateStyle else homeDateStyle),
         )
+}
 
 internal val Preferences.linkedClock get() = this[linkClock.key] == true
 

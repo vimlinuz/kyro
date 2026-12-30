@@ -39,4 +39,15 @@ class SettingsIndexTest {
             rows.filterIsInstance<Pick>().forEach { assertTrue(it.default in it.options) }
         }
     }
+
+    @Test fun clockSearchRevealsEachControlWithoutChangingLinkedVisibility() {
+        for (widgets in listOf(false, true)) {
+            val overview = clockOverview(widgets, false)
+            val settings = if (widgets) widgetClockSettings else homeClockSettings
+            for (target in settings) {
+                assertTrue(target in overview.expandedRows(overview.groupFor(target)?.title))
+            }
+        }
+        assertEquals(widgetClockVisibility, clockOverview(true, true))
+    }
 }
