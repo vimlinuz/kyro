@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Search
+
+- Choose individual search prefixes for contacts, shared aliases, files, quick actions, calculations, Android settings and web search. System settings and web search start off.
+
 ### Interaction and accessibility
 
 - Music and clock settings open one group at a time. Search opens the matching group or shows the control that enables a hidden option.

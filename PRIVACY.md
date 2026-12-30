@@ -14,6 +14,8 @@ Search queries, contact results, notification contents, shortcuts and media meta
 
 - **Audio-reactive visualizer** is off by default. Android requires microphone permission and the install-time audio settings permission for the output mix. Kyro uses Android’s Visualizer effect to read low-resolution waveform or frequency data from device playback, which can include other apps. It does not open the microphone, store audio or transmit samples. Visualization stops when the widget is hidden or playback pauses. Previews use simulated data.
 - **Contacts** allows local matching when you enable contact search. Selecting a result opens the system contact viewer.
+- **File search** reads names and metadata directly inside the folder you select. The provider may be a cloud service. Kyro saves the folder URI locally and grants the viewer read access to a selected file. Use **Forget folder** to release folder access.
+- **Web search** is off by default. Only tapping a web result or pressing Go hands the query to another app. That app may send it online. Calculator results enter the system clipboard only when selected.
 - **Notification access** lets Kyro control compatible media sessions. Android grants broad access to notifications. Indicators, previews, conversation shortcuts, actions and dismissal have separate controls and start off. Kyro excludes secret notifications, ongoing entries and group summaries. Private notifications may appear on an unlocked phone when previews are enabled. Actions run only when tapped, through the issuing app’s Android intent.
 - **Kyro gestures** uses Android accessibility global actions for Recents, notifications and locking. The service does not request window content or accessibility events.
 - **Default Home** allows Android to provide launcher shortcuts and accessible profiles. Kyro checks profile availability and ignores locked or paused profiles when discovering apps. Android and your administrator determine what is available.
@@ -21,10 +23,10 @@ Search queries, contact results, notification contents, shortcuts and media meta
 
 Kyro uses the install-time vibration permission for short touch pulses on phones without a working system tick. Turn feedback off in **Gestures → Haptic feedback** or in Android touch settings.
 
-Revoke optional access in Android settings. Kyro also declares the install-time alarm permission for compatibility with alarm and timer screens. It only opens those screens. Kyro queries launchable activities and uses Android’s wallpaper, calendar and media APIs. It does not request broad file access, calendar access, usage statistics or a list of every installed package.
+Revoke optional access in Android settings. Kyro also declares the install-time alarm permission for compatibility with alarm and timer screens. Clock gestures open those screens. Selecting a timer or alarm command asks the clock app to set it. Kyro queries launchable activities and uses Android’s wallpaper, calendar and media APIs. It does not request broad file access, calendar access, usage statistics or a list of every installed package.
 
 ## Backups and deletion
 
-Kyro disables standard Android app backup. Manual settings exports are unencrypted and go to the document provider you choose, which can be a cloud service. Current exports omit app IDs, aliases, history, contacts, notifications, privacy opt-ins, widget IDs and fonts. Older exports may contain hidden apps and aliases. Delete old files yourself. Clearing app storage or uninstalling removes Kyro’s local settings and layout. It does not remove exported documents or data held by other apps.
+Kyro disables standard Android app backup. Manual settings exports are unencrypted and go to the document provider you choose, which can be a cloud service. Current exports omit app IDs, aliases, history, contacts, notifications, privacy opt-ins, folder access, widget IDs and fonts. Older exports may contain hidden apps and aliases. Delete old files yourself. Clearing app storage or uninstalling removes Kyro’s local settings and layout. It does not remove exported documents or data held by other apps.
 
 Report privacy issues through the [project repository](https://github.com/vimlinuz/kyro). Avoid posting personal screenshots, notifications or exported preferences.

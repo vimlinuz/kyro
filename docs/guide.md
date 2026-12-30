@@ -40,7 +40,7 @@ Change **Settings → Gestures → Swipe up** to Apps if you prefer the drawer. 
 
 - Change clock size, typeface and alignment, wallpaper dimming, status bar,
   list size and spacing, and haptic feedback (off by default). System colors require Android 12. Android 13 can use themed icon masks. Other icons use grayscale.
-- Search includes common Android settings screens after two characters.
+- Enable **System settings** (off by default) to include Android settings after two characters.
   Enable contact search to include local contact names. Results are never
   stored. Disable it in setup or revoke Contacts access in Android settings.
 - On the widget page, tap **Edit → Add widget** or use **Settings → Widgets → Add widget**.
@@ -65,6 +65,20 @@ Change **Settings → Gestures → Swipe up** to Apps if you prefer the drawer. 
   or return to Automatic. Music settings can tint
   controls from artwork and hide a paused player after a delay. Both are off
   by default.
+
+## Search prefixes
+
+Start a query with a symbol to search one category. Delete the symbol to return to ordinary search. Under **Search and history**, turn off **Search prefixes** or expand **Choose prefixes** to change individual switches. Disabled symbols are ordinary text. The master switch remembers your choices.
+
+| Example       | Behavior                                                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@alex`       | Find contacts by name after two characters. Enable Contacts and grant access first.                                                                              |
+| `#work`       | Find visible apps with aliases starting with `work`. Assign the same alias to several apps in **Manage apps**. Requires Apps.                                    |
+| `/report`     | Choose a folder under **Choose prefixes** first. After two characters, match up to 20 filenames directly in that folder. Use **Forget folder** to revoke access. |
+| `>timer 15m`  | Ask the clock app to set a timer. Use s, m or h for up to 24 hours. Also try `>alarm 6:30` (24-hour time) or `>camera`.                                          |
+| `=1250 * 12%` | Calculate locally. Tap the answer or press Go to copy it. Supports arithmetic, parentheses and percentages.                                                      |
+| `:wifi`       | Search Android settings. Turn on **System settings** first.                                                                                                      |
+| `?weather`    | Hand a query to a compatible web search app only on tap or Go. Off by default.                                                                                   |
 
 ## Manage apps
 
