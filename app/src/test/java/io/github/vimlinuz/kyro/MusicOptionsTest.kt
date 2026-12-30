@@ -124,4 +124,23 @@ class MusicOptionsTest {
         home.reset(prefs)
         assertEquals(mutablePreferencesOf(linkMusic.key to true), prefs)
     }
+
+    @Test fun musicOverviewHidesInactiveDetailsAndRevealsOneGroup() {
+        for (page in MusicPage.entries) {
+            val simple = page.overview(page.read(prefs), false)
+            assertTrue(simple.size <= 7)
+            assertEquals(listOf(page.visual.style), simple.groupFor(page.visual.style)?.children)
+            prefs[stringPreferencesKey(page.visual.style.key)] = "Dots"
+            val full = page.overview(page.read(prefs), false)
+            for (target in page.settings + pauseTimeout) {
+                val visible = full.expandedRows(full.groupFor(target)?.title)
+                assertTrue(target in visible)
+                assertEquals(visible.size, visible.distinctBy { it.title }.size)
+            }
+        }
+        val linked = widgets.overview(widgets.read(prefs), true)
+        assertTrue(linkMusic in linked)
+        assertNull(linked.groupFor(widgets.visual.style))
+        assertTrue(pauseTimeout in linked.expandedRows(linked.groupFor(widgets.hide)?.title))
+    }
 }

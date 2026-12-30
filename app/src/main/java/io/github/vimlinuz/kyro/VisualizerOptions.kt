@@ -33,7 +33,7 @@ internal class VisualSettings(
     val style =
         Pick(
             prefix + "VisualStyle",
-            "Visualizer",
+            "Visualizer style",
             "Off",
             VisualStyle.entries.map { it.name },
             "music waveform spectrum equalizer circular dots mirror minimal",

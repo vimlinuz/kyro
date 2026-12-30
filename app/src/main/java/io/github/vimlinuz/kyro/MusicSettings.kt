@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +48,23 @@ import kotlinx.coroutines.launch
 internal val pauseTimeout =
     Pick("pauseTimeout", "Hide after pause (both pages)", "Never", listOf("Never", "1", "5", "15", "30", "60"), "timeout")
 
+internal fun MusicPage.overview(
+    options: MusicOptions,
+    linked: Boolean,
+): List<Setting> =
+    buildList {
+        add(enabled)
+        if (this@overview == MusicPage.Widgets) add(linkMusic)
+        if (!linked) {
+            add(SettingGroup("Appearance", "Artwork, text, colors and single row", listOf(inline, image, title, artist, tint)))
+            add(SettingGroup("Playback controls", "Buttons, seek bar and timestamps", listOf(play, skip, bar, times)))
+            add(SettingGroup("Gestures", "Tap, hold or swipe artwork and song text", gestures))
+            val controls = if (options.visual.enabled) visual.settings else listOf(visual.style)
+            add(SettingGroup("Visualizer", options.visual.style.name, controls))
+        }
+        add(SettingGroup("Auto-hide", "When paused or no player is active", listOf(hide, pauseTimeout)))
+    }
+
 @Composable
 internal fun MusicSettings(
     values: Preferences,
@@ -64,46 +80,25 @@ internal fun MusicSettings(
         val shown = preview ?: values
         val options = current.read(shown)
         val linked = widgets && values[linkMusic.key] == true
-        val rows =
+        val overview = remember(current, options.visual.style, linked) { current.overview(options, linked) }
+        val match = if (widgets == startOnWidgets) (current.settings + pauseTimeout).getOrNull(start) else null
+        val target =
             when {
-                linked -> current.visibility
-                options.visual.enabled -> current.settings
-                else -> current.settings.takeWhile { it != current.visual.style } + current.visual.style
+                linked && match !in current.visibility && match != pauseTimeout -> linkMusic
+                !options.visual.enabled && match in current.visual.settings -> current.visual.style
+                else -> match
             }
-        val targetIndex =
-            if (!options.visual.enabled &&
-                current.settings.getOrNull(start) in current.visual.settings
-            ) {
-                rows.lastIndex
-            } else {
-                start.coerceAtMost(rows.size)
-            }
-        val first = if (widgets != startOnWidgets || start == 0 || linked) 0 else targetIndex + if (pinned) 0 else 1
-        val list = rememberLazyListState(initialFirstVisibleItemIndex = first)
+        val rows = rememberSettingRows(overview, target, if (pinned) 0 else 1)
         Column(Modifier.fillMaxSize()) {
             if (pinned) MusicPreview(options)
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = rows.list, contentPadding = PaddingValues(horizontal = pageInset, vertical = 12.dp)) {
                 if (!pinned) item("preview") { MusicPreview(options) }
-                items(rows, key = { it.title }, contentType = { it.javaClass }) { setting ->
-                    if (setting == current.inline) {
-                        ChoiceSheet(
-                            "Layout",
-                            options.preset?.name ?: "Custom",
-                            MusicPreset.Compact.name,
-                            MusicPreset.entries.map { it.name },
-                        ) {
-                            val target = current
-                            scope.launch { context.saveOptions { prefs -> target.applyPreset(prefs, MusicPreset.valueOf(it)) } }
-                        }
-                    }
-                    if (setting == current.tap) {
-                        Text(
-                            "Artwork and song text",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 20.dp),
-                        )
-                    }
+                items(rows.items, key = { it.title }, contentType = { it.javaClass }) { setting ->
                     when (setting) {
+                        is SettingGroup -> {
+                            GroupHeader(setting, rows)
+                        }
+
                         is Scale -> {
                             SettingSlider(setting, shown) { number ->
                                 preview =
@@ -134,9 +129,18 @@ internal fun MusicSettings(
                             error("Unsupported music setting")
                         }
                     }
-                }
-                if (linked) {
-                    item {
+                    if (!linked && setting == (if (widgets) linkMusic else current.enabled)) {
+                        ChoiceSheet(
+                            "Layout",
+                            options.preset?.name ?: "Custom",
+                            MusicPreset.Compact.name,
+                            MusicPreset.entries.map { it.name },
+                        ) {
+                            val target = current
+                            scope.launch { context.saveOptions { prefs -> target.applyPreset(prefs, MusicPreset.valueOf(it)) } }
+                        }
+                    }
+                    if (linked && setting == linkMusic) {
                         Text(
                             "Layout, visualizer, colors and gestures follow Home. Turn off sharing to restore your Widgets choices.",
                             style = MaterialTheme.typography.bodyMedium,
@@ -144,7 +148,6 @@ internal fun MusicSettings(
                         )
                     }
                 }
-                item { OptionPicker(pauseTimeout, values) }
                 if (!linked) {
                     item {
                         TextButton({
