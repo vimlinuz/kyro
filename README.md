@@ -62,6 +62,8 @@ Kyro works offline. It keeps launch counts and times locally for suggestions and
 | Contacts                            | Match names from the device in search                                                                                |
 | Kyro gestures accessibility service | Open Recents, show notifications and lock the screen. The service requests no screen content or accessibility events |
 
+Some clock apps, including Samsung Clock, require the install-time `SET_ALARM` permission to show alarms and timers. Kyro only opens these screens. It does not set alarms or start timers.
+
 Review access in **Settings → Setup and permissions**. Android controls permission revocation.
 
 ## Feedback
