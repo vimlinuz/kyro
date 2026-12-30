@@ -67,10 +67,23 @@ Open **Settings → Backup and restore → Save backup** and save the file outsi
 
 Choose **Restore from file** and confirm to replace those preferences. A backup excludes widget bindings, permissions, usage history and imported font files. After a fresh install, add widgets, import fonts and grant optional permissions again.
 
-## Clock and playback visibility
+## Music layout
 
-In **Settings → Music**, switch **Home progress bar** and **Home playback times** on or off separately. Keep the bar for seeking even when you hide the elapsed and total times.
+Open **Settings → Music** and select **Home** or **Widgets**. Each page has its own settings. The preview uses a sample track and works without notification access. To control real playback, grant notification access in **Setup and permissions**.
 
-In **Settings → Widgets**, choose whether to show the clock, date, next alarm and music controls above your Android widgets. The music progress bar and playback times have separate switches here too. Hiding music controls hides both. The date follows the date format in **Home and clock**, including the Hidden option.
+Choose a **Layout** to start.
+
+- **Minimal** puts the player icon, track details and controls in one row.
+- **Compact** is the default. It places controls below album artwork and track details.
+- **Standard** adds a seek bar. Drag it when the player supports seeking.
+- **Detailed** also shows elapsed and total time.
+
+Choose album artwork, the playing app’s icon or no image. Switch the title, artist, previous and next buttons, play/pause, seek bar and timestamps on or off independently. **Custom** means your combination differs from the four presets. Choosing another preset keeps your gesture, color and visibility preferences. Use **Reset Home music settings** or **Reset Widgets music settings** to restore that page’s defaults.
+
+By default the widget disappears when there’s no session. **Hide after pause** applies to both pages. Turn off **Show music widget** on both pages to stop listening for playback sessions.
 
 The bar updates roughly once per pixel during playback. Dragging follows your finger directly. With only the times visible, the display updates once per playback second. Hiding both stops periodic progress updates without pausing your music.
+
+## Widgets page clock
+
+In **Settings → Widgets**, choose whether to show the clock, date and next alarm above your Android widgets. The date follows the date format in **Home and clock**, including the Hidden option.
