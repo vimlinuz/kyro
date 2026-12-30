@@ -69,7 +69,7 @@ internal fun Drawer(
             }
             lastTick = index.takeIf { held }
             if (index == null) return@collectLatest
-            if (held) delay(32)
+            if (held) delay(80)
             val target = offsets[index]
             if (state.firstVisibleItemIndex != target || state.firstVisibleItemScrollOffset != 0) {
                 state.requestScrollToItem(target)
