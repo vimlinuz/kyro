@@ -25,3 +25,13 @@ internal fun Preferences.prefixFor(input: CharSequence): SearchPrefix? {
     if (this[searchPrefixes] == false || input.isEmpty()) return null
     return SearchPrefix.entries.firstOrNull { it.symbol == input[0] && it.enabled(this) }
 }
+
+internal fun Preferences.availableScopes() = SearchPrefix.entries.filter { prefixFor(it.symbol.toString()) == it }
+
+internal fun Preferences.changeScope(
+    query: String,
+    target: SearchPrefix?,
+): String {
+    val term = if (prefixFor(query) == null) query else query.drop(1)
+    return if (target == null) term else target.symbol + term
+}

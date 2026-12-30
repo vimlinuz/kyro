@@ -1,7 +1,6 @@
 package io.github.vimlinuz.kyro
 
 import android.content.Intent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,10 +29,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -110,7 +108,7 @@ internal fun Search(
     }
     val viewport = Modifier.windowInsetsPadding(WindowInsets.imeAnimationTarget.union(WindowInsets.imeAnimationSource)).imeNestedScroll()
     Column(Modifier.padding(top = 12.dp)) {
-        SearchField(input, focus, focused, prefix) { if (active) submitted = input.text.toString() }
+        SearchField(input, focus, focused, prefix, values) { if (active) submitted = input.text.toString() }
         val scope = prefix
         if (scope != null) {
             // Keep the permission launcher registered while Android pauses Kyro for the dialog.
@@ -342,6 +340,7 @@ private fun SearchField(
     focus: FocusRequester,
     focused: androidx.compose.runtime.MutableState<Boolean>,
     prefix: SearchPrefix?,
+    values: Preferences,
     onGo: () -> Unit,
 ) {
     val empty by remember(input) { androidx.compose.runtime.derivedStateOf { input.text.isEmpty() } }
@@ -355,18 +354,10 @@ private fun SearchField(
             .heightIn(min = touchTarget),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (prefix == null) {
-            Box(Modifier.size(touchTarget), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
-            }
-        } else {
-            Text(
-                prefix.label,
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 8.dp).widthIn(max = 100.dp),
-                maxLines = 2,
-            )
+        SearchScopeMenu(values, prefix) { target ->
+            input.setTextAndPlaceCursorAtEnd(values.changeScope(input.text.toString(), target))
+            focus.requestFocus()
+            keyboard?.show()
         }
         val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 20.sp)
         BasicTextField(
@@ -389,7 +380,7 @@ private fun SearchField(
             onKeyboardAction = { onGo() },
         )
         Box(Modifier.size(touchTarget), contentAlignment = Alignment.Center) {
-            AnimatedVisibility(!empty, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) {
+            androidx.compose.animation.AnimatedVisibility(!empty, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) {
                 IconButton({
                     input.clearText()
                     focus.requestFocus()

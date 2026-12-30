@@ -60,4 +60,15 @@ class SearchPrefixTest {
         assertEquals(false, restored[searchPrefixes])
         assertEquals(1, restored.asMap().size)
     }
+
+    @Test fun scopePickerHonorsSwitchesAndPreservesTheQuery() {
+        val values = mutablePreferencesOf(SearchPrefix.Files.key to false)
+        assertEquals(listOf(SearchPrefix.Contacts, SearchPrefix.Calculator, SearchPrefix.Settings), values.availableScopes())
+        assertEquals("@/alex", values.changeScope("/alex", SearchPrefix.Contacts))
+        assertEquals(":alex", values.changeScope("@alex", SearchPrefix.Settings))
+        assertEquals("alex", values.changeScope(":alex", null))
+        assertEquals("=", values.changeScope("", SearchPrefix.Calculator))
+        values[searchPrefixes] = false
+        assertEquals(emptyList<SearchPrefix>(), values.availableScopes())
+    }
 }
