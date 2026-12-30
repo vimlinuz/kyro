@@ -92,7 +92,9 @@ internal fun BackupSettings(values: Preferences) {
     }
     pending?.let { backup ->
         AlertDialog(onDismissRequest = { pending = null }, title = { Text("Replace settings?") }, text = {
-            Text("This replaces your current appearance and other portable preferences. Your privacy settings, widgets and history will stay in place.")
+            Text(
+                "This replaces your current appearance and other portable preferences. Your privacy settings, widgets and history will stay in place.",
+            )
         }, confirmButton = {
             TextButton({
                 pending = null

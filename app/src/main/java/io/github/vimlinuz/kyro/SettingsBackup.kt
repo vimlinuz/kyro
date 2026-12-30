@@ -28,11 +28,18 @@ internal object SettingsBackup {
             name == "providerOrder" || name == hiddenApps.name || name.startsWith("aliases:")
 
     // Parse old backups, but keep identity data and access decisions device-local.
-    private val local = setOf(
-        hiddenApps.name, Provider.Contacts.key.name, Provider.Shortcuts.key.name,
-        previews.key.name, notificationActions.key.name, dismissal.key.name, conversations.key.name,
-        drawerBadge.key, searchBadge.key,
-    )
+    private val local =
+        setOf(
+            hiddenApps.name,
+            Provider.Contacts.key.name,
+            Provider.Shortcuts.key.name,
+            previews.key.name,
+            notificationActions.key.name,
+            dismissal.key.name,
+            conversations.key.name,
+            drawerBadge.key,
+            searchBadge.key,
+        )
 
     private fun portable(name: String) = recognized(name) && name !in local && !name.startsWith("aliases:")
 
