@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -183,5 +187,60 @@ private fun PreviewImage(info: AppWidgetProviderInfo) {
 
     Box(Modifier.size(108.dp, 80.dp), contentAlignment = Alignment.Center) {
         bitmap?.let { Image(it, null, if (info.previewImage == 0) Modifier.size(40.dp) else Modifier.matchParentSize()) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ConfirmWidgetPin(
+    pin: WidgetPin,
+    paused: Boolean,
+    respond: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val info = pin.info
+    val pkg = info.provider.packageName
+    val label by produceState(pkg, pin) {
+        value =
+            withContext(Dispatchers.IO) {
+                runCatching { info.loadLabel(context.packageManager)?.trim() }
+                    .getOrNull()
+                    ?.takeIf { it.isNotEmpty() } ?: pkg
+            }
+    }
+    ModalBottomSheet(
+        onDismissRequest = { respond(false) },
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = pageInset)
+                .padding(bottom = pageInset),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                if (paused) "Widgets are paused" else "Add to Widgets page?",
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                PreviewImage(info)
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (label !=
+                        pkg
+                    ) {
+                        Text(pkg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (paused) Text("Resume Android widgets in Kyro settings, then try again from the app.")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                TextButton({ respond(false) }) { Text(if (paused) "Close" else "Cancel") }
+                if (!paused) Button({ respond(true) }) { Text("Add widget") }
+            }
+        }
     }
 }

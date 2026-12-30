@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        widgets.receive(intent)
         goHome()
     }
 
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (widgets.restore(savedInstanceState)) page = Page.Widgets
+        if (savedInstanceState == null) widgets.receive(intent)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         val contents =
@@ -149,6 +151,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     if (values[introduced] == true && !access) Recovery(values)
+                    val pin = widgets.confirmation
+                    if (pin != null && stored != null && !access && values[introduced] == true) {
+                        androidx.compose.runtime.key(pin) {
+                            ConfirmWidgetPin(pin, values[widgetsPaused] == true) { widgets.respond(pin, it) }
+                        }
+                    }
                     val installed by contents.collectAsStateWithLifecycle()
                     val hiddenKeys = values[hiddenApps].orEmpty()
                     val (hidden, apps) =
