@@ -1,10 +1,15 @@
 package io.github.vimlinuz.kyro
 
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -21,10 +27,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 
 @Composable
@@ -111,6 +120,13 @@ private val Gesture.axis get() =
 
 private fun Offset.project(axis: Offset) = x * axis.x + y * axis.y
 
+internal fun keyboardProgress(
+    start: Int,
+    current: Int,
+    target: Int,
+): Float = if (target == start) 1f else ((current - start).toFloat() / (target - start)).coerceIn(0f, 1f)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Pages(
     page: Page,
@@ -121,6 +137,9 @@ internal fun Pages(
     content: @Composable (Page) -> Unit,
 ) {
     val motion = motionEnabled()
+    val ime = WindowInsets.ime
+    val target = WindowInsets.imeAnimationTarget
+    val densityAtComposition = LocalDensity.current
     val active by rememberUpdatedState(page)
     val mapping by rememberUpdatedState(action)
     val invokeAction by rememberUpdatedState(perform)
@@ -153,14 +172,50 @@ internal fun Pages(
         if (!motion) {
             amount = goal
         } else if (amount != goal) {
-            animate(
-                amount,
-                goal,
-                initialVelocity = settleVelocity(speed, goal),
-                animationSpec = kyroSpring(visibilityThreshold = 0.001f),
-            ) { value, _ ->
-                amount = value.coerceIn(0f, 1f)
+            val generation = releaseId
+
+            fun interrupted() = dragging || generation != releaseId || active != page
+
+            // Start immediately even with a hardware keyboard. Once a matching IME
+            // transition begins, hand the remaining distance to its inset updates.
+            var handoff: Pair<Int, Int>? = null
+
+            suspend fun settle(
+                velocity: Float,
+                followIme: Boolean,
+            ) {
+                AnimationState(amount, velocity).animateTo(goal, kyroSpring(visibilityThreshold = 0.001f)) {
+                    if (interrupted()) {
+                        cancelAnimation()
+                        return@animateTo
+                    }
+                    amount = value.coerceIn(0f, 1f)
+                    if (followIme) {
+                        val bottom = ime.getBottom(densityAtComposition)
+                        val end = target.getBottom(densityAtComposition)
+                        if (if (goal == 1f) end > bottom else end < bottom) {
+                            handoff = bottom to end
+                            cancelAnimation()
+                        }
+                    }
+                }
             }
+            settle(settleVelocity(speed, goal), other == Page.Search)
+            handoff?.let { (start, end) ->
+                val from = amount
+                // Some keyboards stop reporting insets or change target mid-flight.
+                withTimeoutOrNull(500L) {
+                    snapshotFlow { ime.getBottom(densityAtComposition) to target.getBottom(densityAtComposition) }
+                        .first { (current, destination) ->
+                            if (interrupted() || destination != end) return@first true
+                            val fraction = keyboardProgress(start, current, end)
+                            amount = from + (goal - from) * fraction
+                            fraction == 1f
+                        }
+                }
+                if (!interrupted() && amount != goal) settle(0f, false)
+            }
+            if (interrupted()) return@LaunchedEffect
         }
         settled = goal == 1f
         speed = 0f
@@ -285,9 +340,14 @@ internal fun Pages(
                         .fillMaxSize()
                         .graphicsLayer {
                             clip = true
+                            alpha = 1f
+                            scaleX = 1f
+                            scaleY = 1f
                             val offset = if (isHome) amount else amount - 1f
                             translationX = axis.x * offset * size.width
                             translationY = axis.y * offset * size.height
+                            // Skip fully translated layers while a pointer holds an endpoint.
+                            if (abs(offset) == 1f) alpha = 0f
                             // Settings opened without a swipe fades in from the center.
                             if (axis == Offset.Zero && other == Page.Settings) {
                                 alpha = if (isHome) 1f - amount else amount

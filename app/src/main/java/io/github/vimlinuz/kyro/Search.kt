@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,8 +20,9 @@ import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -106,7 +108,7 @@ internal fun Search(
     val prefix by remember(input, values) {
         androidx.compose.runtime.derivedStateOf { values.prefixFor(input.text) }
     }
-    val viewport = Modifier.windowInsetsPadding(WindowInsets.imeAnimationTarget.union(WindowInsets.imeAnimationSource)).imeNestedScroll()
+    val viewport = Modifier.imeNestedScroll()
     Column(Modifier.padding(top = 12.dp)) {
         SearchField(input, focus, focused, prefix, values) { if (active) submitted = input.text.toString() }
         val scope = prefix
@@ -248,7 +250,6 @@ internal fun Search(
             EmptyState(message)
         }
         // Keep the top-anchored rows still while the keyboard slides over them.
-        // Resize the viewport once at the destination, not on every IME frame.
         LazyColumn(
             viewport,
             state = list,
@@ -262,6 +263,7 @@ internal fun Search(
                         }
                     }
                 }
+                keyboardSpace()
                 return@LazyColumn
             }
             for (provider in providers) {
@@ -319,7 +321,16 @@ internal fun Search(
                     }
                 }
             }
+            keyboardSpace()
         }
+    }
+}
+
+// Reserve scroll range only at the tail. Keep the viewport stable during IME motion.
+@OptIn(ExperimentalLayoutApi::class)
+internal fun LazyListScope.keyboardSpace() {
+    item(contentType = "ime") {
+        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.imeAnimationSource.union(WindowInsets.imeAnimationTarget)))
     }
 }
 

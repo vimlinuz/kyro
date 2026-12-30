@@ -78,3 +78,9 @@ Both p95 metrics triggered regression alerts for the 32 ms experiment. The [80 m
 Only scrubbing was retested on the last two builds. An Android cold launch after the final in-place install reported 657 ms total time. This is a single observation with no matched cold-start control.
 
 The final optimized build matched the earlier Settings digest, rendered one frame in a 60-second idle sample and completed two more navigation cycles without a process restart. The phone remained connected to USB throughout.
+
+## Keyboard and page motion experiment · Galaxy A32 · Android 13
+
+[Five iterations per scenario](../history/2026-12-30-b9fc499-phase2.json) with a full-height result list and page motion following the IME during overlapping transitions. Opening Search measured 25.9 ms CPU and 26.6 ms overrun at p95. Keyboard dismissal measured 47.3 ms CPU and 47.2 ms overrun at p95, missing the 20 ms and 10 ms targets. Back dismisses the IME within Search, so this scenario does not exercise the page handoff.
+
+Each dismissal trace contained two Compose layout passes. Median cumulative times per iteration were 5.87 ms for layout, 228.66 ms for UI thread handoff and 222.67 ms for buffer acquisition. These phases overlap. Dropped timestamps and invalid scheduler states limit precision. Another installation stopped the repeat after two iterations. Exclude that partial run and repeat against a matched control before shipping.
