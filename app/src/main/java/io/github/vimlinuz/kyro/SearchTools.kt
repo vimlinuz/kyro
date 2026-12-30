@@ -72,39 +72,3 @@ private class Arithmetic(
         return if (take('%')) signed.movePointLeft(2) else signed
     }
 }
-
-internal sealed interface QuickAction {
-    data class Timer(
-        val seconds: Int,
-    ) : QuickAction
-
-    data class Alarm(
-        val hour: Int,
-        val minute: Int,
-    ) : QuickAction
-
-    data object Camera : QuickAction
-}
-
-private val timer = Regex("""timer\s+(\d{1,5})\s*([smh])""")
-private val alarm = Regex("""alarm\s+([01]?\d|2[0-3]):([0-5]\d)""")
-
-internal fun quickAction(term: String): QuickAction? {
-    val command = term.trim().lowercase()
-    if (command == "camera") return QuickAction.Camera
-    timer.matchEntire(command)?.let {
-        val (n, unit) = it.destructured
-        val seconds =
-            n.toInt() *
-                when (unit) {
-                    "h" -> 3600
-                    "m" -> 60
-                    else -> 1
-                }
-        if (seconds in 1..86400) return QuickAction.Timer(seconds)
-    }
-    alarm.matchEntire(command)?.let {
-        return QuickAction.Alarm(it.groupValues[1].toInt(), it.groupValues[2].toInt())
-    }
-    return null
-}

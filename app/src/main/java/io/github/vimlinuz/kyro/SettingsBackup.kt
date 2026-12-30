@@ -142,6 +142,11 @@ internal object SettingsBackup {
         val seen = mutableSetOf<String>()
         repeat(stream.readInt().also { require(it in 0..size / 3) }) {
             val name = stream.readUTF()
+            // Older exports may include the retired quick action switch. Consume it without restoring it.
+            if (name == "prefixActions") {
+                require(seen.add(name) && stream.readUnsignedByte() <= 1)
+                return@repeat
+            }
             require(recognized(name) && seen.add(name))
             when {
                 name in toggles -> {

@@ -23,7 +23,7 @@ Search queries, contact results, notification contents, shortcuts and media meta
 
 Kyro uses the install-time vibration permission for short touch pulses on phones without a working system tick. Turn feedback off in **Gestures → Haptic feedback** or in Android touch settings.
 
-Revoke optional access in Android settings. Kyro also declares the install-time alarm permission for compatibility with alarm and timer screens. Clock gestures open those screens. Selecting a timer or alarm command asks the clock app to set it. Kyro queries launchable activities and uses Android’s wallpaper, calendar and media APIs. It does not request broad file access, calendar access, usage statistics or a list of every installed package.
+Revoke optional access in Android settings. Kyro also declares the install-time alarm permission for compatibility with alarm and timer screens. Clock gestures open those screens. Kyro queries launchable activities and uses Android’s wallpaper, calendar and media APIs. It does not request broad file access, calendar access, usage statistics or a list of every installed package.
 
 ## Backups and deletion
 

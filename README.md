@@ -47,7 +47,7 @@ Android handles gestures that start on the navigation bar. Customize swipes in *
 
 ## Everyday use
 
-- **Search** shows recent and frequent apps before you type. Try [search prefixes](docs/guide.md#search-prefixes) to calculate, find files or set timers. Add aliases, hide apps or clear launch history in settings. Long-press an app for App info and Android shortcuts, or enable [app action search](docs/guide.md#app-actions).
+- **Search** shows recent and frequent apps before you type. Try [search prefixes](docs/guide.md#search-prefixes) to calculate or find files. Add aliases, hide apps or clear launch history in settings. Long-press an app for App info and Android shortcuts, or enable [app action search](docs/guide.md#app-actions).
 - **Music** follows your active player. Tap the track to open its app or swipe the artwork to change tracks. Choose a [music layout](docs/guide.md#music-layout) for each page and turn on seeking or timestamps if you want them.
 - **Widgets** live on a separate page. Choose **Edit → Add widget** to place a widget from an installed app. Drag to move or resize it.
 - **Appearance** lets you adjust clock position, typography, wallpaper dimming, icons and spacing. Tap the clock for alarms, hold it for timers or tap the date for your calendar.
@@ -65,7 +65,7 @@ Kyro works offline. It keeps launch counts and times locally for suggestions and
 | Microphone                          | Enable the [audio-reactive visualizer](docs/guide.md#music-visualizer) for device playback. Simulated styles require no audio permission. |
 | Kyro gestures accessibility service | Open Recents, show notifications and lock the screen. The service requests no screen content or accessibility events                      |
 
-Some clock apps, including Samsung Clock, require the install-time `SET_ALARM` permission to show alarms and timers. Clock gestures open those screens. Explicit quick actions can also request an alarm or timer.
+Some clock apps, including Samsung Clock, require the install-time `SET_ALARM` permission to show alarms and timers. Clock gestures open those screens.
 
 Review access in **Settings → Setup and permissions**. Android controls permission revocation.
 

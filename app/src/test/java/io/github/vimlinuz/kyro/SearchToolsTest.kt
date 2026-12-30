@@ -15,11 +15,4 @@ class SearchToolsTest {
     @Test fun incompleteOrUnsafeExpressionsHaveNoResult() {
         for (text in listOf("", "(", "2+", "1 2", "3/0", "1..3", "1e9999", "(".repeat(5000))) assertNull(calculate(text))
     }
-
-    @Test fun commandsRequireCompleteValidArguments() {
-        assertEquals(QuickAction.Timer(900), quickAction("Timer 15m"))
-        assertEquals(QuickAction.Alarm(6, 30), quickAction("alarm 6:30"))
-        assertEquals(QuickAction.Camera, quickAction("camera"))
-        for (text in listOf("timer 0m", "timer 15", "timer 99999h", "alarm 24:00", "alarm 9:60")) assertNull(quickAction(text))
-    }
 }

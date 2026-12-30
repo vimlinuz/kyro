@@ -149,7 +149,6 @@ private fun PrefixOptions(values: Preferences) {
                     when {
                         prefix.provider != null && prefix.provider !in values.providers() -> "Requires ${prefix.provider.label} above"
                         prefix == SearchPrefix.Tags -> "Uses aliases in Manage apps"
-                        prefix == SearchPrefix.Actions -> "Try >timer 15m, >alarm 6:30 or >camera"
                         prefix == SearchPrefix.Web -> "Only sends your query to a search app when you tap the result or press Go"
                         else -> null
                     }

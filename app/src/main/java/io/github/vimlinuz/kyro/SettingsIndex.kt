@@ -16,7 +16,7 @@ internal enum class Section(
         "Interaction",
         R.drawable.settings_search,
         "contacts providers app actions shortcuts order system settings clear usage history recent frequent apps " +
-            "prefixes tags files folder quick actions calculator web",
+            "prefixes tags files folder calculator web",
     ),
     Clock("Clock and date", "Components", R.drawable.settings_clock),
     Music("Music", "Components", R.drawable.settings_music, "layout presets compact minimal standard detailed progress"),

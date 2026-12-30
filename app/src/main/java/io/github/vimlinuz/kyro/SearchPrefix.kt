@@ -13,7 +13,6 @@ internal enum class SearchPrefix(
     Contacts('@', "Contacts", Provider.Contacts),
     Tags('#', "Tags", Provider.Apps),
     Files('/', "Files"),
-    Actions('>', "Quick actions"),
     Calculator('=', "Calculator"),
     Settings(':', "System settings", Provider.Settings),
     Web('?', "Web search"),

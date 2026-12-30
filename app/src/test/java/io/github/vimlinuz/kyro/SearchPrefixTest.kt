@@ -10,7 +10,7 @@ import org.junit.Test
 class SearchPrefixTest {
     @Test fun onlyLeadingEnabledSymbolsChangeScope() {
         val values = mutablePreferencesOf()
-        for (text in listOf("", "app", " @", "a@b", "?private")) assertNull(values.prefixFor(text))
+        for (text in listOf("", "app", " @", "a@b", "?private", ">timer 15m")) assertNull(values.prefixFor(text))
         for (prefix in SearchPrefix.entries) {
             assertEquals(prefix.takeUnless { it == SearchPrefix.Web }, values.prefixFor(prefix.symbol.toString()))
             values[prefix.key] = true
@@ -30,6 +30,17 @@ class SearchPrefixTest {
         assertNull(restored.prefixFor("?test"))
         assertNull(restored[searchFolder])
         assertNull(restored.prefixFor("#work"))
+    }
+
+    @Test fun legacyBackupSkipsRemovedPrefixAndRestoresOtherOptions() {
+        // Export from the previous format with prefixActions and searchPrefixes both disabled.
+        val backup =
+            java.util.Base64.getDecoder().decode(
+                "AA9LeXJvIHNldHRpbmdzIDEAAAAlAAAAAKcGPIwAAAACAA1wcmVmaXhBY3Rpb25zAAAOc2VhcmNoUHJlZml4ZXMA",
+            )
+        val restored = SettingsBackup.decode(backup.inputStream())
+        assertEquals(false, restored[searchPrefixes])
+        assertEquals(1, restored.asMap().size)
     }
 
     @Test fun tagsUseSharedAliases() {

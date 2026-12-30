@@ -4,8 +4,6 @@ import android.app.SearchManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.provider.AlarmClock
-import android.provider.MediaStore
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -129,34 +127,6 @@ internal fun PrefixResults(
                     return
                 }
                 listOf(external("Search the web for “$term”", Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, term)))
-            }
-
-            SearchPrefix.Actions -> {
-                val hit =
-                    when (val command = quickAction(term)) {
-                        QuickAction.Camera -> {
-                            external("Open camera", Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
-                        }
-
-                        is QuickAction.Timer -> {
-                            external("Set $term", Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, command.seconds))
-                        }
-
-                        is QuickAction.Alarm -> {
-                            external(
-                                "Set $term",
-                                Intent(AlarmClock.ACTION_SET_ALARM)
-                                    .putExtra(AlarmClock.EXTRA_HOUR, command.hour)
-                                    .putExtra(AlarmClock.EXTRA_MINUTES, command.minute),
-                            )
-                        }
-
-                        null -> {
-                            EmptyState("Try timer 15m, alarm 6:30 or camera")
-                            return
-                        }
-                    }
-                listOf(hit)
             }
         }
     if (hits.isEmpty()) {
