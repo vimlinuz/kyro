@@ -2,6 +2,12 @@ package io.github.vimlinuz.kyro
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -141,23 +147,29 @@ private fun PrefixOptions(
     if (values[searchPrefixes] == false && values[searchFolder] != null) FolderOptions(values)
     if (values[searchPrefixes] != false) {
         GroupHeader("Choose prefixes", "Use a symbol at the start of a search", expanded) { expanded = !expanded }
-        if (expanded) {
-            for (prefix in SearchPrefix.entries) {
-                SettingToggle(Toggle(prefix.key, "${prefix.symbol}   ${prefix.label}", prefix != SearchPrefix.Web), values)
-                if (prefix == SearchPrefix.Files && (prefix.enabled(values) || values[searchFolder] != null)) {
-                    FolderOptions(values)
-                }
-                if (!prefix.enabled(values)) continue
-                if (prefix == SearchPrefix.Contacts && !contactsAllowed) ContactAccessButton()
-                val note =
-                    when {
-                        prefix == SearchPrefix.Contacts -> "Works even when Contacts is off in regular search."
-                        prefix == SearchPrefix.Settings -> "Works even when System settings is off in regular search."
-                        prefix == SearchPrefix.Web -> "Only sends your query to a search app when you tap the result or press Go"
-                        else -> null
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(kyroSpring(), expandFrom = Alignment.Top) + fadeIn(kyroSpring()),
+            exit = shrinkVertically(kyroSpring(), shrinkTowards = Alignment.Top) + fadeOut(kyroSpring()),
+        ) {
+            Column {
+                for (prefix in SearchPrefix.entries) {
+                    SettingToggle(Toggle(prefix.key, "${prefix.symbol}   ${prefix.label}", prefix != SearchPrefix.Web), values)
+                    if (prefix == SearchPrefix.Files && (prefix.enabled(values) || values[searchFolder] != null)) {
+                        FolderOptions(values)
                     }
-                if (note != null) {
-                    Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!prefix.enabled(values)) continue
+                    if (prefix == SearchPrefix.Contacts && !contactsAllowed) ContactAccessButton()
+                    val note =
+                        when {
+                            prefix == SearchPrefix.Contacts -> "Works even when Contacts is off in regular search."
+                            prefix == SearchPrefix.Settings -> "Works even when System settings is off in regular search."
+                            prefix == SearchPrefix.Web -> "Only sends your query to a search app when you tap the result or press Go"
+                            else -> null
+                        }
+                    if (note != null) {
+                        Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
