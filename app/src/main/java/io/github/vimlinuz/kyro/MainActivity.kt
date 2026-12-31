@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -161,13 +162,7 @@ class MainActivity : ComponentActivity() {
             }
             val values = stored ?: emptyPreferences()
             Appearance(values, page == Page.Home) { dim ->
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = dim))
-                        .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
-                        .windowInsetsPadding(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
-                ) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim))) {
                     var access by remember { mutableStateOf(false) }
                     if (access || (stored != null && values[introduced] != true)) {
                         Setup {
@@ -356,4 +351,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+@Composable
+internal fun Modifier.launcherPadding(
+    sides: WindowInsetsSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical,
+): Modifier {
+    val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val gestures = WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)
+    return windowInsetsPadding(bars.union(gestures).only(sides))
 }

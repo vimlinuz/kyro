@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -105,7 +106,7 @@ internal fun SettingsDetail(
     val prerequisite = target?.prerequisite(values)
     val rows = rememberSettingRows(overview, prerequisite ?: target)
     LazyColumn(
-        Modifier.fillMaxSize().background(Color.Black),
+        Modifier.fillMaxSize().background(Color.Black).launcherPadding(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         state = rows.list,
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
     ) {

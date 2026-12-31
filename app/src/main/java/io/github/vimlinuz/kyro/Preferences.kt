@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -102,11 +103,14 @@ internal fun LauncherSettings(
         },
         label = "Settings navigation",
     ) { current ->
-        Column(Modifier.fillMaxSize().background(if (current == Section.Home) Color.Transparent else Color.Black)) {
+        // Home leaves the wallpaper visible between its opaque header and settings list.
+        val surface = if (current == Section.Home) Modifier else Modifier.background(Color.Black).launcherPadding()
+        Column(Modifier.fillMaxSize().then(surface)) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .background(Color.Black)
+                    .launcherPadding(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                     .heightIn(min = 64.dp)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

@@ -355,7 +355,8 @@ internal fun Pages(
                                 scaleX = scale
                                 scaleY = scale
                             }
-                        }.then(shield),
+                        }.then(shield)
+                        .then(if (screen == Page.Settings) Modifier else Modifier.launcherPadding()),
                 ) { content(screen) }
             }
         }
