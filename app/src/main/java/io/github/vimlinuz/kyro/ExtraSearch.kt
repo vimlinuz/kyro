@@ -78,7 +78,7 @@ internal fun contactMatches(
     if (!enabled || term.length < 2) return emptyList()
     var matches by remember(term) { mutableStateOf<List<Pair<String, Uri>>?>(null) }
     LaunchedEffect(enabled, term) {
-        delay(120)
+        delay(50)
         matches =
             withContext(Dispatchers.IO) {
                 val path = Uri.withAppendedPath(Contacts.CONTENT_FILTER_URI, Uri.encode(term))
