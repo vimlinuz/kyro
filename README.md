@@ -35,7 +35,7 @@ Kyro supports **Android 10 and newer on ARM64 devices**.
 2. Install the APK and open Kyro from your current launcher. You can try it before making it your default.
 3. Long-press empty space on Home and open **Setup and permissions**. Choose Kyro as your home app when ready. Switch back in Android’s default app settings.
 
-To verify the download, save the matching `.apk.sha256` file beside the APK. For 1.0.0, run `sha256sum -c Kyro-1.0.0-arm64-v8a.apk.sha256` in that folder.
+To verify the download, save the matching `.apk.sha256` file beside the APK. For 1.0.1, run `sha256sum -c Kyro-1.0.1-arm64-v8a.apk.sha256` in that folder.
 
 You can also [build a debug APK](docs/development.md#build-and-run) from source.
 
