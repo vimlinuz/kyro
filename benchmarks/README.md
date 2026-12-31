@@ -45,3 +45,25 @@ trace_processor query benchmarks/raw/search.perfetto-trace -f tools/search-laten
 Compare `singleKey` (c) with `typeQuery` (calc). The clock starts when the field receives a user edit, excluding the keyboard's own processing. Each row follows one edit through background ranking across enabled local indexes, publication, drawing the result viewport and the corresponding SurfaceFlinger display frame. Times are elapsed milliseconds. Ranking excludes dispatch and may include cancelled work. Composition counts cover successful Search compositions for that edit. Icon counts are cache lookups during composition, including retries after loading.
 
 An edit can be superseded before ranking, publication or drawing. A missing presentation time can also mean a dropped frame or missing FrameTimeline data. Inspect the last edit and count intermediate draws separately. On that row, `from_first_edit_ms` includes the time between injected keys, while `to_present_ms` starts at the final edit. The first draw does not guarantee that asynchronous contacts, shortcuts or icons have finished loading. The markers cover regular search only and contain no query text. Check capture errors before comparing runs. Keep traces local.
+
+## Repeat the contact search comparison
+
+Use the signed release build on the same unlocked A32 with the same contacts and keyboard. Grant contact access first. Open search and enter only `@`. Record once after installation and again after closing and reopening search in the same process. Give each trace a unique filename.
+
+```sh
+mkdir -p benchmarks/raw
+run=$(git rev-parse --short HEAD)-$(date +%s)
+remote=/data/misc/perfetto-traces/$run.pftrace
+adb shell perfetto --txt -c - -o "$remote" < tools/contact-search.pbtxt &
+capture=$!
+sleep 2
+adb shell 'input text sa; sleep 1; input text n; sleep 1; input text t; sleep 1;
+  input keyevent 67; sleep 1; input keyevent 67; sleep 1; input text zzz; sleep 1;
+  input keyevent 67 67 67 67 67; sleep 1; input text ram'
+wait "$capture" && adb pull "$remote" "benchmarks/raw/$run.pftrace"
+trace_processor query "benchmarks/raw/$run.pftrace" -f tools/contact-search.sql
+```
+
+Set `delay_ms` in a local copy of the SQL if the lookup delay changes. The query groups Android Contacts calls within 30 ms of the first call. It estimates the gap from the end of the last Kyro frame starting before the inferred debounce window to the end of the first Kyro frame starting after the calls finish. The original 120 ms run used the earliest frame end after retrieval. Unrelated frames can skew these estimates.
+
+Compare the same seven edits in the [contact CSV](history/2026-12-31-contact-search.csv). Check missing frames, unexpected lookups and trace errors before computing the mean gap and median frame duration. Save a new dated CSV, record the release revision and update the [report](reports/performance.md). Keep traces and contact details out of Git.
