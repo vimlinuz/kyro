@@ -4,6 +4,7 @@ import android.app.SearchManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.provider.DocumentsContract
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.delay
 
@@ -72,14 +74,15 @@ internal fun PrefixResults(
                 var failed by remember(folder, term) { mutableStateOf(false) }
                 LaunchedEffect(folder, term) {
                     delay(180)
-                    files = context.findFiles(folder, term)
+                    files = context.listSearchFiles(folder)?.matchingFiles(term)
                     failed = files == null
                 }
                 if (failed) EmptyState("Folder unavailable. Choose it again in Search and history.")
                 files?.map {
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(folder.toUri(), it.id)
                     external(
                         it.name,
-                        Intent(Intent.ACTION_VIEW).setDataAndType(it.uri, it.type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                        Intent(Intent.ACTION_VIEW).setDataAndType(uri, it.type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                     )
                 } ?: return
             }

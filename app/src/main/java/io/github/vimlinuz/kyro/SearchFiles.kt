@@ -87,14 +87,14 @@ internal fun FolderOptions(values: Preferences) {
 
 internal data class FoundFile(
     val name: String,
-    val uri: Uri,
+    val id: String,
     val type: String,
 )
 
-internal suspend fun Context.findFiles(
-    folder: String,
-    term: String,
-): List<FoundFile>? =
+internal fun List<FoundFile>.matchingFiles(term: String): List<FoundFile> =
+    asSequence().filter { it.name.contains(term, ignoreCase = true) }.take(20).toList()
+
+internal suspend fun Context.listSearchFiles(folder: String): List<FoundFile>? =
     withContext(Dispatchers.IO) {
         val tree = folder.toUri()
         val columns = arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_DOCUMENT_ID, Document.COLUMN_MIME_TYPE)
@@ -102,14 +102,13 @@ internal suspend fun Context.findFiles(
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             contentResolver.query(children, columns, null, null, null)?.use { cursor ->
                 buildList {
-                    while (size < 20 && cursor.moveToNext()) {
+                    while (cursor.moveToNext()) {
                         coroutineContext.ensureActive()
                         val name = cursor.getString(0) ?: continue
-                        if (!name.contains(term, ignoreCase = true)) continue
                         val id = cursor.getString(1) ?: continue
                         val mime = cursor.getString(2) ?: "*/*"
                         if (mime == Document.MIME_TYPE_DIR) continue
-                        add(FoundFile(name, DocumentsContract.buildDocumentUriUsingTree(tree, id), mime))
+                        add(FoundFile(name, id, mime))
                     }
                 }
             }
