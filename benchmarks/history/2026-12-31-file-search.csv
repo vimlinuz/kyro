@@ -1,0 +1,22 @@
+date,device,android,revision,run,entries,delay_ms,session,call,start_ms,duration_ms,end_ms
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,listing,2113.5,2567.1,4680.6
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,listing,3726.2,2225.5,5951.8
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,4681.7,4.7,4686.4
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,4686.9,0.5,4687.4
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,listing,5355.3,2098.5,7453.8
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,5952.7,4.6,5957.3
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,5958.0,0.5,5958.5
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,listing,7000.3,2177.6,9177.9
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,7454.7,4.8,7459.5
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,7460.0,0.5,7460.5
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,listing,8695.6,2249.4,10945.0
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,9178.9,4.8,9183.7
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,9184.1,0.5,9184.6
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,10946.4,4.8,10951.2
+2026-12-31,Galaxy A32,13,bfbf190,baseline,1048,180,1,follow_up,10955.7,0.7,10956.4
+2026-12-31,Galaxy A32,13,3b9b1b5,cached,1048,0,1,listing,2134.2,2849.5,4983.7
+2026-12-31,Galaxy A32,13,3b9b1b5,cached,1048,0,1,follow_up,4985.8,7.5,4993.3
+2026-12-31,Galaxy A32,13,3b9b1b5,cached,1048,0,1,follow_up,5013.8,0.8,5014.7
+2026-12-31,Galaxy A32,13,3b9b1b5,cached,1048,0,2,listing,13806.7,2647.8,16454.5
+2026-12-31,Galaxy A32,13,3b9b1b5,cached,1048,0,2,follow_up,16455.6,4.7,16460.3
+2026-12-31,Galaxy A32,13,3b9b1b5,cached,1048,0,2,follow_up,16471.5,0.8,16472.3

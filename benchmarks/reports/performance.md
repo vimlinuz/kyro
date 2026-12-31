@@ -1,5 +1,20 @@
 # Kyro performance report
 
+## 2026-12-31 · Galaxy A32 · Android 13 · File search
+
+**Kyro read the folder once per search session with caching enabled.** Editing the query and retyping `/` in the same session triggered no further directory reads. Closing search and entering `/` again started a fresh read.
+
+| Release source | Test sequence | Directory reads | Mean read duration |
+| --- | --- | ---: | ---: |
+| bfbf190 · original | Edit a query in one open session | 5 | 2.264 s |
+| 3b9b1b5 · session cache | Type, clear, retype and reopen search | 2 across 2 sessions | 2.749 s |
+
+Both releases searched the same folder with 1,048 entries. The original waited 180 ms after edits before querying. Four of its five reads began while the previous read was still running. The cached release began loading on `/`. Its two reads took 2,849.5 ms and 2,647.8 ms.
+
+[Storage calls](../history/2026-12-31-file-search.csv) measure time spent waiting on Android's external storage provider. The traces used different edit sequences and did not measure edit-to-display latency. The evidence supports fewer repeated reads. It does not establish a faster initial read or a percentage speedup for typing.
+
+Perfetto dropped one negative timestamp in the original trace and 34 in the cached trace. Both had invalid scheduler states. The comparison uses completed Binder transactions. [Replay the file search test](../README.md#repeat-the-file-search-comparison).
+
 ## 2026-12-31 · Galaxy A32 · Android 13 · Contact search
 
 The estimated mean wait for `@` results fell from **177.3 ms to 109.7 ms** in the final warm run, about 38% shorter. The first lookup after installing the final release took an estimated 251.6 ms. All seven sampled result frames in the final warm run still missed their app deadlines.
