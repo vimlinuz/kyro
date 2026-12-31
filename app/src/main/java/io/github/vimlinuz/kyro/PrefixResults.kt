@@ -12,15 +12,11 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
-import kotlinx.coroutines.delay
 
 private data class Hit(
     val label: String,
@@ -32,6 +28,7 @@ internal fun PrefixResults(
     prefix: SearchPrefix,
     input: TextFieldState,
     values: Preferences,
+    listing: FileListing?,
     modifier: Modifier,
     submitted: String?,
     consume: () -> Unit,
@@ -70,21 +67,23 @@ internal fun PrefixResults(
                     )
                     return
                 }
-                var files by remember(folder, term) { mutableStateOf<List<FoundFile>?>(null) }
-                var failed by remember(folder, term) { mutableStateOf(false) }
-                LaunchedEffect(folder, term) {
-                    delay(180)
-                    files = context.listSearchFiles(folder)?.matchingFiles(term)
-                    failed = files == null
+                if (listing == null) {
+                    EmptyState("Loading files…")
+                    return
                 }
-                if (failed) EmptyState("Folder unavailable. Choose it again in Search and history.")
-                files?.map {
-                    val uri = DocumentsContract.buildDocumentUriUsingTree(folder.toUri(), it.id)
+                val files = listing.files
+                if (files == null) {
+                    EmptyState("Folder unavailable. Choose it again in Search and history.")
+                    return
+                }
+                val tree = remember(folder) { folder.toUri() }
+                remember(listing, term) { files.matchingFiles(term) }.map {
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(tree, it.id)
                     external(
                         it.name,
                         Intent(Intent.ACTION_VIEW).setDataAndType(uri, it.type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                     )
-                } ?: return
+                }
             }
 
             SearchPrefix.Calculator -> {

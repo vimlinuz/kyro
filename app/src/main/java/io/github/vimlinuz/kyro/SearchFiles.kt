@@ -12,21 +12,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
 
 // Device-local, deliberately excluded from settings exports.
 internal val searchFolder = stringPreferencesKey("searchFolder")
@@ -117,3 +121,23 @@ internal suspend fun Context.listSearchFiles(folder: String): List<FoundFile>? =
             null
         }
     }
+
+// A null listing is still loading. A completed listing with null files means access failed.
+internal class FileListing(val files: List<FoundFile>?)
+
+@Composable
+internal fun rememberFileListing(
+    folder: String?,
+    requested: Boolean,
+): FileListing? {
+    if (folder == null) return null
+    val context = LocalContext.current
+    val wantsFiles by rememberUpdatedState(requested)
+    var listing by remember(folder) { mutableStateOf<FileListing?>(null) }
+    // Keep the same read alive even if the user temporarily removes the slash.
+    LaunchedEffect(folder) {
+        snapshotFlow { wantsFiles }.first { it }
+        listing = FileListing(context.listSearchFiles(folder))
+    }
+    return listing
+}

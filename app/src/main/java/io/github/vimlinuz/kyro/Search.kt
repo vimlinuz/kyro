@@ -112,6 +112,7 @@ internal fun Search(
     val prefix by remember(input, values) {
         androidx.compose.runtime.derivedStateOf { values.prefixFor(input.text) }
     }
+    val listing = if (active) rememberFileListing(values[searchFolder], prefix == SearchPrefix.Files) else null
     val viewport = Modifier.imeNestedScroll()
     Column(Modifier.padding(top = 12.dp)) {
         SearchField(input, trace, focus, focused, prefix, values) { if (active) submitted = input.text.toString() }
@@ -128,7 +129,7 @@ internal fun Search(
                     .currentStateAsState()
                     .value == Lifecycle.State.RESUMED
             ) {
-                PrefixResults(scope, input, values, viewport, submitted) { submitted = null }
+                PrefixResults(scope, input, values, listing, viewport, submitted) { submitted = null }
             } else {
                 LaunchedEffect(Unit) { submitted = null }
             }
