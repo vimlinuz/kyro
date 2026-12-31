@@ -21,7 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -60,12 +61,10 @@ internal fun Context.openExternal(intent: Intent) {
 @Composable
 internal fun canReadContacts(): Boolean {
     val context = LocalContext.current
-    var allowed by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(context) {
-        allowed = context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-        onPauseOrDispose { allowed = false }
+    val state = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
+    return remember(context, state) {
+        context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
     }
-    return allowed
 }
 
 @Composable

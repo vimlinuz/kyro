@@ -116,6 +116,7 @@ internal fun Search(
     val viewport = Modifier.imeNestedScroll()
     Column(Modifier.padding(top = 12.dp)) {
         SearchField(input, trace, focus, focused, prefix, values) { if (active) submitted = input.text.toString() }
+        val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
         val scope = prefix
         if (scope != null) {
             // Keep the permission launcher registered while Android pauses Kyro for the dialog.
@@ -125,10 +126,7 @@ internal fun Search(
                 ContactAccessButton()
                 return@Column
             }
-            if (active && LocalLifecycleOwner.current.lifecycle
-                    .currentStateAsState()
-                    .value == Lifecycle.State.RESUMED
-            ) {
+            if (active && resumed) {
                 PrefixResults(scope, input, values, listing, viewport, submitted) { submitted = null }
             } else {
                 LaunchedEffect(Unit) { submitted = null }
@@ -138,11 +136,7 @@ internal fun Search(
         val (recent, frequent) = suggestions
         val providers = remember(values) { values.providers() }
         val showApps = Provider.Apps in providers
-        val enabled =
-            active && Provider.Shortcuts in providers &&
-                LocalLifecycleOwner.current.lifecycle
-                    .currentStateAsState()
-                    .value == Lifecycle.State.RESUMED
+        val enabled = active && Provider.Shortcuts in providers && resumed
         var actionIndex by remember(enabled, apps) { mutableStateOf<SearchIndex<AppAction>?>(null) }
         LaunchedEffect(enabled, apps, catalog) {
             if (enabled) actionIndex = catalog.actionIndex(apps)
@@ -214,7 +208,7 @@ internal fun Search(
         val suggest = showApps && query.isBlank() && recent.isNotEmpty()
         val context = LocalContext.current
         val allowed = active && Provider.Contacts in providers && canReadContacts()
-        val contactResults = contactMatches(allowed, query)
+        val contactResults = contactMatches(allowed && resumed, query)
         val contacts = contactResults.orEmpty()
         val first =
             providers.firstOrNull {
