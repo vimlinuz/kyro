@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.Dispatchers
@@ -76,7 +77,9 @@ internal fun contactMatches(
     val term = query.trim()
     if (!enabled || term.length < 2) return emptyList()
     var matches by remember(term) { mutableStateOf<List<Pair<String, Uri>>?>(null) }
-    LaunchedEffect(enabled, term) {
+    // Keep this query's last result while paused, but cancel any pending lookup.
+    if (LocalLifecycleOwner.current.lifecycle.currentStateAsState().value != Lifecycle.State.RESUMED) return matches
+    LaunchedEffect(term) {
         delay(50)
         matches =
             withContext(Dispatchers.IO) {
