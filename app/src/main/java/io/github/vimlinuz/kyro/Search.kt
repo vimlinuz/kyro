@@ -126,10 +126,9 @@ internal fun Search(
                 ContactAccessButton()
                 return@Column
             }
-            if (active && resumed) {
-                PrefixResults(scope, input, values, listing, viewport, submitted) { submitted = null }
-            } else {
-                LaunchedEffect(Unit) { submitted = null }
+            if (!active || !resumed) LaunchedEffect(submitted) { submitted = null }
+            if (active && (resumed || scope == SearchPrefix.Contacts)) {
+                PrefixResults(scope, input, values, listing, viewport, submitted.takeIf { resumed }) { submitted = null }
             }
             return@Column
         }
