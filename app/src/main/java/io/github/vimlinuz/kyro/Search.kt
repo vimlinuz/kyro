@@ -112,11 +112,11 @@ internal fun Search(
     val prefix by remember(input, values) {
         androidx.compose.runtime.derivedStateOf { values.prefixFor(input.text) }
     }
-    val listing = if (active) rememberFileListing(values[searchFolder], prefix == SearchPrefix.Files) else null
+    val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
+    val listing = if (active) rememberFileListing(values[searchFolder], resumed && prefix == SearchPrefix.Files) else null
     val viewport = Modifier.imeNestedScroll()
     Column(Modifier.padding(top = 12.dp)) {
         SearchField(input, trace, focus, focused, prefix, values) { if (active) submitted = input.text.toString() }
-        val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
         val scope = prefix
         if (scope != null) {
             // Keep the permission launcher registered while Android pauses Kyro for the dialog.
@@ -127,7 +127,7 @@ internal fun Search(
                 return@Column
             }
             if (!active || !resumed) LaunchedEffect(submitted) { submitted = null }
-            if (active && (resumed || scope == SearchPrefix.Contacts)) {
+            if (active) {
                 PrefixResults(scope, input, values, listing, viewport, submitted.takeIf { resumed }) { submitted = null }
             }
             return@Column
