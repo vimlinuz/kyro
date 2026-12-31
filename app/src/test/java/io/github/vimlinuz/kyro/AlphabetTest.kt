@@ -29,6 +29,16 @@ class AlphabetTest {
         assertEquals(1f, rail.last)
     }
 
+    @Test fun fullScreenTouchesMatchTheInsetDrawerRail() {
+        val rail = Alphabet(heightPercent = 70)
+        // The 20 letters occupy 1588 px starting at y = 420 on the A32.
+        for (index in 0 until 20) {
+            val y = 420f + (index + 0.7f) * 1588 / 20
+            rail.track(y, 2400, insetTop = 80, insetBottom = 52)
+            assertEquals(index, rail.index(20))
+        }
+    }
+
     @Test fun halfHeightDoublesTravelOnEitherEdge() {
         for (side in listOf("Left", "Right", "Both")) {
             val short = Alphabet(side, 50)

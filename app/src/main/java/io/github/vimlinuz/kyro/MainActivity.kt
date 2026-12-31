@@ -354,10 +354,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-internal fun Modifier.launcherPadding(
-    sides: WindowInsetsSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical,
-): Modifier {
+internal fun launcherInsets(): WindowInsets {
     val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val gestures = WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)
-    return windowInsetsPadding(bars.union(gestures).only(sides))
+    return bars.union(gestures)
 }
+
+@Composable
+internal fun Modifier.launcherPadding(
+    sides: WindowInsetsSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical,
+): Modifier = windowInsetsPadding(launcherInsets().only(sides))

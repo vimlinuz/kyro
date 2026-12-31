@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -46,10 +47,13 @@ internal class Alphabet(
     fun track(
         y: Float,
         height: Int,
+        insetTop: Int = 0,
+        insetBottom: Int = 0,
     ) {
         // Match the centered canvas, including pixel rounding. Keep the full edge usable for starting a swipe.
-        val span = (height * heightFraction).roundToInt().coerceAtLeast(1)
-        val top = ((height - span) / 2f).roundToInt()
+        val contentHeight = (height - insetTop - insetBottom).coerceAtLeast(1)
+        val span = (contentHeight * heightFraction).roundToInt().coerceAtLeast(1)
+        val top = insetTop + ((contentHeight - span) / 2f).roundToInt()
         last = ((y - top) / span).coerceIn(0f, 1f)
         fraction = last
         held = true
@@ -69,18 +73,20 @@ internal fun Modifier.browseEdges(
     open: () -> Unit,
 ): Modifier {
     val screen by rememberUpdatedState(page)
-    return pointerInput(alphabet) {
+    val insets = launcherInsets()
+    val layoutDirection = LocalLayoutDirection.current
+    return pointerInput(alphabet, insets, layoutDirection) {
         awaitEachGesture {
             val down = awaitFirstDown(pass = PointerEventPass.Initial)
             val home = screen == Page.Home
             if (!home && screen != Page.Drawer) return@awaitEachGesture
-            val left = down.position.x < 48.dp.toPx()
-            if (!left && down.position.x < size.width - 48.dp.toPx()) return@awaitEachGesture
+            val left = down.position.x < insets.getLeft(this, layoutDirection) + 48.dp.toPx()
+            if (!left && down.position.x < size.width - insets.getRight(this, layoutDirection) - 48.dp.toPx()) return@awaitEachGesture
             if (alphabet.side == "Off" || (alphabet.side == "Left" && !left) || (alphabet.side == "Right" && left)) return@awaitEachGesture
             val onRail = !home && left == alphabet.left
             if (onRail) {
                 down.consume()
-                alphabet.track(down.position.y, size.height)
+                alphabet.track(down.position.y, size.height, insets.getTop(this), insets.getBottom(this))
             }
             var released = false
             try {
@@ -96,7 +102,7 @@ internal fun Modifier.browseEdges(
                     pointer.consume()
                     alphabet.left = left
                     if (!alphabet.held && home) open()
-                    alphabet.track(pointer.position.y, size.height)
+                    alphabet.track(pointer.position.y, size.height, insets.getTop(this), insets.getBottom(this))
                     if (!pointer.pressed) {
                         released = true
                         break
