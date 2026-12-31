@@ -15,8 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
@@ -55,9 +58,11 @@ internal fun PrefixResults(
                     EmptyState("Type at least two characters")
                     return
                 }
-                val contacts = contactMatches(true, term) ?: return
-                contacts.map { (name, uri) ->
-                    Hit(name) { context.openExternal(Intent(Intent.ACTION_VIEW, uri)) }
+                val contacts = contactMatches(true, term)
+                contacts?.map { (name, uri) ->
+                    Hit(name) {
+                        if (input.text.toString() == raw) context.openExternal(Intent(Intent.ACTION_VIEW, uri))
+                    }
                 }
             }
 
@@ -113,24 +118,39 @@ internal fun PrefixResults(
                 listOf(external("Search the web for “$term”", Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, term)))
             }
         }
-    if (hits.isEmpty()) {
+    if (hits?.isEmpty() == true) {
         EmptyState("No matches")
         return
     }
-    LaunchedEffect(submitted) {
-        if (submitted == raw && input.text.toString() == raw) {
+    LaunchedEffect(submitted, hits == null) {
+        if (hits != null && submitted == raw && input.text.toString() == raw) {
             consume()
             hits.first().run()
         }
     }
     // Contact lookups return at most five rows. Compose them in one pass.
     if (prefix == SearchPrefix.Contacts) {
-        Column(modifier.verticalScroll(rememberScrollState())) {
-            for (hit in hits) PrefixRow(hit, prefix)
+        val previous = remember { mutableStateOf(emptyList<Hit>()) }
+        if (hits != null) SideEffect { previous.value = hits }
+        val rows = hits ?: previous.value
+        val scroll = rememberScrollState()
+        LaunchedEffect(term) { scroll.scrollTo(0) }
+        // Leave the rows composed but unplaced while the next lookup is pending.
+        val viewport = modifier.layout { measurable, constraints ->
+            if (hits == null) {
+                layout(constraints.minWidth, constraints.minHeight) {}
+            } else {
+                val child = measurable.measure(constraints)
+                layout(child.width, child.height) { child.place(0, 0) }
+            }
+        }
+        Column(viewport.verticalScroll(scroll)) {
+            for (hit in rows) PrefixRow(hit, prefix)
             KeyboardSpacer()
         }
         return
     }
+    if (hits == null) return
     // Reset scroll when replacing a long result set with a different query.
     androidx.compose.runtime.key(raw) {
         LazyColumn(modifier) {
