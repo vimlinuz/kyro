@@ -1,5 +1,21 @@
 # Kyro performance report
 
+## 2026-12-31 · Galaxy A32 · Android 13 · Contact search
+
+The estimated mean wait for `@` results fell from **177.3 ms to 109.7 ms** in the final warm run, about 38% shorter. The first lookup after installing the final release took an estimated 251.6 ms. All seven sampled result frames in the final warm run still missed their app deadlines.
+
+| Release source | Run | Delay | Mean estimated gap | Longest gap | Median result frame |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 71a7a93 · original | Baseline | 120 ms | 177.3 ms | 198.1 ms | 37.9 ms |
+| cbbcf97 · single pass | First | 50 ms | 123.3 ms | 167.8 ms | 42.3 ms |
+| cbbcf97 · single pass | Warm | 50 ms | 114.9 ms | 153.5 ms | 39.6 ms |
+| b45bf41 · reused rows | First | 50 ms | 124.7 ms | 251.6 ms | 29.6 ms |
+| b45bf41 · reused rows | Warm | 50 ms | 109.7 ms | 146.1 ms | 30.8 ms |
+
+[Per-edit measurements](../history/2026-12-31-contact-search.csv) cover seven comparable lookups per run. The intermediate warm run also triggered a lookup during rapid deletion. The CSV retains it as `during_clear` and the table excludes it. First means the first measured sequence after installation. Warm means the next sequence in the same process. The original build was already running.
+
+These are diagnostic Perfetto estimates from the release app. Each gap spans the estimated edit and result frames. Frame duration includes presentation time. The final warm trace dropped two negative timestamps. The sample is small and the delay changed alongside rendering, so it cannot isolate the contribution of each change.
+
 ## 2026-12-30 · Galaxy A32 · Android 13
 
 Five iterations per gesture on the optimized benchmark build. Revisions identify the matching source snapshots. The original APKs were built before those commits were recorded.
