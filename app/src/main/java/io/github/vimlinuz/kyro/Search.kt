@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +57,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
@@ -66,11 +68,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private data class Matches(
     val query: String,
@@ -350,7 +355,22 @@ internal fun LazyListScope.keyboardSpace() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun KeyboardSpacer() {
-    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.imeAnimationSource.union(WindowInsets.imeAnimationTarget)))
+    val keyboard = WindowInsets.imeAnimationSource.union(WindowInsets.imeAnimationTarget)
+    val density = LocalDensity.current
+    var heldBottom by remember { mutableIntStateOf(0) }
+    // A chooser can hide the keyboard and clamp a scrolled list to a shorter range.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        heldBottom = keyboard.getBottom(density)
+    }
+    val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
+    if (resumed && heldBottom > 0) {
+        LaunchedEffect(density) {
+            // Bound the wait in case Android returns without reopening the keyboard.
+            withTimeoutOrNull(500) { snapshotFlow { keyboard.getBottom(density) }.first { it > 0 } }
+            heldBottom = 0
+        }
+    }
+    Spacer(Modifier.windowInsetsBottomHeight(keyboard.union(WindowInsets(bottom = heldBottom))))
 }
 
 @Composable
