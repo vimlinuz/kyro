@@ -135,10 +135,10 @@ internal fun Search(
         val (recent, frequent) = suggestions
         val providers = remember(values) { values.providers() }
         val showApps = Provider.Apps in providers
-        val enabled = active && Provider.Shortcuts in providers && resumed
+        val enabled = active && Provider.Shortcuts in providers
         var actionIndex by remember(enabled, apps) { mutableStateOf<SearchIndex<AppAction>?>(null) }
-        LaunchedEffect(enabled, apps, catalog) {
-            if (enabled) actionIndex = catalog.actionIndex(apps)
+        LaunchedEffect(enabled, apps, catalog, resumed) {
+            if (enabled && resumed) actionIndex = catalog.actionIndex(apps)
         }
         val initial =
             remember(index, providers, suggestions) {
@@ -189,7 +189,9 @@ internal fun Search(
                     }
                 if (input.text.toString() == term) {
                     // A stable item key can otherwise anchor the old first app below a new top match.
-                    if (list.canScrollBackward || list.isScrollInProgress || matches.apps.firstOrNull() != next.apps.firstOrNull()) {
+                    if (matches.query != term &&
+                        (list.canScrollBackward || list.isScrollInProgress || matches.apps.firstOrNull() != next.apps.firstOrNull())
+                    ) {
                         list.requestScrollToItem(0)
                     }
                     trace?.mark("publish", edit)
@@ -207,7 +209,7 @@ internal fun Search(
         val suggest = showApps && query.isBlank() && recent.isNotEmpty()
         val context = LocalContext.current
         val allowed = active && Provider.Contacts in providers && canReadContacts()
-        val contactResults = contactMatches(allowed && resumed, query)
+        val contactResults = contactMatches(allowed, query)
         val contacts = contactResults.orEmpty()
         val first =
             providers.firstOrNull {
@@ -227,9 +229,9 @@ internal fun Search(
             }
         }
         // Go can arrive before ranking finishes. Only launch from the submitted query.
-        LaunchedEffect(submitted, matches, active, first, actionIndex, contactResults) {
+        LaunchedEffect(submitted, matches, active, resumed, first, actionIndex, contactResults) {
             val term = submitted ?: return@LaunchedEffect
-            if (!active || input.text.toString() != term) {
+            if (!active || !resumed || input.text.toString() != term) {
                 submitted = null
                 return@LaunchedEffect
             }
