@@ -6,9 +6,12 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.provider.DocumentsContract
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +55,10 @@ internal fun PrefixResults(
                     EmptyState("Type at least two characters")
                     return
                 }
-                contactMatches(true, term)?.map { (name, uri) -> external(name, Intent(Intent.ACTION_VIEW, uri)) } ?: return
+                val contacts = contactMatches(true, term) ?: return
+                contacts.map { (name, uri) ->
+                    Hit(name) { context.openExternal(Intent(Intent.ACTION_VIEW, uri)) }
+                }
             }
 
             SearchPrefix.Settings -> {
@@ -117,13 +123,27 @@ internal fun PrefixResults(
             hits.first().run()
         }
     }
+    // Contact lookups return at most five rows. Compose them in one pass.
+    if (prefix == SearchPrefix.Contacts) {
+        Column(modifier.verticalScroll(rememberScrollState())) {
+            for (hit in hits) PrefixRow(hit, prefix)
+            KeyboardSpacer()
+        }
+        return
+    }
     // Reset scroll when replacing a long result set with a different query.
     androidx.compose.runtime.key(raw) {
         LazyColumn(modifier) {
-            items(hits) { hit ->
-                ResultRow(hit.label, Modifier.clickable { hit.run() }) { Text(prefix.symbol.toString(), fontFamily = mono) }
-            }
+            items(hits) { hit -> PrefixRow(hit, prefix) }
             keyboardSpace()
         }
     }
+}
+
+@Composable
+private fun PrefixRow(
+    hit: Hit,
+    prefix: SearchPrefix,
+) {
+    ResultRow(hit.label, Modifier.clickable(onClick = hit.run)) { Text(prefix.symbol.toString(), fontFamily = mono) }
 }

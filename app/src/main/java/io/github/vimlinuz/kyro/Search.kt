@@ -354,7 +354,7 @@ internal fun LazyListScope.keyboardSpace() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KeyboardSpacer() {
+internal fun KeyboardSpacer() {
     Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.imeAnimationSource.union(WindowInsets.imeAnimationTarget)))
 }
 
