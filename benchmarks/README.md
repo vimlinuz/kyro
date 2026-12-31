@@ -67,3 +67,34 @@ trace_processor query "benchmarks/raw/$run.pftrace" -f tools/contact-search.sql
 Set `delay_ms` in a local copy of the SQL if the lookup delay changes. The query groups Android Contacts calls within 30 ms of the first call. It estimates the gap from the end of the last Kyro frame starting before the inferred debounce window to the end of the first Kyro frame starting after the calls finish. The original 120 ms run used the earliest frame end after retrieval. Unrelated frames can skew these estimates.
 
 Compare the same seven edits in the [contact CSV](history/2026-12-31-contact-search.csv). Check missing frames, unexpected lookups and trace errors before computing the mean gap and median frame duration. Save a new dated CSV, record the release revision and update the [report](reports/performance.md). Keep traces and contact details out of Git.
+
+## Repeat the file search comparison
+
+Use the signed release on the unlocked A32 with the same 1,048-entry folder selected. Start with a newly opened, empty search field and the keyboard visible. Run the same sequence on each revision you want to compare. The script edits a query, clears it, retypes the slash, returns home and opens a second search.
+
+```sh
+mkdir -p benchmarks/raw
+run=files-$(git rev-parse --short HEAD)-$(date +%s)
+remote=/data/misc/perfetto-traces/$run.pftrace
+adb shell perfetto -o "$remote" -t 18s -b 64mb -a io.github.vimlinuz.kyro sched binder_driver view gfx input am &
+capture=$!
+sleep 2
+adb shell 'input keyevent 76; sleep .5; input text lo; sleep 2.5
+  input text v; sleep .6; input text e; sleep .6
+  input keyevent 67 67 67 67 67; sleep .6
+  input keyevent 76; sleep .5; input text love; sleep 1
+  input keyevent HOME; sleep 1; input swipe 920 1300 120 1300 240; sleep 1
+  input keyevent 76; sleep 3; input text love'
+wait "$capture" && adb pull "$remote" "benchmarks/raw/$run.pftrace"
+trace_processor query "benchmarks/raw/$run.pftrace" -f tools/file-search.sql
+```
+
+The historical baseline used a different sequence. To reproduce it, start at `/lo` with results loaded, use a 12-second capture and replace the input block with this command.
+
+```sh
+adb shell 'input text v; sleep 1.5; input text e; sleep 1.5
+  input keyevent 67; sleep 1.5; input keyevent 67; sleep 1.5
+  input text v; input text e'
+```
+
+Check trace errors and confirm that both searches opened when replaying the two-session test. The [file search CSV](history/2026-12-31-file-search.csv) uses milliseconds from trace start for start and end times. In these traces each directory listing took over two seconds and its two follow-up calls each took under 8 ms. Inspect call grouping again on other devices or folders. Record the read count per session and mean listing duration separately in the [report](reports/performance.md). Keep traces, filenames and folder paths out of Git.
