@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
                 return@setContent
             }
             val values = stored ?: emptyPreferences()
-            Appearance(values, page == Page.Home) { dim ->
+            Appearance(values, page) { dim ->
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim))) {
                     var access by remember { mutableStateOf(false) }
                     if (access || (stored != null && values[introduced] != true)) {

@@ -64,19 +64,20 @@ internal fun Preferences.font(key: String) =
 @Composable
 internal fun MainActivity.Appearance(
     values: Preferences,
-    home: Boolean,
+    page: Page,
     content: @Composable (Float) -> Unit,
 ) {
     val visible = values[status] != false
-    val fullscreen = home && values[immersive] == true
+    val fullscreen = page == Page.Home && values[immersive] == true
     val background = wallpaperColor()
     val dimPreview = remember { mutableStateOf<Int?>(null) }
     val dim = (dimPreview.value ?: values.choice("dim", "64").toIntOrNull() ?: 64).coerceIn(0, 100) / 100f
     val dark = background != null && darkInk(background, dim)
-    LaunchedEffect(visible, fullscreen, dark) {
+    val darkBarIcons = dark && page != Page.Settings
+    LaunchedEffect(visible, fullscreen, darkBarIcons) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
-        bars.isAppearanceLightStatusBars = dark
-        bars.isAppearanceLightNavigationBars = dark
+        bars.isAppearanceLightStatusBars = darkBarIcons
+        bars.isAppearanceLightNavigationBars = darkBarIcons
         if (fullscreen) {
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             bars.hide(WindowInsetsCompat.Type.systemBars())
